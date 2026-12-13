@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import {
   Binary,
   Box,
@@ -14,7 +14,6 @@ import {
   Waypoints,
 } from 'lucide-react';
 import type { LabId } from '../data/types';
-import { SpatialGraph3DLab } from './SpatialGraph3DLab';
 import { BooleanPostLab } from './BooleanPostLab';
 import { GraphPropertiesLab } from './GraphPropertiesLab';
 import { LogicGateLab } from './LogicGateLab';
@@ -33,6 +32,11 @@ import {
   type MealyId,
   type TMProgramId,
 } from '../utils/mathEngine';
+
+// three.js is the heaviest dependency in the app; only the 3D tab needs it.
+const SpatialGraph3DLab = React.lazy(() =>
+  import('./SpatialGraph3DLab').then((m) => ({ default: m.SpatialGraph3DLab }))
+);
 
 interface InteractiveLabsProps {
   initialLab?: LabId;
@@ -231,7 +235,17 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
       </section>
 
       {/* LAB 0: THREE.JS 3D SPATIAL POLYHEDRA, DUALS, PLANARITY & MAX-FLOW */}
-      {activeLab === 'spatial3d' && <SpatialGraph3DLab isDark={isDark} />}
+      {activeLab === 'spatial3d' && (
+        <Suspense
+          fallback={
+            <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+              Loading 3D engine…
+            </div>
+          }
+        >
+          <SpatialGraph3DLab isDark={isDark} />
+        </Suspense>
+      )}
 
       {/* LAB 0B: BOOLEAN ANF, PDNF/PCNF & POST COMPLETENESS */}
       {activeLab === 'boolean' && <BooleanPostLab />}

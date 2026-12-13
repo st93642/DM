@@ -8,8 +8,11 @@ all content is static data in `src/data`, and every diagram is inline SVG.
 
 - **12 exam tickets** (36 answers) with worked solutions in course notation.
 - **16 solved practice-test problems** in a filterable bank.
-- **4 interactive labs**: Turing machine, DFA/Mealy–Moore automata, logic circuits,
-  shortest path / MST. Step-by-step playback with per-step annotations.
+- **7 interactive labs**: 3D Polyhedra & Graphs, Boolean ANF & Post, Graph Metrics
+  & H–H, Turing Machine Tape, DFA & Mealy FSM, Logic Gates & Circuits,
+  Dijkstra & MST. Step-by-step playback with per-step annotations.
+- **Light / dark / follow-system theme** — printed and PDF-exported pages always
+  render in light mode so the text stays readable.
 - **Standalone export**: one self-contained `.html` file (sidebar navigation,
   print-to-PDF CSS, embedded diagrams) from the Export screen.
 - **Local progress tracking** via `localStorage` — nothing leaves the machine.
@@ -38,8 +41,12 @@ no server framework, no animation library, no PostCSS plugin chain.
 
 ```
 src/data/        tickets, practice problems, diagram SVGs, type union
-src/utils/       mathEngine.ts (lab logic), htmlExporter.ts (standalone export)
-src/components/  App, TicketView, PracticeBankView, InteractiveLabs, export UI
+src/utils/       mathEngine.ts (shared lab logic), labAlgorithms.ts (3D graphs,
+                 Boolean/ANF & Post engines), logicGateEngine.ts (gate netlists),
+                 htmlExporter.ts (standalone export)
+src/components/  App, TicketView, PracticeBankView, InteractiveLabs,
+                 SpatialGraph3DLab, BooleanPostLab, GraphPropertiesLab,
+                 LogicGateLab, export UI
 source-materials/course-sources/  original lecture PDFs, FSM notes, test problems
 ```
 

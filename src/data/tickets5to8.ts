@@ -170,7 +170,7 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
               { label: 'Step 0 → 1', detail: 'In S1 reading 1: use (S1, 1, S1, 1, L) — keep 1 and move Left onto blank B.', math: 'S1, B B 1̲ 0 1 B  →  S1, B B̲ 1 0 1 B' },
               { label: 'Step 1 → 2', detail: 'In S1 reading B: use (S1, B, S0, 0, N) — write 0 in the blank cell, stay Neutral, and stop in S0.', math: 'S1, B B̲ 1 0 1 B  →  S0, B 0̲ 1 0 1 B (STOP)' },
             ],
-            finalAnswer: 'Done in 2 steps: 101 becomes 0101 (try this exact program in the Turing Machine Lab!).',
+            finalAnswer: 'Done in 2 steps: 101 becomes 0101 (try this exact program in the Turing Machine Tape lab!).',
           },
           {
             type: 'solution',
@@ -416,7 +416,7 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
                   'S = {s₀, s₁}, start s₀, accepting F = {s₀} (so empty word λ = 1⁰ is accepted!). Transitions: f(s₀, 1) = s₀; f(s₀, 0) = s₁ (trap state); f(s₁, 0) = f(s₁, 1) = s₁.',
               },
             ],
-            finalAnswer: 'Both official Ticket 6 machines are ready to test interactively in the Automata Lab.',
+            finalAnswer: 'Both official Ticket 6 machines are ready to test interactively in the DFA & Mealy FSM lab.',
           },
           {
             type: 'example',
@@ -608,7 +608,7 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
               'Information-Theoretic Lower Bound: A binary tree of height h has at most 2ʰ leaves. To distinguish all 6 permutations we require 2ʰ ≥ 6 ⇒ h ≥ ⌈log₂ 6⌉ = 3 comparisons in the worst case (in general, sorting n items requires Ω(n log n) comparisons because log₂(n!) = Θ(n log n)).',
             ],
             conclusion:
-              'Explore a 15-node radial 3D Binary Decision Tree (height 3, |V| = 15, |E| = 14) interactively in the 3D Spatial Lab!',
+              'Explore a 15-node radial 3D Binary Decision Tree (height 3, |V| = 15, |E| = 14) interactively in the 3D Polyhedra & Graphs lab!',
           },
           {
             type: 'callout',

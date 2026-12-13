@@ -434,7 +434,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             steps: [
               { label: 'Quintuples (S1–S3: pick up one "a" and carry it right)', detail: 'S1: a→(S2,B,R), B→(S6,B,L). S2: a→(S2,a,R), B→(S3,B,R) [cross divider blank]. S3: a→(S3,a,R), B→(S4,a,L) [write copy "a"].' },
               { label: 'Quintuples (S4–S6: walk back and restore original "a")', detail: 'S4: a→(S4,a,L), B→(S5,B,L) [cross divider back]. S5: a→(S5,a,L), B→(S1,a,R) [restore erased "a" and move to next]. S6: a→(S6,a,L), B→(S0,B,R) [return to start & STOP].' },
-              { label: 'Protocol summary on "aa"', detail: 'Runs 18 transitions (19 configuration rows, the last being the halt in S0): S1, B a̲ a B → … → S1, B a a B̲ a a → S6, B a a̲ B a a → … → S0, B a̲ a B a a (STOP). The Turing Machine Lab reports this as `"aa" → "aaBaa" (18 steps)`.' },
+              { label: 'Protocol summary on "aa"', detail: 'Runs 18 transitions (19 configuration rows, the last being the halt in S0): S1, B a̲ a B → … → S1, B a a B̲ a a → S6, B a a̲ B a a → … → S0, B a̲ a B a a (STOP). The Turing Machine Tape lab reports this as `"aa" → "aaBaa" (18 steps)`.' },
             ],
             finalAnswer: 'Copies any word aⁿ cleanly using Alphabet = {B, a}, start S1, and stop S0.',
           },
@@ -846,7 +846,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             steps: [
               'K₄ (n = 4): Every vertex has d(v) = 3 ≥ 4/2 = 2 ⇒ Dirac PASSES ⇒ guaranteed Hamiltonian.',
               'C₅ (n = 5): Every vertex has d(v) = 2 < 5/2 = 2.5, and non-adjacent pairs sum to 2 + 2 = 4 < 5 ⇒ BOTH Dirac and Ore FAIL, yet C₅ itself IS a 5-vertex Hamiltonian cycle!',
-              'Cube Q₃ (n = 8): Every vertex has d(v) = 3 < 8/2 = 4, and non-adjacent pairs sum to 3 + 3 = 6 < 8 ⇒ BOTH Dirac and Ore FAIL, yet Q₃ IS Hamiltonian via A–B–C–c–b–a–d–D–A (Figure 12.1 and 3D Spatial Lab)!',
+              'Cube Q₃ (n = 8): Every vertex has d(v) = 3 < 8/2 = 4, and non-adjacent pairs sum to 3 + 3 = 6 < 8 ⇒ BOTH Dirac and Ore FAIL, yet Q₃ IS Hamiltonian via A–B–C–c–b–a–d–D–A (Figure 12.1 and the 3D Polyhedra & Graphs lab)!',
             ],
             conclusion:
               'Never conclude a graph is non-Hamiltonian just because Dirac’s or Ore’s test fails! To disprove Hamiltonicity, use cut-vertices, degree-1 leaves, or unbalanced bipartition (r ≠ s).',

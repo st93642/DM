@@ -427,8 +427,8 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             setup:
               'In the course Extremal Problems lecture, arc labels are written m(n) meaning capacity m and current flow n, total flow value is ω(f) = ∑ f(s, v_i), and internal conservation is written div(u) = ∑ f_in − ∑ f_out = 0.',
             steps: [
-              '7-Vertex Augmentation Demo (s, v₁..v₅, t): Starting from a valid initial flow ω(f) = 5 (sending 3 along top arcs and 2 along bottom arcs), scanning saturated vs. unsaturated paths finds augmenting paths that redistribute internal arcs while keeping div(vᵢ) = 0 at all 5 internal vertices, raising flow to the maximum ω(f) = 10.',
-              'Transportation Problem on Bipartite Graph K₃,₃: Connect 3 suppliers A₁, A₂, A₃ (supplies a₁, a₂, a₃) to 3 consumers B₁, B₂, B₃ (demands b₁, b₂, b₃) with 9 shipment variables X₁…X₉ and unit shipping costs p₁…p₉.',
+              '7-Vertex Augmentation Demo (s, v₁..v₅, t) with capacities s→v₁ = 6, s→v₂ = 4, v₁→v₃ = 4, v₁→v₄ = 2, v₂→v₃ = 2, v₂→v₅ = 4, v₃→t = 6, v₄→v₅ = 4, v₅→t = 4: from the zero flow, scanning saturated vs. unsaturated arcs yields the augmenting paths s→v₁→v₃→t (Δ4, ω = 4), s→v₂→v₃→t (Δ2, ω = 6), s→v₂→v₅→t (Δ2, ω = 8) and s→v₁→v₄→v₅→t (Δ2, ω = 10); every internal vertex keeps div(vᵢ) = 0, and the cut {s→v₁, s→v₂} of capacity 6 + 4 = 10 proves ω(f) = 10 is maximal.',
+              'Transportation Problem on Bipartite Graph K₃,₃: Connect 3 suppliers A₁, A₂, A₃ (supplies a₁, a₂, a₃) to 3 consumers B₁, B₂, B₃ (demands b₁, b₂, b₃) with 9 shipment variables X₁…X₉ and unit shipping costs p₁…p₉. The problem is feasible only when it is balanced, i.e. ∑aᵢ = ∑bⱼ (otherwise a dummy row or column is added).',
               'Linear Programming Objective & Constraints: Minimize total cost F(X₁…X₉) = ∑_{i=1}^{9} pᵢXᵢ subject to supply/demand equations (∑_{j} X_{ij} = aᵢ, ∑_{i} X_{ij} = bⱼ) and non-negativity Xᵢ ≥ 0.',
               '2-Variable LP Geometric Preview: Minimize f = 2x₁ + x₂ subject to 5x₁ + 2x₂ ≥ 10, 2x₁ + 5x₂ ≥ 10, x₁, x₂ ≥ 0 — the optimum always occurs at a corner (extreme point) of the feasible polygon!',
             ],
@@ -589,7 +589,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
               'Verify two additional Dijkstra networks from the course Extremal Problems lecture: (a) Undirected {A..F} with {A,B}=7, {A,C}=9, {A,F}=14, {B,C}=10, {B,D}=15, {C,D}=11, {C,F}=2, {D,E}=6, {E,F}=9; (b) Directed {A..H} with A→B(1), A→C(1), A→D(1), B→E(2), C→E(3), C→G(4), D→G(2), E→F(6), E→H(8), F→G(7), G→H(4).',
             steps: [
               'Part (a) Undirected A..F: Step 1 (A ACTUAL): B=7, C=9, F=14. Step 2 (B ACTUAL, λ=7): D=7+15=22. Step 3 (C ACTUAL, λ=9): F improves 14→9+2=11; D improves 22→9+11=20! Step 4 (F ACTUAL, λ=11): E=11+9=20.',
-              'Part (a) Result: λ(A)=0, λ(B)=7, λ(C)=9, λ(F)=11, λ(D)=20 (A→C→D), λ(E)=20 (A→C→F→E). Try stepping through this exact graph in the Dijkstra Lab!',
+              'Part (a) Result: λ(A)=0, λ(B)=7, λ(C)=9, λ(F)=11, λ(D)=20 (A→C→D), λ(E)=20 (A→C→F→E). Try stepping through this exact graph in the Dijkstra & MST Lab!',
               'Part (b) Directed A..H: A→B(1), C(1), D(1); then B sets λ(E)=3, C sets λ(G)=5, D improves λ(G) from 5→3; E sets λ(F)=9 and λ(H)=11; finally G (λ=3) relaxes G→H(4) to improve λ(H) from 11 down to 3 + 4 = 7!',
             ],
             conclusion:
@@ -793,7 +793,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
               'Count regions by Euler’s Formula: r = e − v + 2 = 12 − 8 + 2 = 6 faces (matching the 6 square faces of a 3D cube — 5 bounded regions plus 1 unbounded exterior region!).',
             ],
             conclusion:
-              'Every convex 3D polyhedron (tetrahedron K₄, cube Q₃, octahedron, dodecahedron, icosahedron) projects to a planar graph obeying v − e + r = 2. Explore these interactively in the 3D Spatial Lab!',
+              'Every convex 3D polyhedron (tetrahedron K₄, cube Q₃, octahedron, dodecahedron, icosahedron) projects to a planar graph obeying v − e + r = 2. Explore these interactively in the 3D Polyhedra & Graphs lab!',
           },
           {
             type: 'example',
@@ -801,13 +801,13 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             setup:
               'Analyze three flagship examples from the course Planar Graphs & Coloring lecture: (a) the 10-vertex Petersen Graph, (b) Dual Polyhedra (Cube Q₃ ↔ Octahedron), and (c) adding a single chord to raise χ from 3 to 4.',
             steps: [
-              'Petersen Graph (|V|=10, |E|=15, 3-regular, girth 5): Notice e = 15 ≤ 3(10) − 6 = 24 and 15 ≤ 2(10) − 4 = 16, so Euler’s simple inequalities do NOT rule out planarity! Instead, Kuratowski’s Theorem proves non-planarity: deleting one vertex and its 3 edges leaves a 9-vertex subgraph homeomorphic to K₃,₃ (via elementary subdivisions).',
-              'Dual Polyhedron Rule (G*): Place one dual vertex at the center of each face of a planar polyhedron and join dual vertices whose faces share an edge. Cube Q₃ (v=8, e=12, r=6) has dual Octahedron (v*=6, e*=12, r*=8); Tetrahedron K₄ (v=4, e=6, r=4) is SELF-DUAL! Toggle "Show Dual G*" in the 3D Spatial Lab to inspect both live.',
-              'Chromatic Sensitivity (Course Lecture G vs. H): A 7-vertex graph G with outer 6-cycle and central hub-like chords can be 3-colored (χ(G) = 3), yet adding ONE chord {a, g} that completes a K₄-like bottleneck immediately forces χ(H) = 4.',
-              'Mohammed’s Scimitars (Course Eulerian Puzzle): All 11 vertices have even degrees (eight of degree 2, three of degree 4, 18 edges total), yielding the single closed stroke a→b→d→g→h→j→i→h→k→g→f→d→c→b→e→i→f→e→a.',
+              'Petersen Graph (|V| = 10, |E| = 15, 3-regular, girth 5): The triangle bound e ≤ 3v − 6 = 24 is satisfied, so it says nothing here. With girth g = 5 the applicable bound is e ≤ g/(g − 2) · (v − 2) = (5/3) · 8 = 13⅓, and 15 > 13⅓ already rules planarity out. Kuratowski’s Theorem names the structural obstruction: deleting one vertex and its 3 edges leaves a 9-vertex subgraph homeomorphic to K₃,₃ (via elementary subdivisions).',
+              'Dual Polyhedron Rule (G*): Place one dual vertex at the center of each face of a planar polyhedron and join dual vertices whose faces share an edge. Cube Q₃ (v=8, e=12, r=6) has dual Octahedron (v*=6, e*=12, r*=8); Tetrahedron K₄ (v=4, e=6, r=4) is SELF-DUAL! Toggle "Show Dual G*" in the 3D Polyhedra & Graphs lab to inspect both live.',
+              'Chromatic Sensitivity (Course Lecture G vs. H): G is the 7-vertex wheel — rim cycle a–b–c–d–e–f–a plus a hub g adjacent to all six rim vertices. The even rim 2-colors (a, c, e = 1; b, d, f = 2) and g takes colour 3, so χ(G) = 3. Add the single distance-2 rim chord {a, c}: the rim splits into a 3-cycle a–b–c–a and a 5-cycle a–c–d–e–f–a, so the rim needs 3 colours (a=1, b=2, c=3, d=1, e=2, f=3) and the hub g, adjacent to all six rim vertices, is pushed to a 4th — χ(H) = 4.',
+              'Mohammed’s Scimitars (Course Eulerian Puzzle): All 11 vertices have even degrees — four of degree 2 (a, c, j, k) and seven of degree 4 (b, d, e, f, g, h, i), so ∑deg = 4·2 + 7·4 = 36 = 2 · 18 edges — giving the single closed stroke a→b→d→g→h→j→i→h→k→g→f→d→c→b→e→i→f→e→a.',
             ],
             conclusion:
-              'Always remember: Euler’s inequalities (e ≤ 3v−6, e ≤ 2v−4) are NECESSARY for planarity, NOT sufficient — the Petersen graph passes both inequalities yet is still nonplanar by Kuratowski’s Theorem!',
+              'Always remember: e ≤ 3v − 6 is NECESSARY for planarity, NOT sufficient — and when the graph has no short cycles the sharper girth bound e ≤ g/(g − 2) · (v − 2) is the one to cite. The Petersen graph passes e ≤ 3v − 6 but breaks the girth-5 bound (15 > 13⅓), and Kuratowski’s Theorem names the obstruction: a K₃,₃ subdivision.',
           },
           {
             type: 'callout',

@@ -1026,7 +1026,7 @@ function buildPetersenModel(): SpatialGraphModel {
     edges,
     hamiltonianPath: ['o1', 'o2', 'o3', 'o4', 'o5', 'i5', 'i3', 'i1', 'i4', 'i2'],
     notes:
-      'Course lecture classic! Passes e ≤ 2v − 4 (15 ≤ 16) yet is STILL non-planar (contains a K₃,₃ subdivision). Also a famous counterexample: has a 9-edge Hamiltonian Path visiting all 10 vertices, but ZERO closed Hamiltonian cycles!',
+      'Course lecture classic! Its girth is 5, so the applicable bound is e ≤ (5/3)(v − 2) = 13⅓, and 15 > 13⅓ forces non-planarity (it also contains a K₃,₃ subdivision). Also a famous counterexample: has a 9-edge Hamiltonian Path visiting all 10 vertices, but ZERO closed Hamiltonian cycles!',
   };
 }
 
@@ -1365,10 +1365,10 @@ export const SPATIAL_GRAPH_MODELS: Record<SpatialGraphId, SpatialGraphModel> = {
     vertices: [
       { id: 's', label: 's (src)', pos3d: [-2.8, 0.15, 0], pos2d: [-2.8, 0, 0], colorGroup: 0, cutSide: 'S' },
       { id: 'a', label: 'a', pos3d: [-0.8, 1.35, -0.7], pos2d: [-0.8, 0, -1.35], colorGroup: 1, cutSide: 'T' },
-      { id: 'b', label: 'b', pos3d: [-0.8, -1.2, 0.8], pos2d: [-0.8, 0, 1.35], colorGroup: 0, cutSide: 'S' },
+      { id: 'b', label: 'b', pos3d: [-0.8, -1.2, 0.8], pos2d: [-0.8, 0, 1.35], colorGroup: 2, cutSide: 'S' },
       { id: 'c', label: 'c', pos3d: [1.1, 1.35, 0.65], pos2d: [1.1, 0, -1.35], colorGroup: 2, cutSide: 'T' },
-      { id: 'd', label: 'd', pos3d: [1.1, -1.2, -0.65], pos2d: [1.1, 0, 1.35], colorGroup: 1, cutSide: 'T' },
-      { id: 't', label: 't (sink)', pos3d: [2.8, 0.15, 0], pos2d: [2.8, 0, 0], colorGroup: 2, cutSide: 'T' },
+      { id: 'd', label: 'd', pos3d: [1.1, -1.2, -0.65], pos2d: [1.1, 0, 1.35], colorGroup: 0, cutSide: 'T' },
+      { id: 't', label: 't (sink)', pos3d: [2.8, 0.15, 0], pos2d: [2.8, 0, 0], colorGroup: 1, cutSide: 'T' },
     ],
     edges: [
       { u: 's', v: 'a', directed: true, flow: 10, capacity: 10, inMinCut: true },

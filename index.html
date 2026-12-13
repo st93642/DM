@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Discrete Mathematics 12-Ticket Compendium</title>
+    <title>Discrete Mathematics Exam Study Guide</title>
     <meta
       name="description"
       content="Standalone offline 12-ticket exam study guide and 16-problem practice bank for Discrete Mathematics, Graph Theory, Mathematical Logic, and Automata with clear explanations, step-by-step solutions, vector diagrams, interactive labs, and single-file HTML export."
     />
-    <meta property="og:title" content="Discrete Mathematics 12-Ticket Compendium" />
+    <meta property="og:title" content="Discrete Mathematics Exam Study Guide" />
     <meta
       property="og:description"
       content="Offline 12-ticket exam study guide and 16-problem practice bank with clear step-by-step solutions, diagrams, and interactive simulators."
@@ -19,9 +19,12 @@
       (function () {
         try {
           var saved = localStorage.getItem('dm_compendium_theme_v1');
+          var followsSystem = saved === 'system' || saved === null;
           var isDark =
             saved === 'dark' ||
-            (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            (followsSystem &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
           if (isDark) document.documentElement.classList.add('dark');
         } catch (e) {}
       })();

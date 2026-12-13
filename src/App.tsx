@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Download,
   Menu,
+  Monitor,
   Moon,
   Printer,
   Search as SearchIcon,
@@ -21,23 +22,27 @@ import { InteractiveLabs } from './components/InteractiveLabs';
 
 type NavView = 'guide' | 'labs';
 type GuideMode = 'tickets' | 'practice';
-type ThemeMode = 'light' | 'dark';
+type ThemeMode = 'light' | 'dark' | 'system';
 
 const STORAGE_KEY = 'dm_compendium_studied_v1';
 const PRACTICE_STORAGE_KEY = 'dm_compendium_practice_v1';
 const THEME_STORAGE_KEY = 'dm_compendium_theme_v1';
 
+const THEME_ORDER: ThemeMode[] = ['system', 'light', 'dark'];
+const THEME_LABELS: Record<ThemeMode, string> = {
+  system: 'Follow the system theme',
+  light: 'Light mode',
+  dark: 'Dark mode',
+};
+
 function loadInitialTheme(): ThemeMode {
   try {
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === 'dark' || saved === 'light') return saved;
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      return 'dark';
-    }
+    if (saved === 'dark' || saved === 'light' || saved === 'system') return saved;
   } catch {
-    // Ignore storage/media errors
+    // Ignore storage errors
   }
-  return 'light';
+  return 'system';
 }
 
 function loadIdSet(key: string): Set<string> {
@@ -56,6 +61,10 @@ function loadIdSet(key: string): Set<string> {
 
 export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
+  const [systemDark, setSystemDark] = useState<boolean>(() =>
+    Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+  );
+  const [isPrinting, setIsPrinting] = useState<boolean>(false);
   const [view, setView] = useState<NavView>('guide');
   const [guideMode, setGuideMode] = useState<GuideMode>('tickets');
   const [selectedTicketId, setSelectedTicketId] = useState<number>(1);
@@ -72,15 +81,35 @@ export default function App() {
   // Cross-tab context links
   const [activeLab, setActiveLab] = useState<LabId>('spatial3d');
 
+  const isDark = theme === 'dark' || (theme === 'system' && systemDark);
+
   useEffect(() => {
-    const isDark = theme === 'dark';
-    document.documentElement.classList.toggle('dark', isDark);
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (event: MediaQueryListEvent) => setSystemDark(event.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Dark text on white paper is unreadable, so the dark class is dropped for the print run.
+  useEffect(() => {
+    const onBeforePrint = () => setIsPrinting(true);
+    const onAfterPrint = () => setIsPrinting(false);
+    window.addEventListener('beforeprint', onBeforePrint);
+    window.addEventListener('afterprint', onAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', onBeforePrint);
+      window.removeEventListener('afterprint', onAfterPrint);
+    };
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark && !isPrinting);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
       // Ignore storage write errors
     }
-  }, [theme]);
+  }, [theme, isDark, isPrinting]);
 
   useEffect(() => {
     try {
@@ -161,7 +190,12 @@ export default function App() {
   };
 
   const handleDownloadHtml = () => {
-    const html = buildStandaloneExamHtml(EXAM_TICKETS, DIAGRAMS, PRACTICE_PROBLEMS);
+    const html = buildStandaloneExamHtml(
+      EXAM_TICKETS,
+      DIAGRAMS,
+      PRACTICE_PROBLEMS,
+      isDark ? 'dark' : 'light'
+    );
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -178,8 +212,6 @@ export default function App() {
     setView('labs');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
-  const isDark = theme === 'dark';
 
   const currentIdxInFiltered = filteredTickets.findIndex((t) => t.id === activeTicket.id);
   const prevTicket =
@@ -488,13 +520,20 @@ export default function App() {
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
-              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              aria-pressed={isDark}
-              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={() =>
+                setTheme((t) => THEME_ORDER[(THEME_ORDER.indexOf(t) + 1) % THEME_ORDER.length])
+              }
+              aria-label={THEME_LABELS[theme]}
+              title={`${THEME_LABELS[theme]} (click to change)`}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 sm:h-9 sm:w-9 dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700"
             >
-              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {theme === 'system' ? (
+                <Monitor className="h-4 w-4" />
+              ) : isDark ? (
+                <Sun className="h-4 w-4" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
             </button>
 
             <button

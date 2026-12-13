@@ -109,7 +109,8 @@ function renderBlockHtml(
 export function buildStandaloneExamHtml(
   tickets: ExamTicket[],
   diagrams: Record<string, DiagramAsset>,
-  practiceProblems: import('../data/types').PracticeProblem[] = []
+  practiceProblems: import('../data/types').PracticeProblem[] = [],
+  initialTheme: 'light' | 'dark' = 'light'
 ): string {
   const totalPages =
     Math.round(tickets.reduce((acc, t) => acc + estimateTicketPages(t), 0) * 10) / 10;
@@ -188,7 +189,7 @@ export function buildStandaloneExamHtml(
       : '';
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="${initialTheme}">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -267,7 +268,9 @@ export function buildStandaloneExamHtml(
     <p class="meta">Offline Document &middot; ${tickets.length} Tickets &middot; ${totalAnswers} Answers${practiceProblems.length ? ` &middot; ${practiceProblems.length} Practice Problems` : ''} &middot; ~${totalPages} Pages</p>
     <div class="btn-row">
       <button class="print-btn" onclick="window.print()">Print / PDF</button>
-      <button class="print-btn" id="theme-toggle" onclick="toggleTheme()">Dark Mode</button>
+      <button class="print-btn" id="theme-toggle" onclick="toggleTheme()">${
+        initialTheme === 'dark' ? 'Light Mode' : 'Dark Mode'
+      }</button>
     </div>
     ${navLinks}
   </nav>

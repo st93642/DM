@@ -290,6 +290,8 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
         const rendererStr = String(probeGl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
         isSoftwareWebGL = /SwiftShader|llvmpipe|Software|Mesa OffScreen/i.test(rendererStr);
       }
+      // Browsers cap live WebGL contexts; the probe must be handed back before Three.js asks for its own.
+      probeGl.getExtension('WEBGL_lose_context')?.loseContext();
     } catch {
       setWebglError('Unable to initialize WebGL context.');
       return;
@@ -1102,6 +1104,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
       disposeObjectTree(stageGroup);
       envTarget.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       if (renderer.domElement.parentElement === container) {
         container.removeChild(renderer.domElement);
       }
@@ -1120,7 +1123,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
         : model.id === 'k5'
           ? `e = 10 > 3v − 6 = 9 (Non-planar)`
           : model.id === 'petersen'
-            ? `e = 15 ≤ 2v − 4, yet contains K₃,₃ (Non-planar)`
+            ? 'e = 15 > (5/3)(v − 2) = 13⅓ (girth 5) — Non-planar'
             : `e = 9 > 2v − 4 = 8 (Non-planar)`;
 
   return (

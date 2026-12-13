@@ -236,6 +236,15 @@ test('filterTickets narrows results by search query and question kind', () => {
   assert.ok(turingMatches.some((t) => t.id === 11));
 });
 
+test('buildStandaloneExamHtml starts the export in the app theme and labels the toggle for the opposite mode', () => {
+  const light = buildStandaloneExamHtml(EXAM_TICKETS, DIAGRAMS, PRACTICE_PROBLEMS);
+  const dark = buildStandaloneExamHtml(EXAM_TICKETS, DIAGRAMS, PRACTICE_PROBLEMS, 'dark');
+  assert.ok(light.includes('<html lang="en" data-theme="light">'));
+  assert.ok(dark.includes('<html lang="en" data-theme="dark">'));
+  assert.ok(dark.includes('>Light Mode</button>'));
+  assert.ok(light.includes('>Dark Mode</button>'));
+});
+
 test('buildStandaloneExamHtml exports complete offline HTML with Dark Mode, course symbols, all 12 tickets, Practice Appendix, and embedded SVGs', () => {
   const html = buildStandaloneExamHtml(EXAM_TICKETS, DIAGRAMS, PRACTICE_PROBLEMS);
   assert.ok(html.startsWith('<!DOCTYPE html>'));
@@ -362,8 +371,8 @@ test('All 10 3D Spatial Graph models satisfy Euler formula, proper colorings, Du
       );
     }
 
-    // Proper coloring verification on undirected graphs
-    if (!model.isFlowNetwork) {
+    // Proper coloring verification (arc direction ignored: a colouring is on the underlying graph)
+    {
       const colorMap: Record<string, number> = {};
       for (const v of model.vertices) colorMap[v.id] = v.colorGroup;
       const val = validateColoring(
