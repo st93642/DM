@@ -37,7 +37,12 @@ import {
   type MealyId,
   type TMProgramId,
 } from '../utils/mathEngine';
-import { SPATIAL_GRAPH_MODELS } from '../utils/labAlgorithms';
+import {
+  SPATIAL_GRAPH_MODELS,
+  buildSpatialSandboxModel,
+  emptySandboxGraph,
+  type SandboxGraph,
+} from '../utils/labAlgorithms';
 
 // three.js is the heaviest dependency in the app; only the 3D tab needs it.
 const SpatialGraph3DLab = React.lazy(() =>
@@ -116,6 +121,18 @@ const describeEditedDfa: DfaSpec['describe'] = (input, accepted, finalState) =>
 
 export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: InteractiveLabsProps) {
   const [activeLab, setActiveLab] = useState<LabId>(initialLab);
+
+  // The build plate lives here so switching tabs keeps the reader's graph; the solid is
+  // assembled only while the 3D tab is open, so a plate edit is always what they see next.
+  const [sandboxGraph, setSandboxGraph] = useState<SandboxGraph>(emptySandboxGraph);
+  const [sandboxPublished, setSandboxPublished] = useState<boolean>(false);
+  const sandbox3d = useMemo(
+    () =>
+      sandboxPublished && activeLab === 'spatial3d' && sandboxGraph.nodes.length > 0
+        ? buildSpatialSandboxModel(sandboxGraph)
+        : null,
+    [sandboxPublished, activeLab, sandboxGraph]
+  );
 
   useEffect(() => {
     setActiveLab(initialLab);
@@ -202,7 +219,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
     {
       id: 'spatial3d',
       label: '3D Polyhedra & Graphs',
-      subtitle: 'Three.js · 11 Models · Duals & Circuits',
+      subtitle: 'Three.js · 11 Models + Yours · Duals & Circuits',
       icon: <Box className="h-4 w-4" />,
     },
     {
@@ -214,7 +231,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
     {
       id: 'graphProps',
       label: 'Graph Metrics, Plane Maps & Hamilton Walks',
-      subtitle: 'Tickets 3, 4, 9 & 12 · Dirac–Ore tested live',
+      subtitle: 'Tickets 3, 4, 9 & 12 · Dirac–Ore live · build your own',
       icon: <Network className="h-4 w-4" />,
     },
     {
@@ -308,7 +325,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
             </div>
           }
         >
-          <SpatialGraph3DLab isDark={isDark} />
+          <SpatialGraph3DLab isDark={isDark} customModel={sandbox3d} />
         </Suspense>
       )}
 
@@ -316,7 +333,16 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
       {activeLab === 'boolean' && <BooleanPostLab />}
 
       {/* LAB 0C: GRAPH METRICS, COLORING, MATRICES & HAVEL-HAKIMI */}
-      {activeLab === 'graphProps' && <GraphPropertiesLab />}
+      {activeLab === 'graphProps' && (
+        <GraphPropertiesLab
+          buildGraph={sandboxGraph}
+          setBuildGraph={setSandboxGraph}
+          onOpenIn3d={() => {
+            setSandboxPublished(true);
+            setActiveLab('spatial3d');
+          }}
+        />
+      )}
 
       {/* LAB 1: TURING MACHINE */}
       {activeLab === 'tm' && (

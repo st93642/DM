@@ -199,9 +199,14 @@ function disposeObjectTree(root: THREE.Object3D) {
 
 interface SpatialGraph3DLabProps {
   isDark?: boolean;
+  /** A graph the reader published from the build plate; shown as an extra "Yours" model. */
+  customModel?: SpatialGraphModel | null;
 }
 
-export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = false }) => {
+export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
+  isDark = false,
+  customModel = null,
+}) => {
   const [modelId, setModelId] = useState<SpatialGraphId>('q3');
   const [planarMorph, setPlanarMorph] = useState<number>(0); // 0 = 3D, 1 = 2D planar
   const [rot4dDeg, setRot4dDeg] = useState<number>(0); // 4D spin angle for Q4
@@ -219,6 +224,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
   const [liteRender, setLiteRender] = useState<boolean>(() => loadLiteRender());
   const [softwareGpu, setSoftwareGpu] = useState<boolean>(false);
   const [measuredFps, setMeasuredFps] = useState<number | null>(null);
+  const [showCustom, setShowCustom] = useState<boolean>(false);
 
   useEffect(() => {
     try {
@@ -228,7 +234,14 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
     }
   }, [liteRender]);
 
-  const model: SpatialGraphModel = SPATIAL_GRAPH_MODELS[modelId];
+  // A sandbox graph handed in from the build lab takes over until a preset is picked.
+  useEffect(() => {
+    setShowCustom(Boolean(customModel));
+  }, [customModel]);
+
+  const model: SpatialGraphModel =
+    showCustom && customModel ? customModel : SPATIAL_GRAPH_MODELS[modelId];
+  const showingCustom = showCustom && Boolean(customModel);
   const hasFaces = Boolean(model.faces && model.faces.length > 0);
   const hasDual = Boolean(model.faces && model.dualEdges && model.dualEdges.length > 0);
   const hasHamiltonian = Boolean(model.hamiltonianCycle || model.hamiltonianPath);
@@ -282,12 +295,12 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
     setPlanarMorph(0);
     setRot4dDeg(0);
     setRot4dPlane('x');
-    setShowFaces(Boolean(SPATIAL_GRAPH_MODELS[modelId].faces?.length));
+    setShowFaces(Boolean(model.faces?.length));
     setShowDual(false);
     setShowHamiltonian(false);
     setShowEulerian(false);
     setShowMinCut(true);
-  }, [modelId]);
+  }, [modelId, showingCustom]);
 
   // Keyboard shortcut: R resets camera
   useEffect(() => {
@@ -1204,13 +1217,16 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
   });
   const triLabel = (spatialTriangleCost(profile, vCount, eCount) / 1000).toFixed(1);
 
-  const eulerFormulaText = model.isFlowNetwork
-    ? '|f| = 19 = c(S, T)'
-    : model.id === 'decisionTree3d'
-      ? `v − e + r = ${vCount} − ${eCount} + 1 = 2 (Tree)`
-      : model.planar && model.eulerFaces
-        ? `v − e + r = ${vCount} − ${eCount} + ${model.eulerFaces} = 2`
-        : `${model.planarityProof ?? `e = ${eCount} > 2v − 4 = ${2 * vCount - 4}`} (Non-planar)`;
+  const eulerFormulaText =
+    model.badgeText ??
+    (model.isFlowNetwork
+      ? '|f| = 19 = c(S, T)'
+      : model.id === 'decisionTree3d'
+        ? `v − e + r = ${vCount} − ${eCount} + 1 = 2 (Tree)`
+        : model.planar && model.eulerFaces
+          ? `v − e + r = ${vCount} − ${eCount} + ${model.eulerFaces} = 2`
+          : `${model.planarityProof ?? `e = ${eCount} > 2v − 4 = ${2 * vCount - 4}`} (Non-planar)`);
+  const badgeTone = model.badgeTone ?? (model.planar ? 'planar' : 'nonPlanar');
 
   return (
     <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -1246,9 +1262,11 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
             {!model.isFlowNetwork && <span>χ(G) = {model.chromaticNumber}</span>}
             <span
               className={
-                model.planar
+                badgeTone === 'planar'
                   ? 'font-semibold text-teal-800 dark:text-teal-300'
-                  : 'font-semibold text-rose-700 dark:text-rose-400'
+                  : badgeTone === 'nonPlanar'
+                    ? 'font-semibold text-rose-700 dark:text-rose-400'
+                    : 'font-semibold text-amber-700 dark:text-amber-400'
               }
             >
               {eulerFormulaText}
@@ -1311,14 +1329,32 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
           <div className="w-full max-w-5xl rounded-xl border border-slate-200 bg-white/95 shadow-md dark:border-slate-700 dark:bg-slate-900/95">
             <div className="flex items-center justify-between gap-2 px-3 py-2">
               <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto py-0.5">
+                {customModel && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCustom(true)}
+                    aria-pressed={showingCustom}
+                    className={`shrink-0 whitespace-nowrap rounded-md border px-2 py-1 text-xs font-semibold transition ${
+                      showingCustom
+                        ? 'border-blue-700 bg-blue-700 text-white dark:border-blue-500 dark:bg-blue-600'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    Yours
+                  </button>
+                )}
                 {MODEL_ORDER.map((id) => {
                   const m = SPATIAL_GRAPH_MODELS[id];
-                  const active = modelId === id;
+                  const active = !showingCustom && modelId === id;
                   return (
                     <button
                       key={id}
                       type="button"
-                      onClick={() => setModelId(id)}
+                      aria-pressed={active}
+                      onClick={() => {
+                        setShowCustom(false);
+                        setModelId(id);
+                      }}
                       className={`shrink-0 whitespace-nowrap rounded-md border px-2 py-1 text-xs font-semibold transition ${
                         active
                           ? 'border-blue-700 bg-blue-700 text-white dark:border-blue-500 dark:bg-blue-600'
@@ -1586,7 +1622,15 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
                   Only overlays this model actually has are listed — a graph with no closed faces shows
                   no “Faces” or “Dual G*” chip, and one with no Hamiltonian walk or Euler circuit shows
                   no such chip either. Switch the model to get the others back; drag to orbit, scroll to
-                  zoom, click a vertex to see its distances. If the spin stutters on a tablet, press
+                  zoom, click a vertex to see its distances.
+                  {showingCustom && (
+                    <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                      {' '}This is the plate you published from the graph labs: the{' '}
+                      <span className="font-mono">Yours</span> chip stays in the row below while you
+                      browse the course models, and pressing it returns to your graph.
+                    </strong>
+                  )}{' '}
+                  If the spin stutters on a tablet, press
                   <strong className="mx-0.5 font-semibold text-slate-700 dark:text-slate-200">Lite Render</strong>
                   — it renders at one device pixel per CSS pixel with simpler solids and a 30 fps cap, and
                   the choice is remembered for the next visit. The readout beside it is the live frame

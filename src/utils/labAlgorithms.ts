@@ -1551,6 +1551,8 @@ export interface HamiltonSearch {
   cycle: string[] | null;
   /** Partial walks examined, which is what makes a failed search a proof. */
   explored: number;
+  /** True when the walk budget ran out, so `found: false` proves nothing. */
+  inconclusive: boolean;
   degrees: Record<string, number>;
   hint: string;
 }
@@ -1558,7 +1560,8 @@ export interface HamiltonSearch {
 /** Exact backtracking search; on these course-sized graphs it always finishes in milliseconds. */
 export function findHamiltonCycle(
   nodes: string[],
-  edges: Array<{ u: string; v: string }>
+  edges: Array<{ u: string; v: string }>,
+  maxExplored = Number.POSITIVE_INFINITY
 ): HamiltonSearch {
   const adj = hamiltonAdjacency(nodes, edges);
   const degrees: Record<string, number> = {};
@@ -1569,9 +1572,14 @@ export function findHamiltonCycle(
   const onPath = new Set<string>();
   let explored = 0;
   let cycle: string[] | null = null;
+  let exhaustedBudget = false;
 
   const search = (): boolean => {
     explored++;
+    if (explored > maxExplored) {
+      exhaustedBudget = true;
+      return true; // unwind: the answer is unknown, so keep no claim
+    }
     if (path.length === nodes.length) {
       const last = path[path.length - 1];
       if (!(adj[last] ?? []).includes(start)) return false;
@@ -1604,11 +1612,13 @@ export function findHamiltonCycle(
   const report = analyzeDiracOre(nodes, edges);
   const hint = cycle
     ? `Found after ${explored} partial walks.`
-    : cutVertices.length > 0
-      ? `Proved impossible: ${cutVertices[0]} is a cut vertex.`
-      : `Exhaustive: ${explored} partial walks examined, none closes over all ${nodes.length} vertices — ${report.diracOk || report.oreOk ? 'which is remarkable since a sufficient test applies.' : 'and neither sufficient test applies either.'}`;
+    : exhaustedBudget
+      ? `Stopped after ${explored} partial walks without closing a cycle — with this many corners the search is only inconclusive, not a proof.`
+      : cutVertices.length > 0
+        ? `Proved impossible: ${cutVertices[0]} is a cut vertex.`
+        : `Exhaustive: ${explored} partial walks examined, none closes over all ${nodes.length} vertices — ${report.diracOk || report.oreOk ? 'which is remarkable since a sufficient test applies.' : 'and neither sufficient test applies either.'}`;
 
-  return { found: Boolean(cycle), cycle, explored, degrees, hint };
+  return { found: Boolean(cycle), cycle, explored, inconclusive: exhaustedBudget, degrees, hint };
 }
 
 export interface HamiltonWalkGrade {
@@ -2299,7 +2309,7 @@ export interface SpatialEdge {
 }
 
 export interface SpatialGraphModel {
-  id: SpatialGraphId;
+  id: SpatialGraphId | 'custom';
   name: string;
   shortLabel: string;
   ticketRef: string;
@@ -2307,6 +2317,9 @@ export interface SpatialGraphModel {
   planar: boolean;
   eulerFaces?: number;
   planarityProof?: string; // For non-planar models: the counting bound that fails
+  /** Overrides the badge the lab computes from planar/eulerFaces (used by the sandbox graph). */
+  badgeText?: string;
+  badgeTone?: 'planar' | 'nonPlanar' | 'unknown';
   proj4d?: { k: number; scale: number }; // Perspective divisor + size for models whose vertices carry pos4d
   chromaticNumber: number;
   isFlowNetwork?: boolean;
@@ -3377,4 +3390,469 @@ export function spatialTriangleCost(q: SpatialQuality, vertexCount: number, edge
   const tube = 4 * q.tubeSegments;
   return vertexCount * (sphere + ring) + edgeCount * tube;
 }
+
+// ============================================================================
+// 3C. BUILD-YOUR-OWN GRAPH SANDBOX (all tickets)
+// ============================================================================
+// Every other bench starts from a course graph. This one starts from an empty
+// plate: the reader taps out a graph, and the already-verified engines answer
+// the questions the exam asks about it (degrees, handshaking, A and A², the
+// centre, Euler status, colouring, cut vertices, Hamilton search). The graph is
+// plain data — nodes, integer plate coordinates, unordered edge pairs — so every
+// edit is a pure function and can be pinned by tests.
+
+export interface SandboxGraph {
+  nodes: string[];
+  coords: Record<string, PlanePoint>;
+  edges: Array<{ u: string; v: string }>;
+}
+
+export const SANDBOX_PLATE = { w: 640, h: 420, nodeR: 18, margin: 26 };
+
+const SUBSCRIPTS = ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'];
+
+/** v₁ … v₁₂ — the labels the plate and the 3D hand-off both print. */
+export function sandboxLabel(index: number): string {
+  const digits = String(index + 1);
+  return 'v' + digits.replace(/\d/g, (d) => SUBSCRIPTS[Number(d)]);
+}
+
+export const emptySandboxGraph = (): SandboxGraph => ({ nodes: [], coords: {}, edges: [] });
+
+export const sandboxDegree = (g: SandboxGraph, id: string): number =>
+  g.edges.reduce((n, e) => n + (e.u === id || e.v === id ? 1 : 0), 0);
+
+export const sandboxHasEdge = (g: SandboxGraph, a: string, b: string): boolean =>
+  g.edges.some((e) => (e.u === a && e.v === b) || (e.u === b && e.v === a));
+
+export interface SandboxEdit {
+  graph: SandboxGraph;
+  /** Null when the edit applied; otherwise the reason shown to the reader. */
+  error: string | null;
+}
+
+const snap = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(v)));
+
+const clampToPlate = (p: PlanePoint): PlanePoint => ({
+  x: snap(p.x, SANDBOX_PLATE.margin, SANDBOX_PLATE.w - SANDBOX_PLATE.margin),
+  y: snap(p.y, SANDBOX_PLATE.margin, SANDBOX_PLATE.h - SANDBOX_PLATE.margin),
+});
+
+/** Two corners closer than one disc diameter would be drawn on top of each other. */
+const MIN_GAP = SANDBOX_PLATE.nodeR * 2 + 4;
+
+const nearestNode = (g: SandboxGraph, p: PlanePoint): { id: string; dist: number } | null => {
+  let best: { id: string; dist: number } | null = null;
+  for (const n of g.nodes) {
+    const c = g.coords[n];
+    const d = Math.hypot(c.x - p.x, c.y - p.y);
+    if (!best || d < best.dist) best = { id: n, dist: d };
+  }
+  return best;
+};
+
+export const SANDBOX_LIMIT = 14;
+
+export function sandboxAddVertex(g: SandboxGraph, at: PlanePoint): SandboxEdit {
+  if (g.nodes.length >= SANDBOX_LIMIT) {
+    return { graph: g, error: `${SANDBOX_LIMIT} corners is the plate limit — remove one first.` };
+  }
+  const p = clampToPlate(at);
+  const near = nearestNode(g, p);
+  if (near && near.dist < MIN_GAP) {
+    return { graph: g, error: `That spot is on top of ${near.id} — tap an empty part of the plate.` };
+  }
+  const id = sandboxLabel(g.nodes.length);
+  return {
+    graph: { nodes: [...g.nodes, id], coords: { ...g.coords, [id]: p }, edges: g.edges },
+    error: null,
+  };
+}
+
+export function sandboxMoveVertex(g: SandboxGraph, id: string, at: PlanePoint): SandboxGraph {
+  if (!g.coords[id]) return g;
+  return { ...g, coords: { ...g.coords, [id]: clampToPlate(at) } };
+}
+
+/** Connect a pair, or erase the edge if it is already there. */
+export function sandboxToggleEdge(g: SandboxGraph, a: string, b: string): SandboxEdit {
+  if (!g.coords[a] || !g.coords[b]) return { graph: g, error: 'Pick two corners on the plate.' };
+  if (a === b) return { graph: g, error: `${a} joined to itself is a loop — this bench draws plain edges.` };
+  if (sandboxHasEdge(g, a, b)) {
+    return {
+      graph: { ...g, edges: g.edges.filter((e) => !((e.u === a && e.v === b) || (e.u === b && e.v === a))) },
+      error: null,
+    };
+  }
+  return { graph: { ...g, edges: [...g.edges, { u: a, v: b }] }, error: null };
+}
+
+export function sandboxRemoveVertex(g: SandboxGraph, id: string): SandboxEdit {
+  if (!g.coords[id]) return { graph: g, error: 'That corner is already gone.' };
+  const nodes = g.nodes.filter((n) => n !== id);
+  const coords: Record<string, PlanePoint> = {};
+  for (const n of nodes) coords[n] = g.coords[n];
+  // Labels are positional, so relabel the rest to keep them v₁, v₂, … in order.
+  const rename: Record<string, string> = {};
+  nodes.forEach((n, i) => {
+    rename[n] = sandboxLabel(i);
+  });
+  const relabelled: SandboxGraph = {
+    nodes: nodes.map((_, i) => sandboxLabel(i)),
+    coords: Object.fromEntries(nodes.map((n, i) => [sandboxLabel(i), coords[n]])),
+    edges: g.edges
+      .filter((e) => e.u !== id && e.v !== id)
+      .map((e) => ({ u: rename[e.u], v: rename[e.v] })),
+  };
+  return { graph: relabelled, error: null };
+}
+
+/** Greedy colouring in degree order: an upper bound on χ, never a proof of minimality. */
+export function greedyColoring(
+  nodes: readonly string[],
+  edges: ReadonlyArray<{ u: string; v: string }>
+): { colors: Record<string, number>; colorCount: number; order: string[] } {
+  const adj: Record<string, string[]> = {};
+  for (const n of nodes) adj[n] = [];
+  for (const e of edges) {
+    if (e.u === e.v) continue;
+    if (adj[e.u]) adj[e.u].push(e.v);
+    if (adj[e.v]) adj[e.v].push(e.u);
+  }
+  const order = [...nodes].sort((a, b) => adj[b].length - adj[a].length || a.localeCompare(b));
+  const colors: Record<string, number> = {};
+  let colorCount = 0;
+  for (const n of order) {
+    const used = new Set(adj[n].filter((m) => colors[m] !== undefined).map((m) => colors[m]));
+    let c = 0;
+    while (used.has(c)) c += 1;
+    colors[n] = c;
+    colorCount = Math.max(colorCount, c + 1);
+  }
+  return { colors, colorCount, order };
+}
+
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+
+/**
+ * Deterministic 3D layout for a user graph: Fibonacci-sphere seeds, then spring
+ * relaxation with no randomness, so the same graph always spins the same way.
+ * Returned coordinates stay inside radius 2.2, which is what the 3D lab frames.
+ */
+export function layoutGraphIn3d(
+  nodes: readonly string[],
+  edges: ReadonlyArray<{ u: string; v: string }>
+): Record<string, [number, number, number]> {
+  const n = nodes.length;
+  const out: Record<string, [number, number, number]> = {};
+  if (n === 0) return out;
+  const pts: Array<[number, number, number]> = nodes.map((_, i) => {
+    if (n === 1) return [0, 0, 0];
+    const y = 1 - (2 * (i + 0.5)) / n;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    const th = GOLDEN_ANGLE * i;
+    return [r * Math.cos(th), y, r * Math.sin(th)];
+  });
+  const idx: Record<string, number> = {};
+  nodes.forEach((v, i) => {
+    idx[v] = i;
+  });
+  const pairs = edges
+    .map((e) => [idx[e.u], idx[e.v]] as [number, number])
+    .filter(([a, b]) => a !== undefined && b !== undefined && a !== b);
+
+  if (n > 1) {
+    // Fruchterman–Reingold: repulsion k²/d between every pair, attraction d²/k
+    // along every edge, cooled from a wide first step to a fine one.
+    const k = 3.1 / Math.sqrt(n);
+    let temp = 1.1;
+    for (let step = 0; step < 120; step++) {
+      const force: Array<[number, number, number]> = pts.map(() => [0, 0, 0]);
+      for (let a = 0; a < n; a++) {
+        for (let b = a + 1; b < n; b++) {
+          const dx = pts[a][0] - pts[b][0];
+          const dy = pts[a][1] - pts[b][1];
+          const dz = pts[a][2] - pts[b][2];
+          const d = Math.max(0.08, Math.hypot(dx, dy, dz));
+          const f = (k * k) / d / d;
+          force[a][0] += dx * f;
+          force[a][1] += dy * f;
+          force[a][2] += dz * f;
+          force[b][0] -= dx * f;
+          force[b][1] -= dy * f;
+          force[b][2] -= dz * f;
+        }
+      }
+      for (const [a, b] of pairs) {
+        const dx = pts[a][0] - pts[b][0];
+        const dy = pts[a][1] - pts[b][1];
+        const dz = pts[a][2] - pts[b][2];
+        const d = Math.max(0.08, Math.hypot(dx, dy, dz));
+        // magnitude d²/k along the unit vector == delta × (d/k)
+        const f = d / k;
+        force[a][0] -= dx * f;
+        force[a][1] -= dy * f;
+        force[a][2] -= dz * f;
+        force[b][0] += dx * f;
+        force[b][1] += dy * f;
+        force[b][2] += dz * f;
+      }
+      for (let i = 0; i < n; i++) {
+        const mag = Math.max(0.0001, Math.hypot(force[i][0], force[i][1], force[i][2]));
+        const lim = Math.min(mag, temp);
+        pts[i] = [
+          pts[i][0] + (force[i][0] / mag) * lim,
+          pts[i][1] + (force[i][1] / mag) * lim,
+          pts[i][2] + (force[i][2] / mag) * lim,
+        ];
+      }
+      temp = Math.max(0.02, temp * 0.965);
+    }
+  }
+
+  let maxR = 0;
+  for (const p of pts) maxR = Math.max(maxR, Math.hypot(p[0], p[1], p[2]));
+  const scale = maxR > 0 ? 2.2 / maxR : 1;
+  nodes.forEach((v, i) => {
+    out[v] = [pts[i][0] * scale, pts[i][1] * scale, pts[i][2] * scale];
+  });
+  return out;
+}
+
+/** Plate pixels to the 3D lab's flat-projection plane (y = 0, x ±1.9, z ±1.25). */
+export function sandboxPlateToWorld(p: PlanePoint): [number, number, number] {
+  return [(p.x / SANDBOX_PLATE.w - 0.5) * 3.8, 0, (p.y / SANDBOX_PLATE.h - 0.5) * 2.5];
+}
+
+/** Walk budget for the sandbox's Hamilton check: enough to prove small graphs, never a stall. */
+export const SANDBOX_HAMILTON_BUDGET = 20000;
+
+/**
+ * Hand the reader's own graph to the 3D lab as a model object. Planarity is claimed
+ * only when the current drawing is crossing-free, because that drawing *is* the
+ * proof; a crossed drawing says nothing, since a planar graph can be drawn badly.
+ */
+export function buildSpatialSandboxModel(g: SandboxGraph): SpatialGraphModel {
+  const v = g.nodes.length;
+  const e = g.edges.length;
+  const plane = analyzePlaneEmbedding(g.nodes, g.edges, g.coords);
+  const { colors, colorCount } = greedyColoring(g.nodes, g.edges);
+  const layout = layoutGraphIn3d(g.nodes, g.edges);
+  const metrics = computeGraphMetrics(g.nodes, g.edges);
+  const ham = v >= 3 ? findHamiltonCycle([...g.nodes], g.edges.map((ed) => ({ ...ed })), SANDBOX_HAMILTON_BUDGET) : null;
+  const fmt = (n: number) => (Number.isFinite(n) ? String(n) : '∞');
+  const badgeText = plane.crossingFree
+    ? `v − e + r = ${v} − ${e} + ${plane.r} = ${plane.euler}${plane.eulerOk ? (plane.connected ? ' → planar' : ` = 1 + ${plane.components} pieces → planar`) : ' ≠ 1 + ' + plane.components}`
+    : `${plane.crossings.length} crossing${plane.crossings.length === 1 ? '' : 's'} — this drawing proves nothing`;
+  return {
+    id: 'custom',
+    name: `Your graph — ${v} corner${v === 1 ? '' : 's'}, ${e} edge${e === 1 ? '' : 's'}`,
+    shortLabel: 'Yours',
+    ticketRef: 'SANDBOX · drawn by you',
+    subtitle:
+      plane.crossingFree
+        ? `crossing-free drawing: ${plane.r} region${plane.r === 1 ? '' : 's'}, greedy colouring needs ${colorCount}`
+        : `crossings on the plate: greedy colouring needs ${colorCount}, ${plane.components} piece${plane.components === 1 ? '' : 's'}`,
+    planar: plane.crossingFree && plane.eulerOk,
+    eulerFaces: plane.crossingFree ? plane.r : undefined,
+    badgeText,
+    badgeTone: plane.crossingFree && plane.eulerOk ? 'planar' : 'unknown',
+    chromaticNumber: colorCount,
+    vertices: g.nodes.map((id) => ({
+      id,
+      label: id,
+      pos3d: layout[id],
+      pos2d: sandboxPlateToWorld(g.coords[id]),
+      colorGroup: colors[id] % 5,
+    })),
+    edges: g.edges.map((ed) => ({ u: ed.u, v: ed.v })),
+    hamiltonianCycle: ham?.cycle ?? undefined,
+    notes:
+      `Built on the plate: v = ${v}, e = ${e}, Σ d(v) = ${metrics.handshakingSum} = 2e, ` +
+      `degrees ${metrics.degreeSequence.join(' ')}, radius ${fmt(metrics.radius)}, diameter ${fmt(metrics.diameter)}, ` +
+      `${plane.components} component${plane.components === 1 ? '' : 's'}. ` +
+      (colorCount > 5
+        ? `Greedy needs ${colorCount} shades but the solid has 5, so same-shaded neighbours are expected. `
+        : '') +
+      (plane.crossingFree
+        ? `Euler's formula closes: ${v} − ${e} + ${plane.r} = ${plane.euler}, and 1 + ${plane.components} = ${plane.eulerTarget}.`
+        : `${plane.crossings.length} crossing${plane.crossings.length === 1 ? '' : 's'} on the plate: the face count and Euler's line are only meaningful once the edges stop crossing — drag a corner and watch them settle.`) +
+      ' ' +
+      (ham === null
+        ? `Three corners are needed before a Hamilton cycle can exist.`
+        : ham.inconclusive
+          ? ham.hint
+          : ham.found
+            ? `A Hamilton cycle is on the ring: ${ham.cycle?.join(' → ')}.`
+            : ham.hint),
+  };
+}
+
+// --- Starter drawings -------------------------------------------------------
+// Each one is placed by hand on the plate so the drawing itself is the exhibit:
+// a crossing-free cube, a pentagram that must cross, a bipartite K₃,₃ whose
+// crossings cannot be removed.
+
+const ellipsePoints = (n: number, a: number, b: number, phase: number): PlanePoint[] =>
+  Array.from({ length: n }, (_, i) => {
+    const t = phase + (2 * Math.PI * i) / n;
+    return { x: 320 + a * Math.cos(t), y: 210 + b * Math.sin(t) };
+  });
+
+const sandboxOf = (
+  points: PlanePoint[],
+  pairs: Array<[number, number]>
+): SandboxGraph => {
+  const nodes = points.map((_, i) => sandboxLabel(i));
+  const coords: Record<string, PlanePoint> = {};
+  nodes.forEach((id, i) => {
+    coords[id] = clampToPlate(points[i]);
+  });
+  return { nodes, coords, edges: pairs.map(([i, j]) => ({ u: nodes[i], v: nodes[j] })) };
+};
+
+const cyclePairs = (n: number): Array<[number, number]> =>
+  Array.from({ length: n }, (_, i) => [i, (i + 1) % n] as [number, number]);
+
+export type SandboxStarterId = 'path' | 'cycle5' | 'star' | 'k4' | 'cube' | 'k33' | 'petersen';
+
+export interface SandboxStarter {
+  id: SandboxStarterId;
+  name: string;
+  /** What the reader should go looking for once the drawing is on the plate. */
+  why: string;
+  graph: SandboxGraph;
+}
+
+const STAR_POINTS: PlanePoint[] = [
+  { x: 320, y: 210 },
+  ...ellipsePoints(4, 205, 150, -Math.PI / 4),
+];
+
+const K33_POINTS: PlanePoint[] = [
+  { x: 190, y: 100 },
+  { x: 190, y: 210 },
+  { x: 190, y: 320 },
+  { x: 450, y: 100 },
+  { x: 450, y: 210 },
+  { x: 450, y: 320 },
+];
+
+const PETERSEN_OUTER = ellipsePoints(5, 205, 155, -Math.PI / 2);
+const PETERSEN_INNER = ellipsePoints(5, 105, 80, -Math.PI / 2);
+
+export const SANDBOX_STARTERS: Record<SandboxStarterId, SandboxStarter> = {
+  path: {
+    id: 'path',
+    name: 'Path P₄',
+    why: 'A tree: e = v − 1, χ = 2, every interior corner is a cut vertex, and no Hamilton cycle can exist.',
+    graph: sandboxOf(
+      [
+        { x: 130, y: 210 },
+        { x: 255, y: 210 },
+        { x: 385, y: 210 },
+        { x: 510, y: 210 },
+      ],
+      [
+        [0, 1],
+        [1, 2],
+        [2, 3],
+      ]
+    ),
+  },
+  cycle5: {
+    id: 'cycle5',
+    name: 'Ring C₅',
+    why: 'An odd ring: degree 2 everywhere, yet χ = 3 and the ring itself is the Hamilton cycle.',
+    graph: sandboxOf(ellipsePoints(5, 205, 155, -Math.PI / 2), cyclePairs(5)),
+  },
+  star: {
+    id: 'star',
+    name: 'Star K₁,₄',
+    why: 'One hub of degree 4: radius 1, diameter 2, χ = 2, and removing the hub splits the graph.',
+    graph: sandboxOf(STAR_POINTS, [
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [0, 4],
+    ]),
+  },
+  k4: {
+    id: 'k4',
+    name: 'Complete K₄',
+    why: 'Every pair joined: e = v(v − 1)/2 = 6, χ = 4, and the tetrahedron still draws without a crossing.',
+    graph: sandboxOf([...ellipsePoints(3, 200, 150, -Math.PI / 2), { x: 320, y: 205 }], [
+      [0, 1],
+      [1, 2],
+      [2, 0],
+      [0, 3],
+      [1, 3],
+      [2, 3],
+    ]),
+  },
+  cube: {
+    id: 'cube',
+    name: 'Cube Q₃',
+    why: 'Bipartite, so χ = 2 and every cycle is even. Crossing-free here gives v − e + r = 8 − 12 + 6 = 2.',
+    graph: sandboxOf([...ellipsePoints(4, 215, 165, -Math.PI / 4), ...ellipsePoints(4, 110, 85, 0)], [
+      ...cyclePairs(4),
+      [4, 5],
+      [5, 6],
+      [6, 7],
+      [7, 4],
+      [0, 4],
+      [1, 5],
+      [2, 6],
+      [3, 7],
+    ]),
+  },
+  k33: {
+    id: 'k33',
+    name: 'Complete bipartite K₃,₃',
+    why: 'e = 9 > 2v − 4 = 8, the bound for a bipartite planar graph — so no dragging will ever remove every crossing.',
+    graph: sandboxOf(K33_POINTS, [
+      [0, 3],
+      [0, 4],
+      [0, 5],
+      [1, 3],
+      [1, 4],
+      [1, 5],
+      [2, 3],
+      [2, 4],
+      [2, 5],
+    ]),
+  },
+  petersen: {
+    id: 'petersen',
+    name: 'Petersen graph',
+    why: '3-regular with χ = 3 and the classic non-Hamiltonian example: press “Find the cycle” and the search exhausts itself.',
+    graph: sandboxOf(
+      [...PETERSEN_OUTER, ...PETERSEN_INNER],
+      [
+        ...cyclePairs(5),
+        [5, 7],
+        [7, 9],
+        [9, 6],
+        [6, 8],
+        [8, 5],
+        [0, 5],
+        [1, 6],
+        [2, 7],
+        [3, 8],
+        [4, 9],
+      ]
+    ),
+  },
+};
+
+export const SANDBOX_STARTER_ORDER: SandboxStarterId[] = [
+  'path',
+  'cycle5',
+  'star',
+  'k4',
+  'cube',
+  'k33',
+  'petersen',
+];
+
 

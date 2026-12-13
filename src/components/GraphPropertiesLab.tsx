@@ -9,10 +9,12 @@ import {
   validateColoring,
   type PlanePresetId,
   type PlanePoint,
+  type SandboxGraph,
   type SandboxGraphId,
 } from '../utils/labAlgorithms';
 import { HamiltonLab } from './HamiltonLab';
 import { TorusLabBench } from './TorusLabBench';
+import { GraphBuildLab } from './GraphBuildLab';
 
 const COLOR_PALETTE = [
   { id: 0, name: 'C1 (Blue)', fill: '#dbeafe', stroke: '#1d4ed8', text: '#1e3a8a' },
@@ -71,8 +73,20 @@ const loopShape = (from: PlanePoint, mid: PlanePoint) => {
   };
 };
 
-export function GraphPropertiesLab() {
-  const [mode, setMode] = useState<'sandbox' | 'havel' | 'plane' | 'ham' | 'torus'>('sandbox');
+export function GraphPropertiesLab({
+  buildGraph,
+  setBuildGraph,
+  onOpenIn3d,
+}: {
+  /** The reader's own plate, kept by the labs page so it survives tab switches. */
+  buildGraph: SandboxGraph;
+  setBuildGraph: React.Dispatch<React.SetStateAction<SandboxGraph>>;
+  /** Publishes the plate to the Three.js tab. */
+  onOpenIn3d?: () => void;
+}) {
+  const [mode, setMode] = useState<'sandbox' | 'havel' | 'plane' | 'ham' | 'torus' | 'build'>(
+    'sandbox'
+  );
   const [presetId, setPresetId] = useState<SandboxGraphId>('wheel5');
   const [interactionTool, setInteractionTool] = useState<'color' | 'bfs'>('color');
   const [activeColor, setActiveColor] = useState<number>(0);
@@ -218,7 +232,7 @@ export function GraphPropertiesLab() {
   return (
     <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
-        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-950">
+        <div className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-950">
           <button
             type="button"
             onClick={() => setMode('sandbox')}
@@ -274,10 +288,21 @@ export function GraphPropertiesLab() {
           >
             Torus &amp; Genus Bench
           </button>
+          <button
+            type="button"
+            onClick={() => setMode('build')}
+            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+              mode === 'build'
+                ? 'bg-white text-blue-700 shadow-xs dark:bg-slate-800 dark:text-blue-400'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+            }`}
+          >
+            Build Your Own Graph
+          </button>
         </div>
         <span className="text-xs text-slate-500 dark:text-slate-400">
           Tickets 1, 3, 4, 6 &amp; 12 · Live χ(G), e(v), rad(G), diam(G), A², B, Graphicality, v − e
-          + r, Hamilton walks &amp; the genus of a surface
+          + r, Hamilton walks, the genus of a surface &amp; a plate you draw yourself
         </span>
       </div>
 
@@ -1221,9 +1246,16 @@ export function GraphPropertiesLab() {
       ) : mode === 'ham' ? (
         /* HAMILTON WALK & DIRAC–ORE BENCH */
         <HamiltonLab />
-      ) : (
+      ) : mode === 'torus' ? (
         /* TORUS (WRAP-AROUND) EMBEDDING BENCH */
         <TorusLabBench />
+      ) : (
+        /* BUILD-YOUR-OWN PLATE, WITH THE 3D HAND-OFF */
+        <GraphBuildLab
+          graph={buildGraph}
+          setGraph={setBuildGraph}
+          onOpenIn3d={onOpenIn3d}
+        />
       )}
     </section>
   );

@@ -43,21 +43,30 @@ import {
   HAMILTON_PRESETS,
   KMAP_COLS,
   PLANE_PRESETS,
+  SANDBOX_HAMILTON_BUDGET,
+  SANDBOX_LIMIT,
+  SANDBOX_PLATE,
+  SANDBOX_STARTERS,
+  SANDBOX_STARTER_ORDER,
   SPATIAL_GRAPH_MODELS,
   STANDARD_POST_FUNCTIONS,
   analyzeBoolean3,
   analyzeDiracOre,
   analyzePlaneEmbedding,
   analyzeTorusEmbedding,
+  buildSpatialSandboxModel,
   checkKMapCover,
   checkPostCompleteness,
   computeBfsFromVertex,
   computeGraphMetrics,
+  emptySandboxGraph,
   evaluateAnfAt,
   findHamiltonCycle,
   gradeHamiltonWalk,
+  greedyColoring,
   hamiltonBadgeSpots,
   HAMILTON_PLATE,
+  layoutGraphIn3d,
   listCutVertices,
   listKMapImplicants,
   TORUS_PRESETS,
@@ -65,6 +74,11 @@ import {
   project4d,
   rotate4d,
   runHavelHakimi,
+  sandboxAddVertex,
+  sandboxHasEdge,
+  sandboxLabel,
+  sandboxRemoveVertex,
+  sandboxToggleEdge,
   solveKMap,
   spatialQuality,
   spatialTriangleCost,
@@ -1774,4 +1788,179 @@ test('Spatial lab quality profile trades pixels, triangles and frame rate monoto
   const fullPixels = full.pixelRatio ** 2;
   const litePixels = lite.pixelRatio ** 2;
   assert.equal(fullPixels / litePixels, 4, 'pixel rate 2 -> 1 quarters the fragment work');
+});
+
+test('Sandbox plate edits keep labels, bounds and edge pairs consistent', () => {
+  let g = emptySandboxGraph();
+  for (const p of [
+    { x: 100, y: 100 },
+    { x: 300, y: 100 },
+    { x: 300, y: 300 },
+  ]) {
+    const r = sandboxAddVertex(g, p);
+    assert.equal(r.error, null, `adding (${p.x}, ${p.y}) must succeed`);
+    g = r.graph;
+  }
+  assert.deepEqual(g.nodes, [sandboxLabel(0), sandboxLabel(1), sandboxLabel(2)]);
+
+  // Off-plate taps are pulled inside the margin instead of disappearing under the border.
+  const far = sandboxAddVertex(g, { x: -4000, y: 9000 }).graph;
+  const p = far.coords[sandboxLabel(3)];
+  assert.ok(p.x >= SANDBOX_PLATE.margin && p.x <= SANDBOX_PLATE.w - SANDBOX_PLATE.margin, 'x clamped');
+  assert.ok(p.y >= SANDBOX_PLATE.margin && p.y <= SANDBOX_PLATE.h - SANDBOX_PLATE.margin, 'y clamped');
+
+  // A tap on top of an existing corner is refused, not stacked.
+  assert.match(sandboxAddVertex(far, { x: p.x + 6, y: p.y + 6 }).error ?? '', /on top of/);
+
+  // Edges are unordered pairs, never loops, and toggling is its own inverse.
+  assert.match(sandboxToggleEdge(far, sandboxLabel(0), sandboxLabel(0)).error ?? '', /loop/);
+  assert.match(sandboxToggleEdge(far, sandboxLabel(0), 'zz').error ?? '', /Pick two corners/);
+  const joined = sandboxToggleEdge(far, sandboxLabel(0), sandboxLabel(1)).graph;
+  assert.equal(joined.edges.length, 1);
+  assert.equal(sandboxHasEdge(joined, sandboxLabel(1), sandboxLabel(0)), true, 'pair lookup is unordered');
+  assert.equal(sandboxToggleEdge(joined, sandboxLabel(1), sandboxLabel(0)).graph.edges.length, 0);
+
+  // Removing a corner drops its edges and renumbers the rest, so labels stay v1..vk.
+  let built = emptySandboxGraph();
+  for (const q of [
+    { x: 90, y: 120 },
+    { x: 240, y: 120 },
+    { x: 390, y: 120 },
+    { x: 540, y: 120 },
+  ]) {
+    built = sandboxAddVertex(built, q).graph;
+  }
+  built = sandboxToggleEdge(built, sandboxLabel(0), sandboxLabel(1)).graph;
+  built = sandboxToggleEdge(built, sandboxLabel(1), sandboxLabel(2)).graph;
+  built = sandboxToggleEdge(built, sandboxLabel(2), sandboxLabel(3)).graph;
+  const dropped = sandboxRemoveVertex(built, sandboxLabel(1)).graph;
+  assert.deepEqual(dropped.nodes, [sandboxLabel(0), sandboxLabel(1), sandboxLabel(2)]);
+  assert.equal(dropped.edges.length, 1, 'the two edges on the removed corner go with it');
+  assert.deepEqual(dropped.edges[0], { u: sandboxLabel(1), v: sandboxLabel(2) });
+  assert.match(sandboxRemoveVertex(dropped, sandboxLabel(3)).error ?? '', /already gone/);
+
+  // The plate is capped so the 3D hand-off and the subscript labels stay readable.
+  let full = built;
+  let guard = 0;
+  while (full.nodes.length < SANDBOX_LIMIT && guard < 200) {
+    const at = { x: 40 + ((guard * 97) % 560), y: 40 + ((guard * 53) % 340) };
+    const next = sandboxAddVertex(full, at);
+    if (next.error === null) full = next.graph;
+    guard += 1;
+  }
+  assert.equal(full.nodes.length, SANDBOX_LIMIT);
+  assert.match(sandboxAddVertex(full, { x: 60, y: 60 }).error ?? '', /plate limit/);
+});
+
+test('Every starter drawing and its published 3D model agree with the theorems', () => {
+  for (const id of SANDBOX_STARTER_ORDER) {
+    const g = SANDBOX_STARTERS[id].graph;
+    assert.ok(g.nodes.length >= 3 && g.nodes.length <= SANDBOX_LIMIT, `${id} fits the plate`);
+    assert.deepEqual(g.nodes, g.nodes.map((_, i) => sandboxLabel(i)), `${id} labels are positional`);
+    const seen = new Set<string>();
+    for (const e of g.edges) {
+      assert.ok(g.coords[e.u] && g.coords[e.v], `${id} edge touches a missing corner`);
+      assert.notEqual(e.u, e.v, `${id} has no loops`);
+      const key = e.u < e.v ? `${e.u}|${e.v}` : `${e.v}|${e.u}`;
+      assert.ok(!seen.has(key), `${id} repeats the edge ${key}`);
+      seen.add(key);
+    }
+    for (const [n, m] of Object.entries(g.coords)) {
+      for (const [o, q] of Object.entries(g.coords)) {
+        if (n === o) continue;
+        assert.ok(
+          Math.hypot(m.x - q.x, m.y - q.y) >= SANDBOX_PLATE.nodeR * 2,
+          `${id} corners ${n}/${o} overlap`
+        );
+      }
+      assert.ok(
+        m.x >= SANDBOX_PLATE.margin && m.x <= SANDBOX_PLATE.w - SANDBOX_PLATE.margin,
+        `${id} ${n} off plate`
+      );
+      assert.ok(
+        m.y >= SANDBOX_PLATE.margin && m.y <= SANDBOX_PLATE.h - SANDBOX_PLATE.margin,
+        `${id} ${n} off plate`
+      );
+    }
+    const colour = greedyColoring(g.nodes, g.edges);
+    for (const e of g.edges) {
+      assert.notEqual(colour.colors[e.u], colour.colors[e.v], `${id} greedy colouring is improper`);
+    }
+    // A degree sequence read off a real drawing must always pass Havel-Hakimi.
+    const seq = g.nodes
+      .map((n) => g.edges.filter((e) => e.u === n || e.v === n).length)
+      .sort((a, b) => b - a);
+    const hh = runHavelHakimi(seq);
+    assert.ok(hh.validInput && hh.graphical, `${id} degrees must be graphical: ${seq.join(',')}`);
+  }
+
+  const cube = SANDBOX_STARTERS.cube.graph;
+  const cubePlane = analyzePlaneEmbedding(cube.nodes, cube.edges, cube.coords);
+  assert.equal(cubePlane.crossings.length, 0, 'the nested-square cube drawing is crossing-free');
+  assert.equal(cubePlane.r, 6, 'Q3 on a plane bounds 6 regions');
+  assert.equal(cubePlane.eulerOk, true, '8 - 12 + 6 = 2');
+
+  const model = buildSpatialSandboxModel(cube);
+  assert.equal(model.id, 'custom');
+  assert.equal(model.planar, true);
+  assert.equal(model.badgeTone, 'planar');
+  assert.match(model.badgeText ?? '', /8 . 12 . 6 = 2/);
+  assert.equal(model.vertices.length, cube.nodes.length);
+  assert.equal(model.edges.length, cube.edges.length);
+  assert.deepEqual(model.vertices.map((x) => x.id), cube.nodes);
+  assert.equal(model.chromaticNumber, 2, 'the cube is bipartite');
+  assert.equal(model.hamiltonianCycle?.length, 9, '8 corners plus the closing repeat');
+  for (const vtx of model.vertices) {
+    assert.equal(vtx.pos2d[1], 0, 'the flat projection lies in the y = 0 plane');
+    assert.ok(Math.abs(vtx.pos2d[0]) <= 1.91, 'pos2d stays inside the stage width');
+    assert.ok(Math.abs(vtx.pos2d[2]) <= 1.26, 'pos2d stays inside the stage depth');
+    for (const c of vtx.pos3d) assert.ok(Number.isFinite(c));
+    const r = Math.hypot(vtx.pos3d[0], vtx.pos3d[1], vtx.pos3d[2]);
+    assert.ok(r > 0.3 && r <= 2.21, `relaxed radius ${r} within the camera framing`);
+  }
+  assert.deepEqual(buildSpatialSandboxModel(cube), model, 'the layout is deterministic, no seeded jitter');
+
+  // Course models must keep the badge the lab computes for itself.
+  for (const id of Object.keys(SPATIAL_GRAPH_MODELS)) {
+    const m = SPATIAL_GRAPH_MODELS[id as keyof typeof SPATIAL_GRAPH_MODELS];
+    assert.equal(m.badgeText, undefined, `${id} keeps the computed Euler badge`);
+    assert.equal(m.badgeTone, undefined, `${id} keeps the computed badge tone`);
+  }
+
+  // A crossed drawing is reported as inconclusive, never as a non-planar proof.
+  const k33 = buildSpatialSandboxModel(SANDBOX_STARTERS.k33.graph);
+  assert.equal(k33.planar, false);
+  assert.equal(k33.badgeTone, 'unknown');
+  assert.match(k33.badgeText ?? '', /crossing/);
+  assert.match(k33.notes, /crossings/);
+
+  // Petersen: 3-regular, chi = 3, and provably not Hamiltonian within the budget.
+  const pet = SANDBOX_STARTERS.petersen.graph;
+  const petHam = findHamiltonCycle([...pet.nodes], pet.edges.map((e) => ({ ...e })), SANDBOX_HAMILTON_BUDGET);
+  assert.equal(petHam.found, false);
+  assert.equal(petHam.inconclusive, false, 'the search finished, so the negative answer is a proof');
+  const petModel = buildSpatialSandboxModel(pet);
+  assert.equal(petModel.chromaticNumber, 3);
+  assert.equal(petModel.hamiltonianCycle, undefined);
+  assert.match(petModel.notes, /Exhaustive|cut vertex/);
+
+  // A starved budget must say so instead of claiming impossibility.
+  const starved = findHamiltonCycle([...pet.nodes], pet.edges.map((e) => ({ ...e })), 4);
+  assert.equal(starved.inconclusive, true);
+  assert.equal(starved.found, false);
+  assert.match(starved.hint, /inconclusive/);
+
+  // The 3D relaxation must keep joined corners closer than the diagonals.
+  const ring = SANDBOX_STARTERS.cycle5.graph;
+  const pos = layoutGraphIn3d(ring.nodes, ring.edges);
+  const len = (a: [number, number, number], b: [number, number, number]) =>
+    Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const edgeLen = ring.edges.map((e) => len(pos[e.u], pos[e.v]));
+  let far = 0;
+  for (let i = 0; i < ring.nodes.length; i++) {
+    for (let j = i + 2; j < ring.nodes.length; j++) {
+      far = Math.max(far, len(pos[ring.nodes[i]], pos[ring.nodes[j]]));
+    }
+  }
+  assert.ok(Math.max(...edgeLen) < far, 'edges stay shorter than the diagonals they share a solid with');
 });

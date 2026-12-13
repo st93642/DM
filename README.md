@@ -9,15 +9,17 @@ all content is static data in `src/data`, and every diagram is inline SVG.
 - **12 exam tickets** (36 answers) with worked solutions in course notation.
 - **30 solved practice-test problems** in a filterable bank (logic, sets, graphs, automata).
 - **7 interactive labs**: 3D Polyhedra & Graphs (including a tesseract Q₄ you can spin in 4D,
-  and a Full/Lite render switch for tablets — Lite quarters the pixels, simplifies the solids and
-  caps the frame rate, with the live fps, triangle and pixel-ratio readings beside it),
+  a **Yours** model built from your own drawings, and a Full/Lite render switch for tablets — Lite
+  quarters the pixels, simplifies the solids and caps the frame rate, with the live fps, triangle
+  and pixel-ratio readings beside it),
   Boolean ANF & Post (truth vectors,
   Zhegalkin ANF, Post classes + an interactive Karnaugh map with prime-implicant loops and a
   minimality checker), Graph Metrics
   (colouring, matrices, Havel–Hakimi, plane maps + the geometric dual `G*`, a Hamilton-walk
   bench that runs Dirac/Ore, grades your clicked cycle and proves the Petersen graph has none,
   and a wrap-around torus sheet where K₃,₃, K₅, K₇ and Q₄ finally draw without a single
-  crossing so you can read off `χ = v − e + r = 2 − 2g`),
+  crossing so you can read off `χ = v − e + r = 2 − 2g`, and a build plate where you tap out
+  your own graph up to v₁₄, join and drag corners, and hand it to the 3D lab as **Yours**),
   Turing Machine
   Tape, DFA & Mealy FSM (editable transition tables + Myhill–Nerode minimiser), Logic Gates
   & Circuits, Dijkstra, MST & Max-Flow (Edmonds–Karp trace on the three course networks,
@@ -62,14 +64,15 @@ no server framework, no animation library, no PostCSS plugin chain.
 src/data/        tickets, practice problems, diagram SVGs, type union
 src/utils/       mathEngine.ts (shared lab logic + Edmonds–Karp max-flow/min-cut grader),
                  labAlgorithms.ts (3D graphs, plane
-                 embeddings & geometric dual, Karnaugh minimiser, Boolean/ANF & Post
+                 embeddings & geometric dual, the sandbox build plate + its 3D hand-off,
+                 Karnaugh minimiser, Boolean/ANF & Post
                  engines),
                  logicGateEngine.ts (gate netlists),
                  examStats.ts (attempt log + readiness), formulaSheet.ts (cram-sheet
                  collector), htmlExporter.ts (standalone export)
 src/components/  App, TicketView, PracticeBankView, ExamMode, FormulaSheet,
                  InteractiveLabs, SpatialGraph3DLab, BooleanPostLab, GraphPropertiesLab,
-                 LogicGateLab, export UI
+                 GraphBuildLab, LogicGateLab, export UI
 source-materials/course-sources/  original lecture PDFs, FSM notes, test problems
 ```
 
