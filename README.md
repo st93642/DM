@@ -21,7 +21,12 @@ all content is static data in `src/data`, and every diagram is inline SVG.
   expression in ASCII (`A - (B + C)'`), read the ✓/✗ arithmetic that decided each element, and check
   sixteen laws and traps region by region, with a counterexample universe handed to you whenever
   the identity dies), Graph Metrics
-  (colouring, matrices, Havel–Hakimi, plane maps + the geometric dual `G*`, a Hamilton-walk
+  (colouring, matrices, Havel–Hakimi, a digraph workbench where tapping out arrows produces the two
+  degree columns `d⁻`/`d⁺` and the `∑d⁻ = ∑d⁺ = |E|` check, the asymmetric `A` with its row and
+  column strips, integer `A²` walk counts beside the Boolean ones, the closure `R = A ∨ A² ∨ A³`
+  cross-checked against a BFS, the directed incidence `B` where a self-loop column is all zeros, the
+  strong components shrunk to a DAG, Kahn's order or the cycle it stalls on, and a one-button
+  converse that swaps the degree columns but not the components, plane maps + the geometric dual `G*`, a Hamilton-walk
   bench that runs Dirac/Ore, grades your clicked cycle and proves the Petersen graph has none,
   and a wrap-around torus sheet where K₃,₃, K₅, K₇ and Q₄ finally draw without a single
   crossing so you can read off `χ = v − e + r = 2 − 2g`, and a build plate where you tap out

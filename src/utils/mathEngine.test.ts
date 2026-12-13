@@ -88,6 +88,8 @@ import {
 } from './examStats';
 import {
   BOOLEAN_PRESETS,
+  DIGRAPH_LIMIT,
+  DIGRAPH_PRESETS,
   GRAPH_SANDBOX_PRESETS,
   HAMILTON_PRESETS,
   KMAP_COLS,
@@ -108,6 +110,20 @@ import {
   checkPostCompleteness,
   computeBfsFromVertex,
   computeGraphMetrics,
+  directedWalkReport,
+  digraphAddVertex,
+  digraphConnectivity,
+  digraphConverse,
+  digraphDegrees,
+  digraphEuler,
+  digraphHasArc,
+  digraphIncidence,
+  digraphMatrix,
+  digraphMoveVertex,
+  digraphRemoveVertex,
+  digraphSccs,
+  digraphToggleArc,
+  digraphTopo,
   emptySandboxGraph,
   evaluateAnfAt,
   findHamiltonCycle,
@@ -135,6 +151,7 @@ import {
   torusGeodesic,
   validateColoring,
   type Bit,
+  type Digraph,
   type PlanePoint,
   type PlanePresetId,
   type TorusPresetId,
@@ -193,7 +210,7 @@ test('compendium contains all 12 tickets, 36 questions, >= 4.5 handwritten pages
       }
     }
   }
-  assert.equal(strategyCallouts, 20, 'raises as more questions gain a strategy callout');
+  assert.equal(strategyCallouts, 21, 'raises as more questions gain a strategy callout');
 
   assert.equal(totalQuestions, 36);
 });
@@ -2814,4 +2831,235 @@ test('set operations are region arithmetic and an identity dies in a named regio
   assert.equal(capped.total, 16);
   assert.equal(capped.listed.length, 5);
   assert.equal(capped.truncated, true);
+});
+
+test('digraph bench reads two degrees, directed walks, B, SCCs and Kahn stalls off every preset', () => {
+  // --- the plate is the source of truth: every preset must be self-consistent ---
+  for (const [id, preset] of Object.entries(DIGRAPH_PRESETS)) {
+    assert.ok(preset.nodes.length <= DIGRAPH_LIMIT, `${id} exceeds the corner limit`);
+    assert.equal(Object.keys(preset.coords).length, preset.nodes.length, `${id} has a corner without coordinates`);
+    for (const arc of preset.arcs) {
+      assert.ok(preset.nodes.includes(arc.u) && preset.nodes.includes(arc.v), `${id} arc ${arc.u}→${arc.v} points at nothing`);
+    }
+    assert.ok(preset.ticketRef.length > 10 && preset.note.length > 10, `${id} needs a ticket reference and a note`);
+  }
+
+  // --- Ticket 1 Q1: Figure 1.1 read with two degree columns instead of one ---
+  const fig = DIGRAPH_PRESETS.fig11;
+  const deg = digraphDegrees(fig);
+  assert.deepEqual(
+    deg.rows.map((r) => [r.id, r.inn, r.out, r.total, r.kind]),
+    [
+      ['v₁', 0, 2, 2, 'source'],
+      ['v₂', 2, 2, 4, 'balanced'],
+      ['v₃', 2, 2, 4, 'balanced'],
+      ['v₄', 3, 3, 6, 'balanced'],
+      ['v₅', 2, 0, 2, 'sink'],
+    ],
+    'the self-loop at v₄ must add +1 to each column, never +2 to one'
+  );
+  assert.deepEqual(deg.sources, ['v₁']);
+  assert.deepEqual(deg.sinks, ['v₅']);
+  assert.deepEqual(deg.loopVertices, ['v₄']);
+  assert.deepEqual([deg.sumIn, deg.sumOut, deg.arcCount], [9, 9, 9]);
+  assert.equal(deg.balanced, true, '∑d⁻ = ∑d⁺ = |E| is the whole Degree-Sum rule for digraphs');
+
+  // --- A: rows are d⁺, columns are d⁻, and the grid is not symmetric ---
+  const A = digraphMatrix(fig);
+  assert.deepEqual(A, [
+    [0, 1, 1, 0, 0],
+    [0, 0, 1, 1, 0],
+    [0, 0, 0, 1, 1],
+    [0, 1, 0, 1, 1],
+    [0, 0, 0, 0, 0],
+  ]);
+  assert.deepEqual(A.map((row) => row.reduce((s, x) => s + x, 0)), deg.rows.map((r) => r.out));
+  assert.deepEqual(
+    fig.nodes.map((_, j) => A.reduce((s, row) => s + row[j], 0)),
+    deg.rows.map((r) => r.inn)
+  );
+  assert.equal(A.some((row, i) => row.some((cell, j) => cell !== A[j][i])), true, 'a digraph matrix is asymmetric');
+
+  // --- walks: integer powers count them, Boolean ones only decide them ---
+  const reach = directedWalkReport(fig);
+  assert.deepEqual(reach.powers[1].counts[0], [0, 0, 1, 2, 1], 'the published row 1 of A² from the ticket');
+  assert.deepEqual(reach.powers[1].bool[0], [0, 0, 1, 1, 1], 'collapsing 2 walks to 1 would destroy the count');
+  assert.deepEqual(reach.powers[1].added.map((x) => `${x.u}>${x.v}`), ['v₁>v₄', 'v₁>v₅', 'v₂>v₂', 'v₂>v₅', 'v₃>v₂', 'v₄>v₃']);
+  assert.equal(reach.closedAt, 3, 'R = A ∨ A² ∨ A³ for this digraph');
+  assert.deepEqual(reach.reachBy['v₁'], ['v₂', 'v₃', 'v₄', 'v₅'], 'a source is not on a cycle, so it is not in its own set');
+  assert.deepEqual(reach.reachBy['v₂'], ['v₂', 'v₃', 'v₄', 'v₅'], 'v₂ returns to itself along v₂ → v₃ → v₄ → v₂');
+  assert.deepEqual(reach.onCycle, ['v₂', 'v₃', 'v₄']);
+  assert.deepEqual(reach.distances['v₁'], { 'v₁': 0, 'v₂': 1, 'v₃': 1, 'v₄': 2, 'v₅': 2 });
+  assert.equal(reach.agreesWithBfs, true, 'the Boolean closure and a BFS from every corner must agree');
+
+  // --- the three connectivity levels are separate verdicts, each with a named witness ---
+  const conn = digraphConnectivity(fig, reach);
+  assert.deepEqual([conn.strong, conn.unilateral, conn.weak], [false, true, true]);
+  assert.deepEqual([conn.fail?.level, conn.fail?.u, conn.fail?.v], ['strong', 'v₂', 'v₁']);
+  assert.deepEqual(conn.coveringPath, ['v₁', 'v₂', 'v₃', 'v₄', 'v₅'], 'one directed path covering everyone is the unilateral proof');
+
+  // --- SCCs shrink to a DAG, listed in condensation order ---
+  const scc = digraphSccs(fig);
+  assert.deepEqual(scc.groups, [['v₁'], ['v₂', 'v₃', 'v₄'], ['v₅']]);
+  assert.deepEqual(scc.condensation.map((e) => `${e.from}>${e.to}`), ['0>1', '1>2']);
+  assert.deepEqual(scc.condensation[0].arcs.map((a) => `${a.u}>${a.v}`), ['v₁>v₂', 'v₁>v₃']);
+  assert.deepEqual([scc.componentOf['v₁'], scc.componentOf['v₃'], scc.componentOf['v₅']], [0, 1, 2]);
+  assert.deepEqual([scc.acyclic, scc.trivial, scc.largest], [true, false, 3]);
+
+  // --- Kahn releases the source, then stalls with a cycle as the answer ---
+  const topo = digraphTopo(fig);
+  assert.equal(topo.ok, false);
+  assert.deepEqual(topo.order, ['v₁']);
+  assert.deepEqual(topo.stuck, ['v₂', 'v₃', 'v₄', 'v₅']);
+  assert.deepEqual(topo.cycle, ['v₂', 'v₃', 'v₄', 'v₂'], 'the stall must name the cycle the ticket callout teaches');
+  assert.deepEqual(topo.steps.map((s) => s.picked), ['v₁']);
+
+  assert.deepEqual(digraphEuler(fig).offenders.map((o) => o.id), ['v₁', 'v₅']);
+  assert.equal(digraphEuler(fig).ok, false);
+
+  // --- B: one column per arc, −1 at the tail and +1 at the head ---
+  const inc = digraphIncidence(fig);
+  assert.deepEqual([inc.grid.length, inc.grid[0].length], [5, 9], 'n × m, not m × n');
+  assert.deepEqual(inc.arcNames, ['v₁→v₂', 'v₁→v₃', 'v₂→v₃', 'v₂→v₄', 'v₃→v₄', 'v₃→v₅', 'v₄→v₂', 'v₄→v₄', 'v₄→v₅']);
+  assert.deepEqual(inc.grid.map((row) => row[6]), [0, 1, 0, -1, 0], 'v₄ → v₂ writes −1 in the v₄ row and +1 in the v₂ row');
+  assert.deepEqual(inc.grid.map((row) => row[7]), [0, 0, 0, 0, 0], 'the self-loop column cancels to all zeros');
+  assert.deepEqual(inc.loopArcs, [7]);
+  assert.deepEqual(inc.rowSums, [-2, 0, 0, 0, 2], 'row sums are d⁻ − d⁺');
+  assert.equal(inc.columnsSumZero, true);
+
+  // --- positive control: the loop is what makes v₄ read (3, 3) and own an all-zero column ---
+  const stripped = digraphDegrees(digraphToggleArc(fig, 'v₄', 'v₄').graph);
+  assert.deepEqual(stripped.rows.map((r) => `${r.id}(${r.inn},${r.out})`), ['v₁(0,2)', 'v₂(2,2)', 'v₃(2,2)', 'v₄(2,2)', 'v₅(2,0)']);
+  assert.equal(stripped.arcCount, 8);
+  assert.deepEqual(digraphIncidence(digraphToggleArc(fig, 'v₄', 'v₄').graph).loopArcs, []);
+
+  // --- Ticket 1 Q2 by hand: reachability that is not symmetry ---
+  const r4 = DIGRAPH_PRESETS.reach4;
+  const reach4 = directedWalkReport(r4);
+  assert.deepEqual(reach4.powers[1].counts[0], [0, 0, 1, 0], 'v₁ reaches v₃ in exactly two steps');
+  assert.deepEqual(reach4.reachBy['v₁'], ['v₂', 'v₃', 'v₄']);
+  assert.deepEqual(reach4.reachBy['v₄'], [], 'the sink reaches nobody, itself included');
+  assert.equal(reach4.closedAt, 3);
+  assert.deepEqual(digraphSccs(r4).groups, [['v₁'], ['v₂', 'v₃'], ['v₄']]);
+  assert.deepEqual(digraphTopo(r4).cycle, ['v₂', 'v₃', 'v₂']);
+
+  // --- Ticket 3's schedule: a DAG is proved by the order Kahn produces ---
+  const pre = DIGRAPH_PRESETS.prereq;
+  const preTopo = digraphTopo(pre);
+  assert.equal(preTopo.ok, true);
+  assert.deepEqual(preTopo.order, ['M', 'D', 'A', 'T', 'C']);
+  assert.deepEqual(preTopo.steps.map((s) => s.picked), ['M', 'D', 'A', 'T', 'C']);
+  assert.deepEqual(digraphSccs(pre).groups, [['M'], ['D'], ['T'], ['A'], ['C']], 'singletons everywhere is exactly what a DAG looks like');
+  const preConn = digraphConnectivity(pre);
+  assert.deepEqual([preConn.strong, preConn.unilateral, preConn.weak], [false, false, true]);
+  assert.deepEqual([preConn.fail?.level, preConn.fail?.u, preConn.fail?.v], ['unilateral', 'A', 'T']);
+  assert.equal(preConn.coveringPath, null);
+  assert.deepEqual(digraphIncidence(pre).rowSums, [-2, -1, 1, 0, 2]);
+  assert.equal(directedWalkReport(pre).closedAt, 2);
+
+  // --- the strongly connected control: one component, all three levels, Euler yes ---
+  const c3 = DIGRAPH_PRESETS.cycle3;
+  const c3Conn = digraphConnectivity(c3);
+  assert.deepEqual([c3Conn.strong, c3Conn.unilateral, c3Conn.weak], [true, true, true]);
+  assert.equal(c3Conn.fail, null);
+  assert.deepEqual(digraphSccs(c3).groups, [['v₁', 'v₂', 'v₃']]);
+  assert.deepEqual(digraphSccs(c3).condensation, []);
+  assert.deepEqual(digraphTopo(c3).cycle, ['v₁', 'v₂', 'v₃', 'v₁']);
+  assert.equal(digraphEuler(c3).ok, true, 'C₃ is balanced in one piece, so the directed circuit exists');
+  const c3Reach = directedWalkReport(c3);
+  assert.deepEqual(c3Reach.reachBy['v₁'], ['v₁', 'v₂', 'v₃'], 'on a cycle every corner reaches itself');
+  assert.deepEqual(c3Reach.onCycle, ['v₁', 'v₂', 'v₃']);
+
+  // --- a transitive tournament closes its whole closure on A alone ---
+  const tour = DIGRAPH_PRESETS.tournament4;
+  const tourReach = directedWalkReport(tour);
+  assert.equal(tourReach.closedAt, 1, 'every pair with a 2-step walk also has the direct arc here');
+  assert.deepEqual(tourReach.reachBy['A'], ['B', 'C', 'D']);
+  assert.deepEqual(tourReach.onCycle, []);
+  assert.deepEqual(digraphTopo(tour).order, ['A', 'B', 'C', 'D']);
+  assert.deepEqual(digraphConnectivity(tour).coveringPath, ['A', 'B', 'C', 'D']);
+  assert.equal(digraphConnectivity(tour).strong, false);
+
+  // --- the negative control: two pieces plus an idle corner fails even weak connectivity ---
+  const split = DIGRAPH_PRESETS.split;
+  const splitConn = digraphConnectivity(split);
+  assert.deepEqual([splitConn.strong, splitConn.unilateral, splitConn.weak], [false, false, false]);
+  assert.deepEqual([splitConn.fail?.level, splitConn.fail?.u, splitConn.fail?.v], ['weak', 'v₁', 'v₃']);
+  assert.equal(digraphEuler(split).connectedOnArcs, false);
+  assert.deepEqual(digraphEuler(split).offenders.map((o) => o.id), ['v₃', 'v₄']);
+  assert.deepEqual(digraphSccs(split).groups, [['v₅'], ['v₃'], ['v₄'], ['v₁', 'v₂']]);
+  assert.deepEqual(digraphTopo(split).stuck, ['v₁', 'v₂']);
+
+  // --- the converse: the degree columns swap, everything circular survives ---
+  const conv = digraphConverse(fig);
+  assert.deepEqual(
+    digraphDegrees(conv).rows.map((r) => `${r.id}(${r.inn},${r.out})`),
+    deg.rows.map((r) => `${r.id}(${r.out},${r.inn})`),
+    'flipping every arrow trades the two columns'
+  );
+  assert.deepEqual(digraphMatrix(conv), A[0].map((_, j) => A.map((row) => row[j])), 'the converse matrix is the transpose');
+  const asSets = (groups: string[][]) => groups.map((grp) => [...grp].sort().join(',')).sort();
+  assert.deepEqual(asSets(digraphSccs(conv).groups), asSets(scc.groups), 'reversing every arc keeps every mutual-reachability class');
+  assert.deepEqual(directedWalkReport(conv).onCycle, reach.onCycle);
+  assert.deepEqual(directedWalkReport(conv).reachBy['v₁'], [], 'the old source became a sink');
+  assert.deepEqual(digraphConnectivity(conv).coveringPath, ['v₅', 'v₂', 'v₃', 'v₄', 'v₁'], 'the covering path runs backwards');
+  assert.deepEqual(digraphTopo(conv).cycle, ['v₂', 'v₄', 'v₂']);
+  assert.deepEqual(digraphConverse(conv).arcs, fig.arcs, 'the converse is its own inverse');
+
+  // --- the editing paths the plate actually takes ---
+  const oneWay = digraphToggleArc(pre, 'C', 'M');
+  assert.equal(oneWay.error, null);
+  assert.equal(oneWay.secondWay, false, 'M → C did not exist either, so this pair stays one-way');
+  const cycleNow = oneWay.graph;
+  assert.equal(digraphTopo(cycleNow).ok, false, 'adding C → M must break the schedule');
+  assert.ok(digraphTopo(cycleNow).cycle, 'and stall on a named cycle');
+  assert.deepEqual(digraphSccs(cycleNow).groups, [['M', 'D', 'A', 'T', 'C']], 'one cycle through the schedule merges every corner into one component');
+  const both = digraphToggleArc(cycleNow, 'M', 'C');
+  assert.equal(both.secondWay, true, 'the reverse C → M is already on the plate');
+  assert.equal(both.graph.arcs.length, pre.arcs.length + 2);
+  const clearedOne = digraphToggleArc(both.graph, 'M', 'C').graph;
+  assert.deepEqual(clearedOne.arcs, cycleNow.arcs, 'erasing one direction leaves the other standing');
+  const restored = digraphToggleArc(clearedOne, 'C', 'M').graph;
+  assert.deepEqual(restored.arcs, pre.arcs, 'toggle is its own inverse');
+  assert.equal(digraphToggleArc(fig, 'v₃', 'v₂').secondWay, true, 'v₂ → v₃ exists, so the new pair must be drawn bowed apart');
+  assert.equal(digraphToggleArc(fig, 'v₁', 'v₅').error, null);
+
+  const placed = digraphAddVertex(pre, { x: 900, y: -40 });
+  assert.equal(placed.error, null);
+  const fresh = placed.graph.nodes[placed.graph.nodes.length - 1];
+  assert.equal(fresh, 'v₁', 'the schedule uses letters, so a new corner takes the first free v-label');
+  assert.deepEqual(placed.graph.coords[fresh], { x: 606, y: 34 }, 'a tap outside the plate is clamped onto it');
+  const full: Digraph = {
+    nodes: ['v₁', 'v₂', 'v₃', 'v₄', 'v₅', 'v₆', 'v₇', 'v₈'],
+    coords: Object.fromEntries(['v₁', 'v₂', 'v₃', 'v₄', 'v₅', 'v₆', 'v₇', 'v₈'].map((n, i) => [n, { x: 40 + i * 60, y: 60 }])),
+    arcs: [],
+  };
+  assert.equal(full.nodes.length, DIGRAPH_LIMIT);
+  const crowded = digraphAddVertex(full, { x: 60, y: 300 });
+  assert.match(crowded.error ?? '', /limit/, 'the bench stops at 8 corners so the matrices stay readable');
+  assert.equal(crowded.graph.nodes.length, DIGRAPH_LIMIT);
+  const dropped = digraphRemoveVertex(fig, 'v₄');
+  assert.equal(dropped.error, null);
+  assert.equal(dropped.graph.arcs.some((a) => a.u === 'v₄' || a.v === 'v₄'), false, 'deleting a corner deletes its arcs too');
+  assert.equal(digraphDegrees(dropped.graph).balanced, true, 'and the degree sums stay honest afterwards');
+  const moved = digraphMoveVertex(fig, 'v₁', { x: 12, y: 12 });
+  assert.deepEqual(moved.coords['v₁'], { x: 34, y: 34 }, 'dragging past the rim stops at the margin');
+  assert.deepEqual(moved.arcs, fig.arcs, 'moving a corner never changes the arc list');
+
+  // --- degenerate plates stay readable instead of throwing ---
+  const empty: Digraph = { nodes: [], coords: {}, arcs: [] };
+  assert.deepEqual(digraphDegrees(empty).rows, []);
+  assert.equal(digraphTopo(empty).ok, true);
+  assert.deepEqual(digraphSccs(empty).groups, []);
+  assert.deepEqual(digraphIncidence(empty).grid, []);
+  const lone = digraphAddVertex(empty, { x: 100, y: 100 }).graph;
+  const looped = digraphToggleArc(lone, 'v₁', 'v₁').graph;
+  assert.deepEqual(digraphDegrees(looped).rows.map((r) => [r.inn, r.out, r.kind]), [[1, 1, 'balanced']], 'one loop, +1 to each column');
+  assert.deepEqual(digraphIncidence(looped).grid, [[0]], 'and its incidence column is all zeros');
+  assert.deepEqual(digraphIncidence(looped).loopArcs, [0]);
+  assert.deepEqual(digraphTopo(looped).cycle, ['v₁', 'v₁'], 'a self-loop is the cycle Kahn cannot walk past');
+  assert.deepEqual(directedWalkReport(looped).onCycle, ['v₁']);
+  assert.deepEqual(digraphConnectivity(looped).coveringPath, ['v₁']);
+  assert.equal(digraphEuler(looped).ok, true);
+  assert.deepEqual(digraphRemoveVertex(looped, 'v₁').graph, empty);
 });

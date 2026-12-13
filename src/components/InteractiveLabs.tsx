@@ -243,8 +243,8 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
     },
     {
       id: 'graphProps',
-      label: 'Graph Metrics, Plane Maps & Hamilton Walks',
-      subtitle: 'Tickets 1, 3, 4, 9, 10 & 12 · Dirac–Ore live · build your own',
+      label: 'Graph Metrics, Digraphs, Plane Maps & Hamilton Walks',
+      subtitle: 'Tickets 1, 3, 4, 9, 10 & 12 · Dirac–Ore, SCCs & Kahn live · build your own',
       icon: <Network className="h-4 w-4" />,
     },
     {

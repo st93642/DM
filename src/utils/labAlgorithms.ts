@@ -2272,6 +2272,878 @@ export const TORUS_PRESETS: Record<TorusPresetId, TorusPreset> = {
 };
 
 // ============================================================================
+// 2F. DIGRAPHS — two degrees, walk counts, reachability, SCCs, topological order
+//     (Tickets 1, 3, 9, 10 & 12)
+// ============================================================================
+// Every other graph bench above is undirected, which is the half a reader loses on
+// Ticket 1: for a digraph A is not symmetric, row sums are d⁺ while column sums are
+// d⁻, and connectivity has to be proved twice — once each way. These functions
+// answer the exam questions from the arc list alone: the two-column degree table
+// with the ∑d⁻ = ∑d⁺ = |E| balance check, walk counts Aᵏ, the transitive closure
+// built as R = A ∨ A² ∨ … ∨ Aⁿ⁻¹ (so the closure is *seen* accumulating and is then
+// cross-checked against a breadth-first search), the strong / unilateral / weak
+// verdict with a named failing pair, the SCC condensation, Kahn's topological sort
+// that reports the cycle it choked on, and the Eulerian-circuit test of Ticket 3.
+
+export interface Digraph {
+  nodes: string[];
+  coords: Record<string, PlanePoint>;
+  /** Ordered pairs: {u, v} is the arc u → v, and u === v is a self-loop. */
+  arcs: Array<{ u: string; v: string }>;
+}
+
+/** Past eight corners a 0/1 matrix stops being readable on a tablet. */
+export const DIGRAPH_LIMIT = 8;
+
+export const emptyDigraph = (): Digraph => ({ nodes: [], coords: {}, arcs: [] });
+
+export interface DigraphEdit {
+  graph: Digraph;
+  /** Null when the edit applied; otherwise the reason shown to the reader. */
+  error: string | null;
+  /** Set by digraphToggleArc when the reverse arc also exists, i.e. a two-way pair. */
+  secondWay?: boolean;
+}
+
+export const digraphHasArc = (g: Digraph, a: string, b: string): boolean =>
+  g.arcs.some((x) => x.u === a && x.v === b);
+
+const DIGRAPH_MARGIN = 34;
+
+const snapToDigraphPlate = (p: PlanePoint): PlanePoint => ({
+  x: Math.min(SANDBOX_PLATE.w - DIGRAPH_MARGIN, Math.max(DIGRAPH_MARGIN, Math.round(p.x))),
+  y: Math.min(SANDBOX_PLATE.h - DIGRAPH_MARGIN, Math.max(DIGRAPH_MARGIN, Math.round(p.y))),
+});
+
+export function digraphAddVertex(g: Digraph, at: PlanePoint): DigraphEdit {
+  if (g.nodes.length >= DIGRAPH_LIMIT) {
+    return { graph: g, error: `${DIGRAPH_LIMIT} corners is this bench's limit — the matrix stops fitting.` };
+  }
+  let id = '';
+  for (let i = 0; i < 64; i++) {
+    const candidate = sandboxLabel(i);
+    if (!g.nodes.includes(candidate)) {
+      id = candidate;
+      break;
+    }
+  }
+  const p = snapToDigraphPlate(at);
+  return { graph: { ...g, nodes: [...g.nodes, id], coords: { ...g.coords, [id]: p } }, error: null };
+}
+
+export function digraphMoveVertex(g: Digraph, id: string, at: PlanePoint): Digraph {
+  if (!g.coords[id]) return g;
+  return { ...g, coords: { ...g.coords, [id]: snapToDigraphPlate(at) } };
+}
+
+export function digraphRemoveVertex(g: Digraph, id: string): DigraphEdit {
+  if (!g.coords[id]) return { graph: g, error: 'That corner is already gone.' };
+  return {
+    graph: {
+      nodes: g.nodes.filter((n) => n !== id),
+      coords: Object.fromEntries(g.nodes.filter((n) => n !== id).map((n) => [n, g.coords[n]])),
+      arcs: g.arcs.filter((a) => a.u !== id && a.v !== id),
+    },
+    error: null,
+  };
+}
+
+/** Draw the arc a → b, or erase just that direction. Opposite arrows stay separate. */
+export function digraphToggleArc(g: Digraph, a: string, b: string): DigraphEdit {
+  if (!g.coords[a] || !g.coords[b]) return { graph: g, error: 'Pick two corners on the plate.' };
+  if (digraphHasArc(g, a, b)) {
+    return { graph: { ...g, arcs: g.arcs.filter((x) => !(x.u === a && x.v === b)) }, error: null };
+  }
+  return {
+    graph: { ...g, arcs: [...g.arcs, { u: a, v: b }] },
+    error: null,
+    secondWay: digraphHasArc(g, b, a),
+  };
+}
+
+export type DigraphKind = 'source' | 'sink' | 'balanced' | 'mixed' | 'isolated';
+
+export interface DigraphDegreeRow {
+  id: string;
+  inn: number;
+  out: number;
+  total: number;
+  loops: number;
+  kind: DigraphKind;
+}
+
+export interface DigraphDegreeReport {
+  rows: DigraphDegreeRow[];
+  sumIn: number;
+  sumOut: number;
+  arcCount: number;
+  /** ∑d⁻ = ∑d⁺ = |E|; can only fail while the arc list is being typed out. */
+  balanced: boolean;
+  sources: string[];
+  sinks: string[];
+  loopVertices: string[];
+}
+
+export function digraphDegrees(g: Digraph): DigraphDegreeReport {
+  const rows: DigraphDegreeRow[] = g.nodes.map((id) => ({
+    id,
+    inn: 0,
+    out: 0,
+    total: 0,
+    loops: 0,
+    kind: 'isolated' as DigraphKind,
+  }));
+  const byId: Record<string, DigraphDegreeRow> = {};
+  for (const r of rows) byId[r.id] = r;
+  for (const a of g.arcs) {
+    const tail = byId[a.u];
+    const head = byId[a.v];
+    if (!tail || !head) continue;
+    tail.out += 1;
+    head.inn += 1;
+    if (a.u === a.v) tail.loops += 1;
+  }
+  for (const r of rows) {
+    r.total = r.inn + r.out;
+    if (r.total === 0) r.kind = 'isolated';
+    else if (r.inn === 0) r.kind = 'source';
+    else if (r.out === 0) r.kind = 'sink';
+    else if (r.inn === r.out) r.kind = 'balanced';
+    else r.kind = 'mixed';
+  }
+  return {
+    rows,
+    sumIn: rows.reduce((s, r) => s + r.inn, 0),
+    sumOut: rows.reduce((s, r) => s + r.out, 0),
+    arcCount: g.arcs.length,
+    balanced:
+      rows.reduce((s, r) => s + r.inn, 0) === g.arcs.length &&
+      rows.reduce((s, r) => s + r.out, 0) === g.arcs.length,
+    sources: rows.filter((r) => r.kind === 'source').map((r) => r.id),
+    sinks: rows.filter((r) => r.kind === 'sink').map((r) => r.id),
+    loopVertices: rows.filter((r) => r.loops > 0).map((r) => r.id),
+  };
+}
+
+/** A[i][j] = number of arcs v_i → v_j, so row i sums to d⁺ and column j to d⁻. */
+export function digraphMatrix(g: Digraph): number[][] {
+  const idx: Record<string, number> = {};
+  g.nodes.forEach((n, i) => {
+    idx[n] = i;
+  });
+  const m = g.nodes.map(() => g.nodes.map(() => 0));
+  for (const a of g.arcs) {
+    if (idx[a.u] === undefined || idx[a.v] === undefined) continue;
+    m[idx[a.u]][idx[a.v]] += 1;
+  }
+  return m;
+}
+
+export function matrixTimesInt(A: readonly number[][], B: readonly number[][]): number[][] {
+  const n = A.length;
+  const k = B.length;
+  const p = B[0] ? B[0].length : 0;
+  const out = A.map((row) => row.map(() => 0));
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < p; j++) {
+      let sum = 0;
+      for (let t = 0; t < k; t++) sum += (A[i][t] || 0) * (B[t][j] || 0);
+      out[i][j] = sum;
+    }
+  }
+  return out;
+}
+
+/** Boolean product: 1 means "some route through", not "how many". */
+export function matrixTimesBool(A: readonly number[][], B: readonly number[][]): number[][] {
+  const n = A.length;
+  const k = B.length;
+  const p = B[0] ? B[0].length : 0;
+  const out: number[][] = A.map((row) => row.map(() => 0));
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < p; j++) {
+      let hit = 0;
+      for (let t = 0; t < k; t++) {
+        if ((A[i][t] || 0) > 0 && (B[t][j] || 0) > 0) {
+          hit = 1;
+          break;
+        }
+      }
+      out[i][j] = hit;
+    }
+  }
+  return out;
+}
+
+export interface WalkPower {
+  k: number;
+  /** Aᵏ as walk counts, so a diagonal entry is an out-and-back walk. */
+  counts: number[][];
+  /** Aᵏ as 0/1 reachability in exactly k steps. */
+  bool: number[][];
+  /** Ordered pairs this power makes true for the first time. */
+  added: Array<{ u: string; v: string }>;
+  total: number;
+}
+
+export interface DigraphReachReport {
+  powers: WalkPower[];
+  /** R = A ∨ A² ∨ … ∨ Aⁿ⁻¹: 1 means a directed path of length ≥ 1. */
+  reach: number[][];
+  reachBy: Record<string, string[]>;
+  /** BFS shortest lengths per source — the independent cross-check. */
+  distances: Record<string, Record<string, number | null>>;
+  via: Record<string, Record<string, string | null>>;
+  /** Vertices that reach themselves, i.e. they sit on a directed cycle. */
+  onCycle: string[];
+  pairs: number;
+  missing: Array<{ u: string; v: string }>;
+  /** The power after which no new pair ever appears. */
+  closedAt: number;
+  agreesWithBfs: boolean;
+}
+
+export function bfsFrom(
+  g: Digraph,
+  src: string
+): { dist: Record<string, number | null>; via: Record<string, string | null> } {
+  const adj: Record<string, string[]> = {};
+  for (const n of g.nodes) adj[n] = [];
+  for (const a of g.arcs) if (adj[a.u]) adj[a.u].push(a.v);
+  const dist: Record<string, number | null> = {};
+  const via: Record<string, string | null> = {};
+  for (const n of g.nodes) {
+    dist[n] = null;
+    via[n] = null;
+  }
+  if (dist[src] === undefined) return { dist, via };
+  dist[src] = 0;
+  const queue = [src];
+  for (let head = 0; head < queue.length; head++) {
+    const u = queue[head];
+    for (const v of adj[u]) {
+      if (dist[v] === null) {
+        dist[v] = (dist[u] as number) + 1;
+        via[v] = u;
+        queue.push(v);
+      }
+    }
+  }
+  return { dist, via };
+}
+
+export function directedWalkReport(g: Digraph): DigraphReachReport {
+  const n = g.nodes.length;
+  const A = digraphMatrix(g);
+  const toBool = (m: number[][]): number[][] => m.map((row) => row.map((x) => (x > 0 ? 1 : 0)));
+  const idx: Record<string, number> = {};
+  g.nodes.forEach((id, i) => {
+    idx[id] = i;
+  });
+  const acc: number[][] = g.nodes.map(() => g.nodes.map(() => 0));
+  let power = A;
+  let boolPower = toBool(A);
+  const powers: WalkPower[] = [];
+  let closedAt = 0;
+  // A shortest path between two vertices never needs more than n − 1 arcs, and a
+  // vertex returning to itself needs a cycle of at most n, so n powers cover all.
+  for (let k = 1; k <= Math.max(1, n); k++) {
+    const bool = boolPower;
+    const added: Array<{ u: string; v: string }> = [];
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        if (bool[i][j] && !acc[i][j]) {
+          acc[i][j] = 1;
+          added.push({ u: g.nodes[i], v: g.nodes[j] });
+        }
+      }
+    }
+    powers.push({
+      k,
+      counts: power.map((row) => [...row]),
+      bool,
+      added,
+      total: bool.reduce((s, row) => s + row.reduce((t, x) => t + x, 0), 0),
+    });
+    if (added.length === 0) {
+      closedAt = k - 1;
+      break;
+    }
+    closedAt = k;
+    // Two different products: integer powers count the walks, Boolean ones only the
+    // possibility, and collapsing the first into the second would lose (A²)₁₄ = 2.
+    power = matrixTimesInt(power, A);
+    boolPower = matrixTimesBool(boolPower, A);
+  }
+  const reachBy: Record<string, string[]> = {};
+  const distances: Record<string, Record<string, number | null>> = {};
+  const via: Record<string, Record<string, string | null>> = {};
+  let agrees = true;
+  g.nodes.forEach((u, i) => {
+    // The course lists a corner among the vertices it reaches when it sits on a cycle,
+    // and acc[i][i] is 1 exactly then, so self-membership comes from the closure itself.
+    reachBy[u] = g.nodes.filter((_, j) => acc[i][j] === 1);
+    const bfs = bfsFrom(g, u);
+    distances[u] = bfs.dist;
+    via[u] = bfs.via;
+    g.nodes.forEach((v, j) => {
+      if (i === j) return;
+      if ((bfs.dist[v] !== null) !== (acc[i][j] === 1)) agrees = false;
+    });
+    // BFS cannot see a return to the start (dist[u] is 0 by definition), so the cycle
+    // check is its own question: does an arc enter u from somewhere BFS reached?
+    const looped = g.arcs.some((a) => a.u === u && a.v === u);
+    const returns = g.arcs.some((a) => a.v === u && a.u !== u && bfs.dist[a.u] !== null);
+    if ((looped || returns) !== (acc[i][i] === 1)) agrees = false;
+  });
+  const missing: Array<{ u: string; v: string }> = [];
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      if (i !== j && acc[i][j] === 0) missing.push({ u: g.nodes[i], v: g.nodes[j] });
+    }
+  }
+  return {
+    powers,
+    reach: acc,
+    reachBy,
+    distances,
+    via,
+    onCycle: g.nodes.filter((_, i) => acc[i][i] === 1),
+    pairs: n * (n - 1),
+    missing,
+    closedAt,
+    agreesWithBfs: agrees,
+  };
+}
+
+export interface ConnectivityVerdict {
+  strong: boolean;
+  unilateral: boolean;
+  weak: boolean;
+  /** The strictest level that fails, with the pair that proves it. */
+  fail: { level: 'strong' | 'unilateral' | 'weak'; u: string; v: string } | null;
+  /** One directed path through every vertex, when such a path exists. */
+  coveringPath: string[] | null;
+}
+
+export function digraphConnectivity(
+  g: Digraph,
+  reach?: DigraphReachReport
+): ConnectivityVerdict {
+  const rep = reach ?? directedWalkReport(g);
+  const idx: Record<string, number> = {};
+  g.nodes.forEach((id, i) => {
+    idx[id] = i;
+  });
+  const at = (u: string, v: string) => idx[u] !== undefined && idx[v] !== undefined && rep.reach[idx[u]][idx[v]] === 1;
+
+  // Weak connectivity: erase the arrowheads and walk the underlying graph.
+  const und: Record<string, string[]> = {};
+  for (const n of g.nodes) und[n] = [];
+  for (const a of g.arcs) {
+    if (a.u === a.v) continue;
+    if (und[a.u] && und[a.v]) {
+      und[a.u].push(a.v);
+      und[a.v].push(a.u);
+    }
+  }
+  const weakSeen: string[] = [];
+  if (g.nodes.length) {
+    const seen = new Set<string>([g.nodes[0]]);
+    const queue = [g.nodes[0]];
+    weakSeen.push(g.nodes[0]);
+    for (let head = 0; head < queue.length; head++) {
+      for (const v of und[queue[head]]) {
+        if (seen.has(v)) continue;
+        seen.add(v);
+        queue.push(v);
+        weakSeen.push(v);
+      }
+    }
+  }
+  const weak = weakSeen.length === g.nodes.length;
+
+  let oneWay: { u: string; v: string } | null = null;
+  let twoWay: { u: string; v: string } | null = null;
+  for (let i = 0; i < g.nodes.length; i++) {
+    for (let j = 0; j < g.nodes.length; j++) {
+      if (i === j) continue;
+      const u = g.nodes[i];
+      const v = g.nodes[j];
+      if (!at(u, v) && !at(v, u)) {
+        if (!twoWay) twoWay = { u, v };
+      } else if (!at(u, v) && !oneWay) {
+        oneWay = { u, v };
+      }
+    }
+  }
+
+  let coveringPath: string[] | null = null;
+  const walk = (u: string, visited: Set<string>, seq: string[]): boolean => {
+    if (seq.length === g.nodes.length) {
+      coveringPath = seq;
+      return true;
+    }
+    for (const v of g.nodes) {
+      if (visited.has(v) || !at(u, v)) continue;
+      visited.add(v);
+      if (walk(v, visited, [...seq, v])) return true;
+      visited.delete(v);
+    }
+    return false;
+  };
+  for (const u of g.nodes) {
+    if (walk(u, new Set([u]), [u])) break;
+  }
+
+  const strong = g.nodes.length <= 1 || rep.missing.length === 0;
+  const unilateral = twoWay === null;
+  let fail: ConnectivityVerdict['fail'] = null;
+  if (!weak && twoWay) fail = { level: 'weak', u: twoWay.u, v: twoWay.v };
+  else if (!unilateral && twoWay) fail = { level: 'unilateral', u: twoWay.u, v: twoWay.v };
+  else if (!strong && oneWay) fail = { level: 'strong', u: oneWay.u, v: oneWay.v };
+  return { strong, unilateral, weak, fail, coveringPath };
+}
+
+export interface SccReport {
+  /** Components in condensation order: every arc between components points forward. */
+  groups: string[][];
+  componentOf: Record<string, number>;
+  condensation: Array<{ from: number; to: number; arcs: Array<{ u: string; v: string }> }>;
+  acyclic: boolean;
+  trivial: boolean;
+  largest: number;
+}
+
+/** Kosaraju: order by finish time on G, then flood Gᵀ from the latest finisher. */
+export function digraphSccs(g: Digraph): SccReport {
+  const adj: Record<string, string[]> = {};
+  const rev: Record<string, string[]> = {};
+  for (const n of g.nodes) {
+    adj[n] = [];
+    rev[n] = [];
+  }
+  for (const a of g.arcs) {
+    if (a.u === a.v) continue;
+    if (adj[a.u] && rev[a.v]) {
+      adj[a.u].push(a.v);
+      rev[a.v].push(a.u);
+    }
+  }
+  const seen: Record<string, boolean> = {};
+  const order: string[] = [];
+  const visit = (start: string) => {
+    // Iterative DFS with a per-frame cursor, so a long chain cannot exhaust the stack.
+    const stack: Array<{ id: string; i: number }> = [{ id: start, i: 0 }];
+    seen[start] = true;
+    while (stack.length) {
+      const top = stack[stack.length - 1];
+      if (top.i < adj[top.id].length) {
+        const nxt = adj[top.id][top.i];
+        top.i += 1;
+        if (!seen[nxt]) {
+          seen[nxt] = true;
+          stack.push({ id: nxt, i: 0 });
+        }
+      } else {
+        order.push(top.id);
+        stack.pop();
+      }
+    }
+  };
+  for (const n of g.nodes) if (!seen[n]) visit(n);
+
+  const assigned: Record<string, boolean> = {};
+  const groups: string[][] = [];
+  const componentOf: Record<string, number> = {};
+  for (let i = order.length - 1; i >= 0; i--) {
+    const start = order[i];
+    if (assigned[start]) continue;
+    const group: string[] = [];
+    const stack = [start];
+    assigned[start] = true;
+    while (stack.length) {
+      const u = stack.pop() as string;
+      group.push(u);
+      for (const v of rev[u]) {
+        if (!assigned[v]) {
+          assigned[v] = true;
+          stack.push(v);
+        }
+      }
+    }
+    group.sort((a, b) => g.nodes.indexOf(a) - g.nodes.indexOf(b));
+    const gi = groups.length;
+    for (const u of group) componentOf[u] = gi;
+    groups.push(group);
+  }
+
+  const arcsOut: Record<number, Record<number, Array<{ u: string; v: string }>>> = {};
+  for (const a of g.arcs) {
+    const c1 = componentOf[a.u];
+    const c2 = componentOf[a.v];
+    if (c1 === undefined || c2 === undefined || c1 === c2) continue;
+    arcsOut[c1] = arcsOut[c1] || {};
+    arcsOut[c1][c2] = arcsOut[c1][c2] || [];
+    arcsOut[c1][c2].push({ u: a.u, v: a.v });
+  }
+  const condensation = Object.keys(arcsOut)
+    .map(Number)
+    .sort((a, b) => a - b)
+    .flatMap((from) =>
+      Object.keys(arcsOut[from])
+        .map(Number)
+        .sort((a, b) => a - b)
+        .map((to) => ({ from, to, arcs: arcsOut[from][to] }))
+    );
+
+  // The condensation must be acyclic — verified with its own Kahn pass, not assumed —
+  // and that pass doubles as the source-first reading order for the printed chain.
+  const compIn: Record<number, number> = {};
+  for (let i = 0; i < groups.length; i++) compIn[i] = 0;
+  for (const e of condensation) compIn[e.to] += 1;
+  const done = new Set<number>();
+  const seq: number[] = [];
+  while (seq.length < groups.length) {
+    const ready = Object.keys(compIn)
+      .map(Number)
+      .filter((i) => !done.has(i) && compIn[i] === 0);
+    if (!ready.length) break;
+    const pick = Math.min(...ready);
+    done.add(pick);
+    seq.push(pick);
+    for (const e of condensation) {
+      if (e.from !== pick) continue;
+      compIn[e.to] -= 1;
+    }
+  }
+  const acyclic = seq.length === groups.length;
+  let finalGroups = groups;
+  let finalComponentOf = componentOf;
+  let finalCondensation = condensation;
+  if (acyclic) {
+    const rank: Record<number, number> = {};
+    seq.forEach((old, i) => {
+      rank[old] = i;
+    });
+    finalGroups = seq.map((old) => groups[old]);
+    finalComponentOf = {};
+    for (const n of g.nodes) finalComponentOf[n] = rank[componentOf[n]];
+    finalCondensation = condensation
+      .map((e) => ({ ...e, from: rank[e.from], to: rank[e.to] }))
+      .sort((a, b) => a.from - b.from || a.to - b.to);
+  }
+  return {
+    groups: finalGroups,
+    componentOf: finalComponentOf,
+    condensation: finalCondensation,
+    acyclic,
+    trivial: finalGroups.every((x) => x.length === 1),
+    largest: finalGroups.reduce((m, x) => Math.max(m, x.length), 0),
+  };
+}
+
+export interface TopoStep {
+  picked: string;
+  ready: string[];
+  unlocked: string[];
+}
+
+export interface TopoReport {
+  ok: boolean;
+  order: string[];
+  steps: TopoStep[];
+  /** Vertices Kahn could never release — they hold a directed cycle between them. */
+  stuck: string[];
+  cycle: string[] | null;
+}
+
+/** Kahn's algorithm, always taking the first free vertex in node order. */
+export function digraphTopo(g: Digraph): TopoReport {
+  const indeg: Record<string, number> = {};
+  for (const n of g.nodes) indeg[n] = 0;
+  for (const a of g.arcs) {
+    if (indeg[a.v] === undefined) continue;
+    indeg[a.v] += 1; // a self-loop keeps its own vertex stuck forever, which is correct
+  }
+  const out: Record<string, string[]> = {};
+  for (const n of g.nodes) out[n] = [];
+  for (const a of g.arcs) {
+    if (out[a.u] && a.u !== a.v) out[a.u].push(a.v);
+  }
+  const steps: TopoStep[] = [];
+  const order: string[] = [];
+  const removed = new Set<string>();
+  for (;;) {
+    const ready = g.nodes.filter((n) => !removed.has(n) && indeg[n] === 0);
+    if (!ready.length) break;
+    const picked = ready[0];
+    removed.add(picked);
+    order.push(picked);
+    const unlocked: string[] = [];
+    for (const v of out[picked]) {
+      indeg[v] -= 1;
+      if (indeg[v] === 0 && !removed.has(v)) unlocked.push(v);
+    }
+    steps.push({ picked, ready, unlocked });
+  }
+  const stuck = g.nodes.filter((n) => !removed.has(n));
+  let cycle: string[] | null = null;
+  if (stuck.length) {
+    // A forward walk can dead-end in a sink, so this is a depth-first search with an
+    // on-stack set: the first arc that hits a corner already on the stack closes a cycle.
+    const inStuck = new Set(stuck);
+    const state: Record<string, number> = {};
+    const stack: string[] = [];
+    const dfs = (u: string): string[] | null => {
+      state[u] = 1;
+      stack.push(u);
+      for (const v of out[u]) {
+        if (!inStuck.has(v)) continue;
+        if (state[v] === 1) return [...stack.slice(stack.indexOf(v)), v];
+        if (!state[v]) {
+          const hit = dfs(v);
+          if (hit) return hit;
+        }
+      }
+      stack.pop();
+      state[u] = 2;
+      return null;
+    };
+    for (const v of stuck) {
+      if (state[v]) continue;
+      const hit = dfs(v);
+      if (hit) {
+        cycle = hit;
+        break;
+      }
+    }
+    // The search skips arcs that stay on one corner, so a lone self-loop is the only
+    // cycle it cannot report — and it is still the witness the stall needs.
+    if (!cycle) {
+      const loop = g.arcs.find((a) => a.u === a.v && inStuck.has(a.u));
+      if (loop) cycle = [loop.u, loop.u];
+    }
+  }
+  return { ok: stuck.length === 0, order, steps, stuck, cycle };
+}
+
+export interface DigraphEulerReport {
+  offenders: Array<{ id: string; inn: number; out: number }>;
+  connectedOnArcs: boolean;
+  ok: boolean;
+  note: string;
+}
+
+/** Ticket 3's theorem: a digraph has an Eulerian circuit iff every vertex is
+ *  balanced and all arc-carrying vertices sit in one weak component. */
+export function digraphEuler(g: Digraph): DigraphEulerReport {
+  const deg = digraphDegrees(g);
+  const offenders = deg.rows
+    .filter((r) => r.inn !== r.out)
+    .map((r) => ({ id: r.id, inn: r.inn, out: r.out }));
+  const live = deg.rows.filter((r) => r.total > 0).map((r) => r.id);
+  const und: Record<string, string[]> = {};
+  for (const n of g.nodes) und[n] = [];
+  for (const a of g.arcs) {
+    if (a.u === a.v) continue;
+    und[a.u].push(a.v);
+    und[a.v].push(a.u);
+  }
+  let connectedOnArcs = true;
+  if (live.length > 1) {
+    const seen = new Set<string>([live[0]]);
+    const queue = [live[0]];
+    for (let head = 0; head < queue.length; head++) {
+      for (const v of und[queue[head]]) {
+        if (!seen.has(v)) {
+          seen.add(v);
+          queue.push(v);
+        }
+      }
+    }
+    connectedOnArcs = live.every((n) => seen.has(n));
+  }
+  const ok = offenders.length === 0 && connectedOnArcs;
+  return {
+    offenders,
+    connectedOnArcs,
+    ok,
+    note: ok
+      ? 'Every vertex has d⁻ = d⁺ and the arcs sit in one piece, so a directed Eulerian circuit exists here.'
+      : offenders.length
+        ? `Blocked by ${offenders.map((o) => `${o.id} (${o.inn} in / ${o.out} out)`).join(', ')} — an Euler circuit needs d⁻ = d⁺ at every corner.`
+        : 'Balanced everywhere, but the arcs fall in separate pieces, so one circuit cannot cover them all.',
+  };
+}
+
+/** Flip every arrowhead: d⁻ and d⁺ swap, the SCCs and closure shape survive, and the
+ *  topological order reverses. The one-button way to see which readings are symmetric. */
+export function digraphConverse(g: Digraph): Digraph {
+  return { ...g, arcs: g.arcs.map((a) => ({ u: a.v, v: a.u })) };
+}
+
+export interface DigraphIncidenceReport {
+  grid: number[][];
+  arcNames: string[];
+  loopArcs: number[];
+  rowSums: number[];
+  columnsSumZero: boolean;
+}
+
+/** Directed incidence: one column per ARC, −1 at its tail and +1 at its head. A self-loop
+ *  writes −1 and +1 into the same row, so its column is all zeros — the fact students most
+ *  often lose marks on when they copy the undirected 2-into-one-row rule across. */
+export function digraphIncidence(g: Digraph): DigraphIncidenceReport {
+  const grid: number[][] = g.nodes.map(() => g.arcs.map(() => 0));
+  const rowOf = new Map(g.nodes.map((n, i) => [n, i] as const));
+  const arcNames: string[] = [];
+  const loopArcs: number[] = [];
+  g.arcs.forEach((a, j) => {
+    const iu = rowOf.get(a.u);
+    const iv = rowOf.get(a.v);
+    arcNames.push(iu === undefined || iv === undefined ? `${a.u}→${a.v}?` : `${a.u}→${a.v}`);
+    if (iu === undefined || iv === undefined) return;
+    if (iu === iv) loopArcs.push(j);
+    grid[iu][j] -= 1;
+    grid[iv][j] += 1;
+  });
+  const rowSums = grid.map((row) => row.reduce((s, x) => s + x, 0));
+  const columnsSumZero = grid.length
+    ? grid[0].every((_, j) => grid.reduce((s, row) => s + row[j], 0) === 0)
+    : true;
+  return { grid, arcNames, loopArcs, rowSums, columnsSumZero };
+}
+
+export type DigraphPresetId = 'fig11' | 'reach4' | 'prereq' | 'cycle3' | 'tournament4' | 'split';
+
+export interface DigraphPreset extends Digraph {
+  name: string;
+  ticketRef: string;
+  note: string;
+}
+
+export const DIGRAPH_PRESETS: Record<DigraphPresetId, DigraphPreset> = {
+  fig11: {
+    name: 'Figure 1.1 — 5 corners, 9 arcs, one self-loop',
+    ticketRef: 'Ticket 1 Q1 & Q2',
+    nodes: ['v₁', 'v₂', 'v₃', 'v₄', 'v₅'],
+    coords: {
+      'v₁': { x: 70, y: 210 },
+      'v₂': { x: 215, y: 110 },
+      'v₃': { x: 215, y: 310 },
+      'v₄': { x: 400, y: 210 },
+      'v₅': { x: 565, y: 210 },
+    },
+    arcs: [
+      { u: 'v₁', v: 'v₂' },
+      { u: 'v₁', v: 'v₃' },
+      { u: 'v₂', v: 'v₃' },
+      { u: 'v₂', v: 'v₄' },
+      { u: 'v₃', v: 'v₄' },
+      { u: 'v₃', v: 'v₅' },
+      { u: 'v₄', v: 'v₂' },
+      { u: 'v₄', v: 'v₄' },
+      { u: 'v₄', v: 'v₅' },
+    ],
+    note: 'The course digraph: v₁ is a source, v₅ a sink, and the self-loop at v₄ adds +1 to BOTH of its columns, which is why it reads (3, 3).',
+  },
+  reach4: {
+    name: 'Ticket 1 Q2 — 4 corners, reachability by hand',
+    ticketRef: 'Ticket 1 Q2',
+    nodes: ['v₁', 'v₂', 'v₃', 'v₄'],
+    coords: {
+      'v₁': { x: 90, y: 210 },
+      'v₂': { x: 265, y: 120 },
+      'v₃': { x: 435, y: 120 },
+      'v₄': { x: 435, y: 310 },
+    },
+    arcs: [
+      { u: 'v₁', v: 'v₂' },
+      { u: 'v₂', v: 'v₃' },
+      { u: 'v₃', v: 'v₄' },
+      { u: 'v₃', v: 'v₂' },
+    ],
+    note: 'R = A ∨ A² ∨ A³ here: v₁ reaches {v₂, v₃, v₄}, the two-cycle leaves v₂ and v₃ reaching {v₂, v₃, v₄}, and the sink v₄ reaches nobody.',
+  },
+  prereq: {
+    name: 'Prerequisite schedule — a DAG to topologically sort',
+    ticketRef: 'Ticket 1 Q1 & Ticket 5',
+    nodes: ['M', 'D', 'A', 'T', 'C'],
+    coords: {
+      M: { x: 80, y: 210 },
+      D: { x: 250, y: 110 },
+      A: { x: 250, y: 310 },
+      T: { x: 420, y: 110 },
+      C: { x: 560, y: 310 },
+    },
+    arcs: [
+      { u: 'M', v: 'D' },
+      { u: 'M', v: 'A' },
+      { u: 'D', v: 'A' },
+      { u: 'D', v: 'T' },
+      { u: 'A', v: 'C' },
+      { u: 'T', v: 'C' },
+    ],
+    note: 'Courses as vertices, "must come first" as arrows. Kahn releases M, then D, then A and T, then C — that order IS the proof the schedule is feasible.',
+  },
+  cycle3: {
+    name: 'Three-cycle — the strongly connected control',
+    ticketRef: 'Ticket 1 Q1',
+    nodes: ['v₁', 'v₂', 'v₃'],
+    coords: {
+      'v₁': { x: 120, y: 210 },
+      'v₂': { x: 320, y: 100 },
+      'v₃': { x: 320, y: 320 },
+    },
+    arcs: [
+      { u: 'v₁', v: 'v₂' },
+      { u: 'v₂', v: 'v₃' },
+      { u: 'v₃', v: 'v₁' },
+    ],
+    note: 'Every corner is balanced at (1, 1), one SCC holds all three, no topological order exists, and reversing the arrows gives the same machine running backwards.',
+  },
+  tournament4: {
+    name: 'Four-player tournament — one arrow per pair',
+    ticketRef: 'Ticket 1 Q1',
+    nodes: ['A', 'B', 'C', 'D'],
+    coords: {
+      A: { x: 80, y: 210 },
+      B: { x: 245, y: 120 },
+      C: { x: 400, y: 300 },
+      D: { x: 560, y: 210 },
+    },
+    arcs: [
+      { u: 'A', v: 'B' },
+      { u: 'A', v: 'C' },
+      { u: 'A', v: 'D' },
+      { u: 'B', v: 'C' },
+      { u: 'B', v: 'D' },
+      { u: 'C', v: 'D' },
+    ],
+    note: 'A transitive tournament: strong connectivity fails for every pair yet unilateral holds throughout, so it is one directed chain with a lone source and a lone sink.',
+  },
+  split: {
+    name: 'Two pieces + an idle corner — weak connectivity fails',
+    ticketRef: 'Ticket 1 Q1',
+    nodes: ['v₁', 'v₂', 'v₃', 'v₄', 'v₅'],
+    coords: {
+      'v₁': { x: 110, y: 140 },
+      'v₂': { x: 270, y: 140 },
+      'v₃': { x: 430, y: 250 },
+      'v₄': { x: 570, y: 250 },
+      'v₅': { x: 330, y: 340 },
+    },
+    arcs: [
+      { u: 'v₁', v: 'v₂' },
+      { u: 'v₂', v: 'v₁' },
+      { u: 'v₃', v: 'v₄' },
+    ],
+    note: 'The mutual pair is one SCC and v₃ → v₄ is another, but no amount of arrow-erasing joins them — the control that keeps "weakly connected" from being a free claim.',
+  },
+};
+
+// ============================================================================
 // 3. 3D SPATIAL POLYHEDRA & COURSE GRAPH PRESETS (Three.js Spatial Lab)
 // ============================================================================
 

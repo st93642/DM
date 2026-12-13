@@ -15,6 +15,7 @@ import {
 import { HamiltonLab } from './HamiltonLab';
 import { TorusLabBench } from './TorusLabBench';
 import { GraphBuildLab } from './GraphBuildLab';
+import { DigraphBench } from './DigraphBench';
 
 const COLOR_PALETTE = [
   { id: 0, name: 'C1 (Blue)', fill: '#dbeafe', stroke: '#1d4ed8', text: '#1e3a8a' },
@@ -84,7 +85,7 @@ export function GraphPropertiesLab({
   /** Publishes the plate to the Three.js tab. */
   onOpenIn3d?: () => void;
 }) {
-  const [mode, setMode] = useState<'sandbox' | 'havel' | 'plane' | 'ham' | 'torus' | 'build'>(
+  const [mode, setMode] = useState<'sandbox' | 'havel' | 'plane' | 'ham' | 'torus' | 'digraph' | 'build'>(
     'sandbox'
   );
   const [presetId, setPresetId] = useState<SandboxGraphId>('wheel5');
@@ -290,6 +291,17 @@ export function GraphPropertiesLab({
           </button>
           <button
             type="button"
+            onClick={() => setMode('digraph')}
+            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+              mode === 'digraph'
+                ? 'bg-white text-blue-700 shadow-xs dark:bg-slate-800 dark:text-blue-400'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+            }`}
+          >
+            Digraphs, SCCs &amp; Topological Order
+          </button>
+          <button
+            type="button"
             onClick={() => setMode('build')}
             className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
               mode === 'build'
@@ -302,7 +314,8 @@ export function GraphPropertiesLab({
         </div>
         <span className="text-xs text-slate-500 dark:text-slate-400">
           Tickets 1, 3, 4, 6 &amp; 12 · Live χ(G), e(v), rad(G), diam(G), A², B, Graphicality, v − e
-          + r, Hamilton walks, the genus of a surface &amp; a plate you draw yourself
+          + r, Hamilton walks, the genus of a surface, d⁻/d⁺ with SCCs &amp; Kahn&apos;s order
+          &amp; a plate you draw yourself
         </span>
       </div>
 
@@ -1249,6 +1262,9 @@ export function GraphPropertiesLab({
       ) : mode === 'torus' ? (
         /* TORUS (WRAP-AROUND) EMBEDDING BENCH */
         <TorusLabBench />
+      ) : mode === 'digraph' ? (
+        /* ARCS, TWO DEGREES, REACHABILITY, SCCs AND KAHN'S ORDER */
+        <DigraphBench />
       ) : (
         /* BUILD-YOUR-OWN PLATE, WITH THE 3D HAND-OFF */
         <GraphBuildLab

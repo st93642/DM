@@ -245,7 +245,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
               },
             ],
             finalAnswer:
-              '(5,5,4,4,3,3,2,2) is graphical (8 vertices, 14 edges); (4,4,4,4,2) is NOT — the reduction reaches a negative degree at Step 3. Reproduce both traces in the Graph Metrics, Plane Maps & Hamilton Walks lab.',
+              '(5,5,4,4,3,3,2,2) is graphical (8 vertices, 14 edges); (4,4,4,4,2) is NOT — the reduction reaches a negative degree at Step 3. Reproduce both traces in the Graph Metrics, Digraphs, Plane Maps & Hamilton Walks lab.',
           },
           {
             type: 'callout',
@@ -986,7 +986,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             items: [
               'Run both tests out loud, then state which way they point: Dirac (every d(v) ≥ n / 2) and Ore (every non-adjacent pair sums to at least n) are SUFFICIENT conditions only — a failed test proves nothing.',
               'To DISPROVE Hamiltonicity, cite structure instead: a cut vertex, a vertex with d(v) = 1, or k removed vertices leaving more than k components (which is why K_{r,s} with r ≠ s has no Hamiltonian cycle).',
-              'Labs → “Graph Metrics, Plane Maps & Hamilton Walks” → Hamilton Walk & Dirac–Ore: the 20-vertex dodecahedron fails both tests yet carries a cycle you can click round, while the Petersen graph fails both tests AND has no cycle — the bench shows its exhaustive search of 190 partial walks, which is the proof.',
+              'Labs → “Graph Metrics, Digraphs, Plane Maps & Hamilton Walks” → Hamilton Walk & Dirac–Ore: the 20-vertex dodecahedron fails both tests yet carries a cycle you can click round, while the Petersen graph fails both tests AND has no cycle — the bench shows its exhaustive search of 190 partial walks, which is the proof.',
               'The bench grades your clicked sequence and names the first illegal or repeated vertex, and “Trace a witness cycle” reveals a verified cycle whenever one exists, so you can study the shape of a working route.',
               'For Q₃ the expected answer is short: 8 vertices, 3-regular, n / 2 = 4 so Dirac fails, non-adjacent pairs sum to 6 so Ore fails, yet A–B–C–c–b–a–d–D–A is a Hamiltonian cycle (Figure 12.1). Write the cycle, not just the tests.',
             ],
