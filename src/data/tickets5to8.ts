@@ -60,6 +60,19 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             ],
           },
           {
+            type: 'example',
+            title: 'Worked Example — Decidable vs. Semi-Decidable vs. Undecidable Problems',
+            setup:
+              'Classify three decision problems over Turing Machines and integers: (1) L₁ = {n | n is prime}, (2) L₂ = {⟨M, w⟩ | TM M halts on w}, (3) L₃ = {⟨M⟩ | L(M) is empty}.',
+            steps: [
+              'L₁ (Primality) is DECIDABLE: a TM can test divisors up to √n and ALWAYS halt with ACCEPT (S0) or REJECT (S3).',
+              'L₂ (Halting Problem) is SEMI-DECIDABLE (Recursively Enumerable) but NOT decidable: a Universal TM simulates M on w and accepts if M halts, but loops forever if M diverges.',
+              'L₃ (Emptiness / Non-trivial semantic properties of L(M)): Undecidable by Rice’s Theorem — EVERY non-trivial property of the language L(M) recognized by a Turing Machine is undecidable!',
+            ],
+            conclusion:
+              'Decidable ⊂ Semi-Decidable ⊂ All Languages; most semantic questions about arbitrary programs (halting, equivalence, crash-freedom) are provably unsolvable.',
+          },
+          {
             type: 'callout',
             label: 'Exam Strategy',
             items: [
@@ -107,12 +120,12 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             problem:
               'Run the Binary Incrementer TM on tape B 1̲ 0 1 1 B starting in state S1 and write the full protocol.',
             steps: [
-              { label: 'Steps 0 → 4 (Walk to the right end)', detail: 'S1 moves right past 1, 0, 1, 1 without changing them until hitting blank B.', math: 'S1, B [1] 0 1 1 B → … → S1, B 1 0 1 1 [B]' },
-              { label: 'Step 5 (Step back onto last bit)', detail: 'Quintuple (S1, B, S2, B, L) moves Left onto the rightmost 1 and switches to carry state S2.', math: 'S2, B 1 0 1 [1] B' },
-              { label: 'Step 6 (Carry on rightmost 1)', detail: 'Quintuple (S2, 1, S2, 0, L) changes 1 to 0 and carries left.', math: 'S2, B 1 0 [1] 0 B' },
-              { label: 'Step 7 (Carry passes through next 1)', detail: 'Quintuple (S2, 1, S2, 0, L) changes 1 to 0 and carries left.', math: 'S2, B 1 [0] 0 0 B' },
-              { label: 'Step 8 (0 absorbs the carry)', detail: 'Quintuple (S2, 0, S3, 1, L) changes 0 to 1 and enters rewind state S3.', math: 'S3, B [1] 1 0 0 B' },
-              { label: 'Steps 9 → 10 (Rewind & Stop)', detail: 'Quintuple (S3, 1, S3, 1, L) hits leading B; then (S3, B, S0, B, R) steps right onto the first bit and stops in S0.', math: 'S3, [B] 1 1 0 0 B → S0, B [1] 1 0 0 B (STOP)' },
+              { label: 'Steps 0 → 3 (Walk across 1, 0, 1, 1)', detail: 'S1 moves right past 1, 0, 1, 1 without changing them until arriving at trailing blank B at Step 4.', math: 'S1, B [1] 0 1 1 B → … → S1, B 1 0 1 1 [B]' },
+              { label: 'Step 4 (Step back onto last bit)', detail: 'Quintuple (S1, B, S2, B, L) moves Left onto the rightmost 1 and switches to carry state S2.', math: 'S1, B 1 0 1 1 [B] → S2, B 1 0 1 [1] B' },
+              { label: 'Step 5 (Carry on rightmost 1)', detail: 'Quintuple (S2, 1, S2, 0, L) changes 1 to 0 and carries left.', math: 'S2, B 1 0 1 [1] B → S2, B 1 0 [1] 0 B' },
+              { label: 'Step 6 (Carry passes through next 1)', detail: 'Quintuple (S2, 1, S2, 0, L) changes 1 to 0 and carries left.', math: 'S2, B 1 0 [1] 0 B → S2, B 1 [0] 0 0 B' },
+              { label: 'Step 7 (0 absorbs the carry)', detail: 'Quintuple (S2, 0, S3, 1, L) changes 0 to 1 and enters rewind state S3.', math: 'S2, B 1 [0] 0 0 B → S3, B [1] 1 0 0 B' },
+              { label: 'Steps 8 → 10 (Rewind & Stop)', detail: 'At Step 8, (S3, 1, S3, 1, L) hits leading B; at Step 9, (S3, B, S0, B, R) steps right onto the first bit and halts at Step 10 in S0.', math: 'S3, B [1] 1 0 0 B → S3, [B] 1 1 0 0 B → S0, B [1] 1 0 0 B (STOP)' },
             ],
             finalAnswer:
               'Stops in 10 steps at S0, B [1] 1 0 0 B. Output: 1100₂ = 12₁₀ ✓.',
@@ -159,6 +172,18 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             ],
             finalAnswer: 'Done in 2 steps: 101 becomes 0101 (try this exact program in the Turing Machine Lab!).',
           },
+          {
+            type: 'solution',
+            title: 'Worked Protocol 3 — Word Eraser TM (Replaces Any Binary Word with Blanks B)',
+            problem:
+              'Write the protocol of the 2-state eraser TM with Start S1, Stop S0, and quintuples (S1, 0, S1, B, R), (S1, 1, S1, B, R), (S1, B, S0, B, N) on input 101.',
+            steps: [
+              { label: 'Step 0 → 1', detail: 'In S1 reading 1: overwrite with B and move Right.', math: 'S1, B [1] 0 1 B → S1, B B [0] 1 B' },
+              { label: 'Step 1 → 2', detail: 'In S1 reading 0: overwrite with B and move Right.', math: 'S1, B B [0] 1 B → S1, B B B [1] B' },
+              { label: 'Step 2 → 3 → 4', detail: 'Erase final 1 and move onto B, then (S1, B, S0, B, N) stops in S0.', math: 'S1, B B B [1] B → S1, B B B B [B] → S0, B B B B [B] (STOP)' },
+            ],
+            finalAnswer: 'Clears any n-bit word in n + 1 transitions using only 1 working state S1 and 1 stop state S0.',
+          },
         ],
       },
       {
@@ -169,6 +194,7 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
         estimatedPages: 1.6,
         summary:
           'Semantic classification of propositional formulas (tautology, contradiction, contingency), logical equivalence (≡) and entailment (⊨), full 8-row Hypothetical Syllogism proof, and Modus Tollens / Distributivity verification.',
+        labLink: 'boolean',
         sections: [
           {
             type: 'definition',
@@ -223,6 +249,19 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             conclusion:
               'Because the formulas disagree at (0,0,0), implication is NOT associative! Parentheses are mandatory.',
           },
+          {
+            type: 'example',
+            title: 'Worked Example 3 — Verifying Modus Tollens & Extracting PDNF from a Truth Table',
+            setup:
+              'Show that ((p → q) ∧ ¬q) → ¬p is a tautology, and extract the PDNF of ψ(p, q) = ¬(p → q) ∨ (p ∧ q).',
+            steps: [
+              'Modus Tollens check across (00, 01, 10, 11): premise (p→q)∧¬q is 1 ONLY on row (0,0) (since ¬q=1 forces q=0, and p→0=1 forces p=0). On row (0,0), conclusion ¬p = 1 ⇒ implication is 1 on all 4 rows (Tautology ✓).',
+              'For ψ(p, q) = (p ∧ ¬q) ∨ (p ∧ q): truth vector over (00, 01, 10, 11) is (0, 0, 1, 1).',
+              'Collect 1-rows (10 and 11) into minterms: PDNF(ψ) = (p ∧ ¬q) ∨ (p ∧ q) ≡ p ∧ (¬q ∨ q) ≡ p.',
+            ],
+            conclusion:
+              'Truth tables both certify valid inference rules (tautologies) and yield exact canonical formulas (PDNF/PCNF) mechanically.',
+          },
         ],
       },
     ],
@@ -275,6 +314,21 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
               ['Languages recognized', 'Regular Languages', 'Same (Regular)', 'Same (Regular)'],
               ['Size', 'Can have up to 2^k states', 'Often much smaller', 'Easiest to draw first'],
             ],
+          },
+          {
+            type: 'example',
+            title: 'Worked Example — Step-by-Step NFA-to-DFA Subset Construction',
+            setup:
+              'Convert the 3-state NFA N = ({s₀, s₁, s₂}, {0, 1}, f_N, s₀, {s₂}) that accepts binary strings whose 2nd-to-last symbol is 1 (f_N(s₀,0)={s₀}, f_N(s₀,1)={s₀,s₁}, f_N(s₁,0)=f_N(s₁,1)={s₂}, f_N(s₂,0)=f_N(s₂,1)=∅) into an equivalent DFA.',
+            steps: [
+              'Start subset: A = {s₀}. Compute transitions: f_D(A, 0) = {s₀} = A; f_D(A, 1) = {s₀, s₁} = B.',
+              'From B = {s₀, s₁}: f_D(B, 0) = f_N(s₀,0) ∪ f_N(s₁,0) = {s₀, s₂} = C; f_D(B, 1) = {s₀, s₁, s₂} = D.',
+              'From C = {s₀, s₂}: f_D(C, 0) = {s₀} = A; f_D(C, 1) = {s₀, s₁} = B.',
+              'From D = {s₀, s₁, s₂}: f_D(D, 0) = {s₀, s₂} = C; f_D(D, 1) = {s₀, s₁, s₂} = D.',
+              'Accepting sets (those containing s₂ ∈ F_N): F_D = {C, D}.',
+            ],
+            conclusion:
+              'The 3-state NFA determinizes into a minimal 4-state DFA {A, B, C, D} remembering the last 2 bits (00, 01, 10, 11). In general, checking the k-th bit from the right takes k+1 NFA states but 2ᵏ DFA states!',
           },
         ],
       },
@@ -374,6 +428,7 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
         estimatedPages: 1.7,
         summary:
           'Formal definition of graph isomorphism (G₁ ≅ G₂), matrix permutation equivalence A₂ = P·A₁·Pᵀ, full hierarchy of graph invariants to disprove isomorphism, worked proof of Pentagon ≅ Pentagram, and worked disproof of C₆ ≇ C₃ ∪ C₃.',
+        labLink: 'graphProps',
         sections: [
           {
             type: 'definition',
@@ -428,6 +483,18 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             ],
             conclusion: 'Because connectivity and triangle counts are graph invariants, C₆ ≇ C₃ ∪ C₃.',
           },
+          {
+            type: 'example',
+            title: 'Worked Disproof 2 — Two Connected 3-Regular Graphs on 6 Vertices (Prism vs. K₃,₃)',
+            setup:
+              'Compare G₁ = Triangular Prism (two triangles {1,2,3} and {4,5,6} joined by {1,4}, {2,5}, {3,6}) and G₂ = K₃,₃ (complete bipartite graph with parts {a,b,c} and {x,y,z}).',
+            steps: [
+              'Check basic invariants: Both have |V| = 6, |E| = 9, 1 connected component, and identical degree sequence (3, 3, 3, 3, 3, 3)!',
+              'Check girth (shortest cycle) and chromatic number: G₁ contains two triangles (girth = 3, χ(G₁) = 3, planar!). G₂ is bipartite, so it has ZERO odd cycles (girth = 4, χ(G₂) = 2, non-planar!).',
+            ],
+            conclusion:
+              'Even when two graphs are connected and share the exact same order, size, and k-regular degree sequence, cycle length (girth) and planarity separate them: Prism ≇ K₃,₃.',
+          },
         ],
       },
     ],
@@ -446,6 +513,7 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
         estimatedPages: 1.9,
         summary:
           'Formal definition of trees and forests, full proof of the 6 Equivalent Characterizations of a Tree, Leaf Existence Theorem, Cayley’s formula n^{n−2}, rooted/binary tree bounds, and Spanning Trees (Kruskal & Prim).',
+        labLink: 'dijkstra',
         sections: [
           {
             type: 'definition',
@@ -501,6 +569,20 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             diagramId: 'sup-mst-kruskal',
           },
           {
+            type: 'example',
+            title: 'Worked Example 2 — Rooted Binary Tree Traversals & Prim’s vs. Kruskal’s MST',
+            setup:
+              'Consider a binary expression tree for (a + b) × c: root = ×, left child = + (with leaves a, b), right child = c.',
+            steps: [
+              'Preorder (Root → Left → Right): × + a b c (Polish Prefix notation — needs zero parentheses!).',
+              'Inorder (Left → Root → Right): a + b × c (standard algebraic infix order when parenthesized).',
+              'Postorder (Left → Right → Root): a b + c × (Reverse Polish Postfix notation — evaluated directly with a stack!).',
+              'MST comparison on Figure S7.1: Kruskal’s sorts all edges globally (O(|E| log |E|), great for sparse graphs), whereas Prim’s grows a single connected tree from vertex A by adding the lightest frontier edge at each step (AB=3 → BC=6 → CD=4 → DE=4 → EF=7, total weight 24 ✓).',
+            ],
+            conclusion:
+              'Try stepping through Kruskal’s and Reverse-Delete algorithms on this exact 6-vertex graph in the Dijkstra & MST Lab!',
+          },
+          {
             type: 'callout',
             label: 'Engineering Application',
             items: [
@@ -519,6 +601,7 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
         estimatedPages: 1.8,
         summary:
           'Complete 8-row evaluation of two 3-variable Boolean functions f₁ and f₂, truth-vector extraction, explicit PDNF and PCNF construction, and step-by-step Zhegalkin Polynomial (ANF) derivation via the Pascal XOR triangle.',
+        labLink: 'boolean',
         sections: [
           {
             type: 'solution',
@@ -590,6 +673,20 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
               'All three variables x, y, z are essential in f₂, and the 5-maxterm PCNF is logically equivalent to the simplified 2-term DNF x̄ȳz̄ ∨ yz.',
           },
           {
+            type: 'example',
+            title: 'Worked Example 2 — 3-Variable Karnaugh Map (K-Map) Minimization of f₂',
+            setup:
+              'Place the truth values of f₂(x,y,z) (1-minterms at 000, 011, 111) into a 2 × 4 Gray-code Karnaugh Map (rows x ∈ {0, 1}, columns yz ∈ {00, 01, 11, 10}).',
+            steps: [
+              'Row x = 0 across columns (00, 01, 11, 10): [1, 0, 1, 0].',
+              'Row x = 1 across columns (00, 01, 11, 10): [0, 0, 1, 0].',
+              'Circle largest power-of-2 blocks of 1s: Column yz = 11 forms a 2-cell vertical pair covering (011, 111) — variable x cancels, leaving yz!',
+              'The remaining lone 1 at (000) has no adjacent 1s (even with wrap-around), giving x̄ȳz̄.',
+            ],
+            conclusion:
+              'K-Map immediately yields the minimal DNF f₂(x,y,z) = x̄ȳz̄ ∨ yz — verify any truth vector live in the Boolean ANF & Post Lab!',
+          },
+          {
             type: 'table',
             caption: 'Official Course Exam Variant (Ticket 7): Complete Truth Table for F(x, y, z) = (z ∨ x) → (x ∧ (x → y))',
             headers: ['x', 'y', 'z', 'z ∨ x', 'x → y', 'x ∧ (x → y)', 'F(x, y, z)'],
@@ -622,6 +719,7 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
         estimatedPages: 1.5,
         summary:
           'What Boolean functions of n variables are, why there are 2^(2^n) of them, essential vs. dummy variables, Shannon Expansion, PDNF/PCNF/Zhegalkin forms, and dual functions.',
+        labLink: 'boolean',
         sections: [
           {
             type: 'definition',
@@ -659,6 +757,20 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
               ['0110', 'XOR (x ⊕ y)', '1110', 'NAND (x ↑ y)'],
               ['0111', 'OR (x ∨ y)', '1111', 'Constant 1 (True)'],
             ],
+          },
+          {
+            type: 'example',
+            title: 'Worked Example — Computing the Dual Function f* & Proving Majority Is Self-Dual',
+            setup:
+              'Compute the dual f* of (a) f(x, y) = x → y and (b) Maj(x, y, z) = (x ∧ y) ∨ (y ∧ z) ∨ (x ∧ z).',
+            steps: [
+              'Shortcut Rule (Duality Principle): Swap ∧ ↔ ∨ and 0 ↔ 1 everywhere inside a formula built from {¬, ∧, ∨, 0, 1}!',
+              'Part (a): Write x → y ≡ ¬x ∨ y. Swapping ∨ to ∧ gives f*(x, y) = ¬x ∧ y (verify by definition: ¬(¬x → ¬y) = ¬(x ∨ ¬y) = ¬x ∧ y ✓). Since f* ≠ f, implication is NOT self-dual.',
+              'Part (b): Swap ∧ ↔ ∨ in Maj: Maj*(x, y, z) = (x ∨ y) ∧ (y ∨ z) ∧ (x ∨ z). Expanding via distributivity gives (x ∧ y) ∨ (y ∧ z) ∨ (x ∧ z) = Maj(x, y, z)!',
+              'Truth-vector check for Maj: α(Maj) = (0, 0, 0, 1, 0, 1, 1, 1). Notice opposite pairs sum to 1: α(000)+α(111)=0+1=1, α(001)+α(110)=0+1=1, α(010)+α(101)=0+1=1, α(011)+α(100)=1+0=1 ✓.',
+            ],
+            conclusion:
+              'Maj(x, y, z) ∈ S (self-dual) and Maj ∈ M (monotone), making it a cornerstone example for Post’s Theorem in Ticket 9.',
           },
         ],
       },
@@ -705,6 +817,20 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             ],
             conclusion:
               'Combinational logical networks bridge abstract Boolean algebra directly to physical VLSI processors.',
+          },
+          {
+            type: 'example',
+            title: 'Worked Example 2 — Universal NAND-Only Gate Synthesis',
+            setup:
+              'Realize the Official Ticket 8 function G(p, q, r) = (p ∧ ¬q) ∨ ¬r using ONLY 2-input NAND (↑) gates (as done in CMOS standard-cell ASIC libraries).',
+            steps: [
+              'Apply double negation and De Morgan’s Law to the outer OR: G = ¬(¬(p ∧ ¬q) ∧ ¬(¬r)) = (p ∧ ¬q) ↑ r? Careful: ¬(¬(p ∧ ¬q) ∧ r) = ¬(p ∧ ¬q) ↑ r!',
+              'Step 1 — Invert q using a tied-input NAND: w₁ = q ↑ q = ¬q.',
+              'Step 2 — Compute ¬(p ∧ ¬q) directly with one NAND gate: w₂ = p ↑ w₁ = ¬(p ∧ ¬q).',
+              'Step 3 — Final NAND with r: G = w₂ ↑ r = ¬(¬(p ∧ ¬q) ∧ r) = (p ∧ ¬q) ∨ ¬r ✓!',
+            ],
+            conclusion:
+              'Only 3 NAND gates (depth 3) implement the entire 4-gate mixed circuit — explaining why NAND is the preferred universal gate in silicon.',
           },
         ],
       },
@@ -779,6 +905,18 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             ],
             finalAnswer: 'Truth vector across (000..111) is (1, 0, 1, 0, 1, 1, 1, 0) — interactive preset available in the Logic Circuit Lab.',
           },
+          {
+            type: 'example',
+            title: 'Engineering Audit — Critical Path Depth & Silicon Area Savings on Figure 8.2',
+            setup:
+              'Compare the original 6-gate circuit in Figure 8.2 against its algebraically simplified equivalent Y = (A ∨ B) ⊕ C.',
+            steps: [
+              'Original circuit: Size S = 6 gates (1 NOT, 2 AND, 1 OR, 1 XOR, 1 NAND). Longest path from input B → NOT → AND₁ → OR → AND₂ traverses 4 gates ⇒ Depth D = 4 gate delays.',
+              'Simplified circuit: Size S = 2 gates (1 OR + 1 XOR). Longest path A/B → OR → XOR traverses 2 gates ⇒ Depth D = 2 gate delays.',
+            ],
+            conclusion:
+              'Boolean simplification cuts gate count by 67% (area & power) and doubles maximum clock speed by halving critical-path depth from 4 to 2!',
+          },
         ],
       },
       {
@@ -789,6 +927,7 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
         estimatedPages: 1.6,
         summary:
           'How FSA acceptors work, why complete DFAs use a trap (dead) state, how to get the complement language by flipping F to S\\F, and a worked variable-name checker.',
+        labLink: 'dfa',
         sections: [
           {
             type: 'definition',
@@ -817,6 +956,20 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             ],
             conclusion:
               'Trap state s₂ catches bad prefixes immediately and keeps the transition table 100% complete.',
+          },
+          {
+            type: 'example',
+            title: 'Worked Example 2 — Product Automaton Construction for L(M₁) ∩ L(M₂)',
+            setup:
+              'Build a single DFA accepting binary strings that BOTH have an even number of 0s (M₁ with states {E, O}, F₁ = {E}) AND end in "01" (M₂ with states {s₀, s₁, s₂}, F₂ = {s₂}).',
+            steps: [
+              'Cartesian product state set S = {E, O} × {s₀, s₁, s₂} has 2 × 3 = 6 states; start state is (E, s₀); accepting set is F = F₁ × F₂ = {(E, s₂)}.',
+              'Componentwise transitions f((p, q), x) = (f₁(p, x), f₂(q, x)): e.g., on 0, (E, s₀) → (O, s₁) and (O, s₁) → (E, s₁); on 1, (E, s₁) → (E, s₂) ∈ F.',
+              'Trace w = 001: (E, s₀) —0→ (O, s₁) —0→ (E, s₁) —1→ (E, s₂) ∈ F ⇒ ACCEPTED ✓ (two 0s and ends in 01).',
+              'Trace w = 01: (E, s₀) —0→ (O, s₁) —1→ (O, s₂) ∉ F ⇒ REJECTED ✓ (only one 0).',
+            ],
+            conclusion:
+              'Changing F to (F₁ × S₂) ∪ (S₁ × F₂) on the exact same transition diagram immediately builds the union L(M₁) ∪ L(M₂)!',
           },
         ],
       },

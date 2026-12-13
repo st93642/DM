@@ -613,6 +613,12 @@ export const DIAGRAMS: Record<string, DiagramAsset> = {
         <circle cx="412" cy="42" r="7"/><circle cx="572" cy="42" r="7"/><circle cx="572" cy="162" r="7"/><circle cx="412" cy="162" r="7"/>
         <circle cx="452" cy="72" r="7"/><circle cx="532" cy="72" r="7"/><circle cx="532" cy="132" r="7"/><circle cx="452" cy="132" r="7"/>
       </g>
+      <g font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#065f46" text-anchor="middle">
+        <text x="396" y="45">A</text><text x="588" y="45">B</text>
+        <text x="588" y="167">C</text><text x="396" y="167">D</text>
+        <text x="452" y="61">a</text><text x="532" y="61">b</text>
+        <text x="532" y="150">c</text><text x="452" y="150">d</text>
+      </g>
     </svg>`,
   },
   'sup-t2-dag': {
@@ -771,6 +777,7 @@ export const DIAGRAMS: Record<string, DiagramAsset> = {
       <path d="M52 163 C42 178,90 178,80 163" fill="none" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arr-min)"/><text x="66" y="185" font-family="ui-monospace, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#1d4ed8">0</text>
       <line x1="184" y1="76" x2="244" y2="98" stroke="#dc2626" stroke-width="1.6" marker-end="url(#arr-min)"/><text x="218" y="80" font-family="ui-monospace, monospace" font-size="10.5" fill="#dc2626">0,1</text>
       <line x1="184" y1="138" x2="244" y2="116" stroke="#dc2626" stroke-width="1.6" marker-end="url(#arr-min)"/><text x="218" y="142" font-family="ui-monospace, monospace" font-size="10.5" fill="#dc2626">0,1</text>
+      <path d="M256 85 C242 48,290 48,276 85" fill="none" stroke="#dc2626" stroke-width="1.6" marker-end="url(#arr-min)"/><text x="266" y="52" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" text-anchor="middle" fill="#dc2626">0,1</text>
       <g font-family="ui-monospace, monospace" font-size="11" font-weight="700" text-anchor="middle">
         <circle cx="66" cy="68" r="20" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/><text x="66" y="72">S₀</text>
         <circle cx="66" cy="146" r="20" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/><text x="66" y="150">S₂</text>
@@ -867,22 +874,24 @@ export const DIAGRAMS: Record<string, DiagramAsset> = {
       <rect width="640" height="190" rx="10" fill="#ffffff"/>
       <text x="165" y="20" font-family="system-ui, sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#1d4ed8">Test #3: (p ∨ ¬r) ∧ (¬p ∨ (q ∨ ¬r))</text>
       <g font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#0f172a">
-        <text x="16" y="54">p</text><text x="16" y="104">q</text><text x="16" y="154">r</text>
+        <text x="16" y="54">p</text><text x="16" y="122">q</text><text x="16" y="158">r</text>
       </g>
       <g stroke="#334155" stroke-width="1.8" fill="none">
-        <line x1="28" y1="50" x2="112" y2="50"/><line x1="58" y1="50" x2="58" y2="90"/><line x1="58" y1="90" x2="78" y2="90"/>
-        <line x1="28" y1="100" x2="112" y2="100"/>
-        <line x1="28" y1="150" x2="68" y2="150"/><line x1="94" y1="150" x2="112" y2="150"/>
-        <line x1="98" y1="150" x2="98" y2="66"/><line x1="98" y1="66" x2="112" y2="66"/>
-        <line x1="156" y1="58" x2="210" y2="80"/>
-        <line x1="156" y1="115" x2="210" y2="100"/>
+        <line x1="28" y1="50" x2="112" y2="50"/><line x1="48" y1="50" x2="48" y2="98"/><line x1="48" y1="98" x2="72" y2="98"/><line x1="94" y1="98" x2="112" y2="98"/>
+        <line x1="28" y1="118" x2="112" y2="118"/>
+        <line x1="28" y1="154" x2="62" y2="154"/><line x1="84" y1="154" x2="103" y2="154"/>
+        <line x1="103" y1="154" x2="103" y2="66"/><line x1="103" y1="66" x2="112" y2="66"/><line x1="103" y1="138" x2="112" y2="138"/>
+        <line x1="156" y1="58" x2="210" y2="82"/>
+        <line x1="156" y1="118" x2="210" y2="98"/>
         <line x1="258" y1="90" x2="296" y2="90"/>
       </g>
+      <circle cx="48" cy="50" r="2.6" fill="#334155"/>
+      <circle cx="103" cy="138" r="2.6" fill="#334155"/>
       <!-- Gates left -->
-      <polygon points="78,82 94,90 78,98" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/><circle cx="97" cy="90" r="3" fill="#fff" stroke="#b45309"/>
-      <polygon points="68,142 84,150 68,158" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/><circle cx="87" cy="150" r="3" fill="#fff" stroke="#b45309"/>
+      <polygon points="72,90 88,98 72,106" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/><circle cx="91" cy="98" r="3" fill="#fff" stroke="#b45309"/>
+      <polygon points="62,146 78,154 62,162" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/><circle cx="81" cy="154" r="3" fill="#fff" stroke="#b45309"/>
       <rect x="112" y="42" width="44" height="32" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/><text x="134" y="62" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" text-anchor="middle" fill="#1d4ed8">OR</text>
-      <rect x="112" y="92" width="44" height="46" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/><text x="134" y="119" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" text-anchor="middle" fill="#1d4ed8">OR₃</text>
+      <rect x="112" y="90" width="44" height="56" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/><text x="134" y="122" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" text-anchor="middle" fill="#1d4ed8">OR₃</text>
       <rect x="210" y="72" width="48" height="36" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/><text x="234" y="94" font-family="ui-monospace, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#0f766e">AND</text>
       <text x="278" y="114" font-family="ui-monospace, monospace" font-size="10" font-weight="700" text-anchor="middle" fill="#0f766e">¬r∨(p∧q)</text>
 

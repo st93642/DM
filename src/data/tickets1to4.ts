@@ -100,6 +100,20 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
               'Every prerequisite comes before any course that needs it, confirming there are no circular loops (it is a DAG).',
           },
           {
+            type: 'example',
+            title: 'Worked Example 3 — Reachability Matrix R (Transitive Closure via Boolean Matrix Powers)',
+            setup:
+              'For a 4-vertex digraph with arcs v₁→v₂, v₂→v₃, v₃→v₄, v₃→v₂, determine every pair (v_i, v_j) where v_j is reachable from v_i along a directed path of length ≥ 1.',
+            steps: [
+              'Write adjacency matrix A: a₁₂ = 1, a₂₃ = 1, a₃₄ = 1, a₃₂ = 1 (all other entries 0).',
+              'Compute Boolean powers (using ∨ for addition and ∧ for multiplication): A² has 1s at (1,3), (2,2), (2,4), (3,3).',
+              'Compute A³: (1,2), (1,4), (2,3), (3,2), (3,4). Further powers add no new 1s.',
+              'Take the entrywise Boolean OR R = A ∨ A² ∨ A³: v₁ reaches {v₂, v₃, v₄}; v₂ and v₃ reach {v₂, v₃, v₄} (forming SCC {v₂, v₃}); sink v₄ reaches ∅.',
+            ],
+            conclusion:
+              'Warshall’s algorithm computes the exact same reachability matrix R in O(n³) time by iteratively checking whether paths can route through intermediate vertex v_k.',
+          },
+          {
             type: 'callout',
             label: 'Engineering Application',
             items: [
@@ -235,6 +249,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
         estimatedPages: 1.6,
         summary:
           'Formal 6-tuple definition of Finite-State Machines (transducers), extended transition/output functions over strings, Mealy vs. Moore distinction, state tables, state diagrams, worked turnstile trace, and computational limits.',
+        labLink: 'dfa',
         sections: [
           {
             type: 'definition',
@@ -293,6 +308,20 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
               'Output sequence = (Alarm, Unlock, Refund, Pass & Lock, Alarm); final state = Locked.',
           },
           {
+            type: 'example',
+            title: 'Worked Example 2 — Mealy vs. Moore Model on a Binary Edge Detector',
+            setup:
+              'Compare a Mealy machine and a Moore machine that emit 1 whenever the input bit changes from 0 to 1 (rising edge) and 0 otherwise, for input w = 01101.',
+            steps: [
+              'Mealy model (2 states S = {s₀ (last=0), s₁ (last=1)}, output on arrows g: S × I → O): f(s₀, 0)=s₀ / 0, f(s₀, 1)=s₁ / 1, f(s₁, 0)=s₀ / 0, f(s₁, 1)=s₁ / 0.',
+              'Trace Mealy on w = 01101 starting at s₀: reads 0→s₀(0), 1→s₁(1), 1→s₁(0), 0→s₀(0), 1→s₁(1) ⇒ output "01001" (length 5, immediate reaction).',
+              'Moore model (3 states S = {s₀/0 (last=0), s₁/1 (just rose 0→1), s₂/0 (stayed 1)}, output on states g: S → O): must split s₁ into two states because staying at 1 emits 0 while arriving at 1 from 0 emits 1.',
+              'Trace Moore on w = 01101: emits initial g(s₀)=0, then s₀→s₀(0)→s₁(1)→s₂(0)→s₀(0)→s₁(1) ⇒ output "001001" (length 6 = |w| + 1).',
+            ],
+            conclusion:
+              'Mealy machines typically use fewer states and react in the same clock cycle; Moore machines output length |w|+1 and isolate outputs from input glitches.',
+          },
+          {
             type: 'callout',
             label: 'Engineering Application',
             items: [
@@ -319,6 +348,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
         estimatedPages: 1.8,
         summary:
           'Formal flow network axioms (capacity & conservation), residual graphs, augmenting paths, s-t cuts, full proof of Weak Duality and Max-Flow Min-Cut Theorem, and Ford-Fulkerson / Edmonds-Karp execution.',
+        labLink: 'spatial3d',
         sections: [
           {
             type: 'definition',
@@ -376,6 +406,20 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             ],
             conclusion:
               'Since |f| = 19 = c(S, T), the flow is certified optimal by the Max-Flow Min-Cut Theorem. Complexity of Edmonds–Karp is O(|V| · |E|²).',
+          },
+          {
+            type: 'example',
+            title: 'Worked Example 2 — Why Backward Residual Edges Are Essential (4-Vertex Diamond)',
+            setup:
+              'Consider a 4-vertex network V = {s, x, y, t} with unit-capacity arcs c(s,x)=1, c(s,y)=1, c(x,y)=1, c(x,t)=1, c(y,t)=1.',
+            steps: [
+              'Suppose the first augmenting path chosen is the diagonal s → x → y → t (bottleneck Δ₁ = 1). Flow is now |f| = 1, with f(s,x)=1, f(x,y)=1, f(y,t)=1.',
+              'Without backward residual edges, no forward path from s to t remains — we would be stuck at suboptimal flow 1!',
+              'In the true residual graph G_f, the saturated arc (x, y) creates a backward residual arc (y, x) of capacity c_f(y, x) = f(x, y) = 1.',
+              'Augment Δ₂ = 1 along s → y → x → t: this sends +1 along (s,y) and (x,t) while CANCELLING 1 unit on (x,y), giving f(s,x)=f(x,t)=1, f(s,y)=f(y,t)=1, f(x,y)=0.',
+            ],
+            conclusion:
+              'Flow reaches |f| = 2 = c({s}, {x, y, t}). Backward residual arcs mathematically encode "changing your mind" to undo earlier greedy routing choices.',
           },
           {
             type: 'callout',
@@ -511,6 +555,20 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             finalAnswer: 'Shortest path from 0 to 7 is 0 → 1 → 4 → 7 with minimum length λ(7) = 11 (strictly beating 0 → 3 → 6 → 7 = 12).',
           },
           {
+            type: 'example',
+            title: 'Worked Example — Bellman–Ford Relaxation on a Graph with a Negative Edge',
+            setup:
+              'Directed graph V = {s, a, b, c} with edges s→a(4), s→b(5), b→a(−3), a→c(2), b→c(6). Find shortest distances λ(v) from s.',
+            steps: [
+              'Initialize: λ(s)=0, λ(a)=λ(b)=λ(c)=+∞. Since |V| = 4, Bellman–Ford relaxes ALL edges for |V| − 1 = 3 full passes.',
+              'Pass 1: s→a gives λ(a)=4; s→b gives λ(b)=5; b→a gives λ(a)=min{4, 5+(−3)}=2; a→c gives λ(c)=2+2=4; b→c gives min{4, 5+6}=4.',
+              'Pass 2 & Pass 3: Re-check all 5 edges — no label decreases further (early termination!).',
+              'Negative-cycle check (Pass 4): If any edge (u, v) still satisfies λ(u) + w(u, v) < λ(v), a reachable negative-weight cycle exists (none here).',
+            ],
+            conclusion:
+              'True shortest distances are λ(s)=0, λ(b)=5, λ(a)=2 (via s→b→a), λ(c)=4 (via s→b→a→c). Dijkstra would have permanently settled a at λ(a)=4 on Step 2 and returned the wrong answer λ(c)=6.',
+          },
+          {
             type: 'callout',
             label: 'Common Pitfall',
             items: [
@@ -584,6 +642,19 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             ],
             conclusion: '98 students know at least one language, 2 know none, and 23 know Python exclusively.',
           },
+          {
+            type: 'example',
+            title: 'Worked Example 3 — Power Set Identity Proof vs. Counterexample',
+            setup:
+              'Test whether (a) 𝒫(A ∩ B) = 𝒫(A) ∩ 𝒫(B) and (b) 𝒫(A ∪ B) = 𝒫(A) ∪ 𝒫(B) hold for arbitrary sets A and B.',
+            steps: [
+              'Part (a) — TRUE (Element-Chasing Proof): For any subset X, X ∈ 𝒫(A ∩ B) ⇔ X ⊆ A ∩ B ⇔ (X ⊆ A ∧ X ⊆ B) ⇔ (X ∈ 𝒫(A) ∧ X ∈ 𝒫(B)) ⇔ X ∈ 𝒫(A) ∩ 𝒫(B).',
+              'Part (b) — FALSE (Counterexample): Let A = {1} and B = {2}. Then A ∪ B = {1, 2}, so 𝒫(A ∪ B) = {∅, {1}, {2}, {1, 2}} (size 4).',
+              'Meanwhile 𝒫(A) ∪ 𝒫(B) = {∅, {1}} ∪ {∅, {2}} = {∅, {1}, {2}} (size 3). The mixed subset {1, 2} belongs to 𝒫(A ∪ B) but NOT to 𝒫(A) ∪ 𝒫(B).',
+            ],
+            conclusion:
+              'In general 𝒫(A) ∪ 𝒫(B) ⊆ 𝒫(A ∪ B), with equality if and only if A ⊆ B or B ⊆ A.',
+          },
         ],
       },
     ],
@@ -602,6 +673,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
         estimatedPages: 2.0,
         summary:
           'Connectivity, bridges, articulation points, Euler’s 1736 Theorem with necessity & sufficiency proof sketch, Hierholzer’s linear algorithm, chromatic number χ(G), Brooks’ & Four Color Theorems, and worked greedy coloring.',
+        labLink: 'spatial3d',
         sections: [
           {
             type: 'definition',
@@ -632,7 +704,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             bullets: [
               'Clique lower bound: χ(G) ≥ ω(G) (size of largest complete subgraph). For complete graphs, χ(K_n) = n.',
               'Bipartite characterization: χ(G) = 2 (for G with ≥ 1 edge) ⇔ G is bipartite ⇔ G contains NO odd cycles.',
-              'Cycles & Wheels: χ(C_{2k}) = 2, χ(C_{2k+1}) = 3; Wheel W_n = C_n + hub satisfies χ(W_{2k}) = 3 and χ(W_{2k+1}) = 4.',
+              'Cycles & Wheels: χ(C_{2k}) = 2, χ(C_{2k+1}) = 3; Wheel W_n = C_n + hub (which has n + 1 vertices total: n rim + 1 hub) satisfies χ(W_{2k}) = 3 and χ(W_{2k+1}) = 4.',
               'Brooks’ Theorem: For connected G other than K_n or an odd cycle, χ(G) ≤ Δ(G).',
               'Four Color Theorem (Appel & Haken, 1976): Every loopless planar graph satisfies χ(G) ≤ 4.',
             ],
@@ -670,6 +742,33 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             diagramId: 'sup-planar-kuratowski',
           },
           {
+            type: 'example',
+            title: 'Worked Example 2 — Hierholzer’s Algorithm Building an Eulerian Circuit by Splicing Loops',
+            setup:
+              'Construct an explicit Eulerian circuit in a 5-vertex bowtie-plus-triangle graph V = {a, b, c, d, e} with edges {a,b}, {b,c}, {c,a}, {c,d}, {d,e}, {e,c} (6 edges).',
+            steps: [
+              'Check degrees: d(a)=2, d(b)=2, d(c)=4, d(d)=2, d(e)=2. Connected and every d(v) is even ⇒ Eulerian circuit exists!',
+              'Loop 1 from a: walk unused edges a → b → c → a. Unused edges remain at vertex c: {c,d}, {d,e}, {e,c}.',
+              'Loop 2 from c: walk unused edges c → d → e → c.',
+              'Splice Loop 2 into Loop 1 at vertex c: a → b → (c → d → e → c) → a.',
+            ],
+            conclusion:
+              'Eulerian circuit a → b → c → d → e → c → a traverses all 6 edges exactly once in O(|E|) linear time.',
+          },
+          {
+            type: 'example',
+            title: 'Worked Example 3 — Checking Planarity of Cube Q₃ via Euler’s Formula',
+            setup:
+              'Verify that the 3-dimensional cube Q₃ (|V| = 8, |E| = 12) is planar and compute its face count r.',
+            steps: [
+              'Check triangle-free necessary condition: Q₃ is bipartite (all cycles have even length ≥ 4), so e ≤ 2v − 4 requires 12 ≤ 2(8) − 4 = 12 (tight equality!).',
+              'Construct explicit crossing-free drawing (Schlegel projection, as in Figure 12.1 right): draw one square face nested inside the opposite square face and connect corresponding corners with 4 radial edges.',
+              'Count regions by Euler’s Formula: r = e − v + 2 = 12 − 8 + 2 = 6 faces (matching the 6 square faces of a 3D cube — 5 bounded regions plus 1 unbounded exterior region!).',
+            ],
+            conclusion:
+              'Every convex 3D polyhedron (tetrahedron K₄, cube Q₃, octahedron, dodecahedron, icosahedron) projects to a planar graph obeying v − e + r = 2. Explore these interactively in the 3D Spatial Lab!',
+          },
+          {
             type: 'callout',
             label: 'Engineering Application',
             items: [
@@ -687,7 +786,8 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
         kind: 'practical',
         estimatedPages: 1.7,
         summary:
-          'Constructing |V|×|E| incidence matrices for both undirected and directed graphs, column/row sum invariants, algebraic connection B·Bᵀ = D + A (undirected) and B·Bᵀ = L (graph Laplacian for directed), and worked problem.',
+          'Constructing |V|×|E| incidence matrices for both undirected and directed graphs, column/row sum invariants, algebraic connection B·Bᵀ = D + A (undirected) and B·Bᵀ = L = D − A_undir (graph Laplacian for directed), and worked problem.',
+        labLink: 'graphProps',
         sections: [
           {
             type: 'definition',
@@ -696,7 +796,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             bullets: [
               'Undirected Graph: Write 1 if vertex v_i touches edge e_j, 2 for a self-loop, and 0 otherwise. Quick check: EVERY column sums to 2, and Row i sums to d(v_i).',
               'Directed Graph (loopless): Write −1 for the start point (tail) of the arrow, +1 for the end point (head), and 0 otherwise. Quick check: EVERY column sums to 0 (−1 + 1 = 0); count of −1s in row i is d⁺(v_i), and count of +1s is d⁻(v_i).',
-              'Bonus fact: Multiplying B·Bᵀ for a directed incidence matrix gives the Graph Laplacian L = D − A.',
+              'Bonus fact: For a simple loopless directed graph (no parallel/antiparallel arcs), multiplying B·Bᵀ produces the symmetric Graph Laplacian L = D − A_undir of the underlying undirected graph, regardless of arc orientation.',
             ],
           },
           {
@@ -727,8 +827,8 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
               {
                 label: 'Step 4 — Check column sums and dot products',
                 detail:
-                  'Every column of B(G₂) sums to 0. Dot product of Row 2 with itself = (+1)² + (+1)² + (−1)² = 3 = d(v₂). Dot product of Row 1 and Row 2 = (−1)(+1) = −1 (showing edge e₁ links v₁ and v₂).',
-                math: 'B(G₂)·B(G₂)ᵀ = D − A',
+                  'Every column of B(G₂) sums to 0. Dot product of Row 2 with itself = (+1)² + (+1)² + (−1)² = 3 = d(v₂). Dot product of Row 1 and Row 2 = (−1)(+1) = −1 (showing edge e₁ links v₁ and v₂ in the underlying undirected graph).',
+                math: 'B(G₂)·B(G₂)ᵀ = D − A_undir = L (Graph Laplacian)',
               },
             ],
             finalAnswer:
@@ -772,6 +872,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
         estimatedPages: 1.5,
         summary:
           'Complete propositional connectives (¬, ∧, ∨, ⊕, →, ↔, ↑, ↓), operator precedence, converse/inverse/contrapositive transformations, complete 8-connective truth table, and natural-language formalization examples.',
+        labLink: 'boolean',
         sections: [
           {
             type: 'definition',
@@ -823,6 +924,20 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             conclusion:
               'Because {¬, ∧, ∨} generates every Boolean function, {NAND} alone can build any digital computer.',
           },
+          {
+            type: 'example',
+            title: 'Worked Example 2 — Formalizing English Rules & Checking Validity via Contrapositive',
+            setup:
+              'Let s = "The server is online", b = "Backup runs", a = "Alert is sent". Formalize: (1) "The server is online only if backup runs." (2) "Unless backup runs, an alert is sent." (3) Deduce what happens when no alert is sent.',
+            steps: [
+              '"p only if q" always translates to p → q (NOT q → p): (1) s → b.',
+              '"Unless q, r" means "if not q, then r": (2) ¬b → a (equivalently b ∨ a).',
+              'Assume ¬a ("no alert is sent"). By Modus Tollens on ¬b → a and ¬a, we deduce ¬(¬b) ≡ b ("backup runs").',
+              'Warning: From s → b and b, we CANNOT conclude s (that would be the fallacy of affirming the consequent!).',
+            ],
+            conclusion:
+              'We validly conclude b ("backup runs"), whereas the server status s remains undetermined.',
+          },
         ],
       },
     ],
@@ -841,6 +956,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
         estimatedPages: 1.6,
         summary:
           'Formal taxonomy of undirected graphs (simple, multigraph, pseudograph), order/size bounds, canonical families (K_n, C_n, P_n, K_{r,s}, Q_n), subgraphs, complement graphs, and Pigeonhole equal-degree theorem.',
+        labLink: 'spatial3d',
         sections: [
           {
             type: 'definition',
@@ -862,7 +978,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             rows: [
               ['Complete Graph', 'K_n', 'n', 'n(n−1)/2', '(n−1)-regular', 'n'],
               ['Cycle Graph', 'C_n (n≥3)', 'n', 'n', '2-regular', '2 (even), 3 (odd)'],
-              ['Path Graph', 'P_n', 'n', 'n−1', 'two 1s, rest 2', '2 (n≥2)'],
+              ['Path Graph', 'P_n', 'n', 'n−1', 'two 1s, rest 2 (n≥2)', '2 (n≥2)'],
               ['Complete Bipartite', 'K_{r,s}', 'r + s', 'r · s', 's (on r), r (on s)', '2 (r,s≥1)'],
               ['n-Hypercube', 'Q_n', '2ⁿ', 'n · 2^{n−1}', 'n-regular', '2 (bipartite)'],
             ],
@@ -883,6 +999,19 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
               'By the Pigeonhole Principle, assigning n vertices to at most n − 1 possible degree values forces at least two vertices to share the same degree. Q.E.D.',
             ],
           },
+          {
+            type: 'example',
+            title: 'Worked Example — Self-Complementary Path P₄ and Bipartite 2-Coloring Check',
+            setup:
+              'Let G = P₄ with vertices {1, 2, 3, 4} and edges {1,2}, {2,3}, {3,4}. Construct its complement Ḡ and verify whether G is bipartite.',
+            steps: [
+              'Total possible pairs in K₄: C(4, 2) = 6. Since |E(P₄)| = 3, the complement Ḡ has 6 − 3 = 3 edges: {1,3}, {1,4}, {2,4}.',
+              'Trace Ḡ: 2 — 4 — 1 — 3 is ALSO a 4-vertex path! Thus P₄ ≅ P̄₄ (P₄ and C₅ are the smallest nontrivial self-complementary graphs).',
+              'Bipartite check on P₄: color alternately V₁ = {1, 3} (Blue) and V₂ = {2, 4} (Red). Every edge connects a Blue vertex to a Red vertex ⇒ P₄ is bipartite (contains no odd cycles).',
+            ],
+            conclusion:
+              'Complement degrees always satisfy d_Ḡ(v) = (n − 1) − d_G(v); here (2,2,1,1) maps to (1,1,2,2).',
+          },
         ],
       },
       {
@@ -893,6 +1022,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
         estimatedPages: 1.8,
         summary:
           'Exact degree rules including self-loops (+2), parallel edges, pendant leaves, isolated vertices, Handshaking Lemma + Odd-Vertex Parity Corollary, full worked pseudograph computation, and Havel-Hakimi graphicality test.',
+        labLink: 'graphProps',
         sections: [
           {
             type: 'theorem',
@@ -976,6 +1106,28 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             finalAnswer:
               'YES — (4, 3, 3, 2, 2, 2) is graphical (realizable as a simple 6-vertex, 8-edge graph).',
           },
+          {
+            type: 'solution',
+            title: 'Worked Problem 3 — Disproving a Non-Graphical Sequence via Havel–Hakimi',
+            problem:
+              'Determine whether d = (5, 5, 3, 2, 2, 1) can be the degree sequence of a simple undirected graph.',
+            steps: [
+              {
+                label: 'Step 1 — Preliminary parity & bound check',
+                detail: 'Sum = 5+5+3+2+2+1 = 18 (even ✓), max degree 5 ≤ 6−1 = 5 ✓. So Handshaking alone cannot reject it!',
+              },
+              {
+                label: 'Step 2 — First Havel–Hakimi reduction (remove 5, subtract 1 from next 5 entries)',
+                detail: '(5−1, 3−1, 2−1, 2−1, 1−1) = (4, 2, 1, 1, 0).',
+              },
+              {
+                label: 'Step 3 — Second Havel–Hakimi reduction (remove 4, subtract 1 from next 4 entries)',
+                detail: '(2−1, 1−1, 1−1, 0−1) = (1, 0, 0, −1) — NEGATIVE DEGREE REACHED!',
+              },
+            ],
+            finalAnswer:
+              'NO — (5, 5, 3, 2, 2, 1) is NOT graphical! Intuitively, two vertices of degree 5 in a 6-vertex simple graph must both connect to every other vertex, forcing every remaining vertex to have degree ≥ 2 (impossible since a vertex of degree 1 exists).',
+          },
         ],
       },
       {
@@ -1032,6 +1184,23 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             ],
             conclusion:
               'This clean mechanical negation directly provides the blueprint for disproving a limit in real analysis.',
+          },
+          {
+            type: 'example',
+            title: 'Worked Example 2 — Rules of Inference for Quantifiers (UI, UG, EI, EG)',
+            setup:
+              'Given premises (1) ∀x (CS(x) → StudiesDiscrete(x)) and (2) ∃x (CS(x) ∧ LovesGraphs(x)), formally deduce ∃x (StudiesDiscrete(x) ∧ LovesGraphs(x)).',
+            steps: [
+              '1. ∃x (CS(x) ∧ LovesGraphs(x)) — Premise (2).',
+              '2. CS(c) ∧ LovesGraphs(c) — Existential Instantiation (EI) for some fresh witness c ∈ D.',
+              '3. CS(c) and LovesGraphs(c) — Simplification from Line 2.',
+              '4. CS(c) → StudiesDiscrete(c) — Universal Instantiation (UI) on Premise (1) with x = c.',
+              '5. StudiesDiscrete(c) — Modus Ponens on Lines 3 and 4.',
+              '6. StudiesDiscrete(c) ∧ LovesGraphs(c) — Conjunction of Lines 5 and 3.',
+              '7. ∃x (StudiesDiscrete(x) ∧ LovesGraphs(x)) — Existential Generalization (EG).',
+            ],
+            conclusion:
+              'Critical ordering rule: Always apply Existential Instantiation (EI) BEFORE Universal Instantiation (UI) so the witness c is fresh and unconstrained.',
           },
           {
             type: 'callout',

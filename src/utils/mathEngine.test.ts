@@ -17,6 +17,19 @@ import {
   runTuringMachine,
 } from './mathEngine';
 import { buildStandaloneExamHtml } from './htmlExporter';
+import {
+  BOOLEAN_PRESETS,
+  GRAPH_SANDBOX_PRESETS,
+  SPATIAL_GRAPH_MODELS,
+  STANDARD_POST_FUNCTIONS,
+  analyzeBoolean3,
+  checkPostCompleteness,
+  computeBfsFromVertex,
+  computeGraphMetrics,
+  evaluateAnfAt,
+  runHavelHakimi,
+  validateColoring,
+} from './labAlgorithms';
 
 test('compendium contains all 12 tickets, 36 questions, >= 4.5 handwritten pages per ticket, and valid diagram IDs', () => {
   assert.equal(EXAM_TICKETS.length, 12);
@@ -225,3 +238,165 @@ test('buildStandaloneExamHtml exports complete offline HTML with course symbols,
     'Exported HTML must use supplement symbols (S-states, s-states, f(...), d(v))'
   );
 });
+
+test('Boolean ANF, Post closed-class analyzer, and functional completeness engine are mathematically exact', () => {
+  // Verify ANF evaluation reproduces the exact truth vector on all 8 inputs for every preset
+  for (const preset of BOOLEAN_PRESETS) {
+    const analysis = analyzeBoolean3(preset.vector);
+    for (let i = 0; i < 8; i++) {
+      const x = ((i >> 2) & 1) as 0 | 1;
+      const y = ((i >> 1) & 1) as 0 | 1;
+      const z = (i & 1) as 0 | 1;
+      assert.equal(
+        evaluateAnfAt(analysis.anfCoefficients, x, y, z),
+        preset.vector[i],
+        `ANF mismatch on preset ${preset.id} at (${x},${y},${z})`
+      );
+    }
+  }
+
+  // Ticket 7 Q2 f₂ = (x → y) ∧ ¬(y ⊕ z) = (1,0,0,1,0,0,0,1): exact Zhegalkin polynomial
+  const f2 = analyzeBoolean3([1, 0, 0, 1, 0, 0, 0, 1]);
+  assert.equal(f2.anf, '1 ⊕ z ⊕ y ⊕ x ⊕ xz ⊕ xy ⊕ xyz');
+  assert.deepEqual(f2.postClasses, { T0: false, T1: true, S: false, M: false, L: false });
+
+  // Majority Maj(x,y,z) = (0,0,0,1,0,1,1,1) is T0, T1, Self-Dual, Monotone, Non-Linear
+  const maj = analyzeBoolean3([0, 0, 0, 1, 0, 1, 1, 1]);
+  assert.deepEqual(maj.postClasses, { T0: true, T1: true, S: true, M: true, L: false });
+  assert.equal(maj.dualVector.join(''), '00010111');
+
+  // Linear XOR x ⊕ y ⊕ z = (0,1,1,0,1,0,0,1) is T0, T1, Self-Dual, Non-Monotone, Linear
+  const xor3 = analyzeBoolean3([0, 1, 1, 0, 1, 0, 0, 1]);
+  assert.deepEqual(xor3.postClasses, { T0: true, T1: true, S: true, M: false, L: true });
+  assert.equal(xor3.anf, 'z ⊕ y ⊕ x');
+
+  // Post Functional Completeness Criterion
+  const pick = (ids: string[]) => STANDARD_POST_FUNCTIONS.filter((fn) => ids.includes(fn.id));
+  assert.equal(checkPostCompleteness(pick(['imp', 'c0'])).complete, true);
+  assert.equal(checkPostCompleteness(pick(['xor', 'and', 'c1'])).complete, true);
+  assert.equal(checkPostCompleteness(pick(['nand'])).complete, true);
+  const linearOnly = checkPostCompleteness(pick(['xor', 'c1', 'not']));
+  assert.equal(linearOnly.complete, false);
+  assert.deepEqual(linearOnly.trappedClasses, ['L']);
+  const monotoneOnly = checkPostCompleteness(pick(['and', 'or', 'c0', 'c1']));
+  assert.equal(monotoneOnly.complete, false);
+  assert.deepEqual(monotoneOnly.trappedClasses, ['M']);
+});
+
+test('Graph metrics, coloring validation, and Havel-Hakimi algorithm match all course examples', () => {
+  const c9 = GRAPH_SANDBOX_PRESETS.center9;
+  const m9 = computeGraphMetrics(c9.nodes, c9.edges);
+  assert.equal(m9.radius, 3);
+  assert.equal(m9.diameter, 5);
+  assert.deepEqual(m9.center, ['C', 'E', 'F']);
+  assert.equal(m9.handshakingSum, 2 * c9.edges.length);
+
+  const t7 = GRAPH_SANDBOX_PRESETS.tree7;
+  const m7 = computeGraphMetrics(t7.nodes, t7.edges);
+  assert.equal(m7.radius, 2);
+  assert.equal(m7.diameter, 4);
+  assert.deepEqual(m7.center, ['v₃']);
+
+  const bt = GRAPH_SANDBOX_PRESETS.bowtie;
+  assert.equal(computeGraphMetrics(bt.nodes, bt.edges).eulerStatus, 'circuit');
+
+  const p4 = GRAPH_SANDBOX_PRESETS.p4;
+  assert.equal(computeGraphMetrics(p4.nodes, p4.edges).eulerStatus, 'trail');
+  const colOk = validateColoring(p4.nodes, p4.edges, { '1': 0, '2': 1, '3': 0, '4': 1 });
+  assert.equal(colOk.isCompleteAndProper, true);
+  assert.equal(colOk.colorsUsed, 2);
+
+  // Havel-Hakimi: graphical, non-graphical (Ticket 4 Q2), and odd-sum (Ticket 9 Q2)
+  assert.equal(runHavelHakimi([4, 3, 3, 2, 2, 2]).graphical, true);
+  assert.equal(runHavelHakimi([5, 5, 3, 2, 2, 1]).graphical, false);
+  assert.equal(runHavelHakimi([3, 3, 3, 3, 3, 3, 3]).graphical, false);
+});
+
+test('All 7 3D Spatial Graph models satisfy Euler formula, proper colorings, Hamiltonian cycles, and Max-Flow conservation', () => {
+  for (const model of Object.values(SPATIAL_GRAPH_MODELS)) {
+    const vIds = new Set(model.vertices.map((v) => v.id));
+    assert.equal(vIds.size, model.vertices.length, `Duplicate vertex id in ${model.id}`);
+
+    // Euler's formula on planar polyhedra
+    if (model.planar && model.eulerFaces) {
+      assert.equal(
+        model.vertices.length - model.edges.length + model.eulerFaces,
+        2,
+        `Euler formula v - e + r = 2 failed for ${model.id}`
+      );
+    }
+
+    // Proper coloring verification on undirected graphs
+    if (!model.isFlowNetwork) {
+      const colorMap: Record<string, number> = {};
+      for (const v of model.vertices) colorMap[v.id] = v.colorGroup;
+      const val = validateColoring(
+        model.vertices.map((v) => v.id),
+        model.edges,
+        colorMap
+      );
+      assert.equal(val.isCompleteAndProper, true, `Coloring conflict in 3D model ${model.id}`);
+      assert.ok(
+        val.colorsUsed <= model.chromaticNumber,
+        `${model.id} used ${val.colorsUsed} > χ=${model.chromaticNumber}`
+      );
+    }
+
+    // Hamiltonian cycle verification
+    if (model.hamiltonianCycle) {
+      const cyc = model.hamiltonianCycle;
+      assert.equal(cyc.length, model.vertices.length + 1, `Hamiltonian cycle length mismatch in ${model.id}`);
+      assert.equal(cyc[0], cyc[cyc.length - 1], `Cycle must close in ${model.id}`);
+      const uniqueVisited = new Set(cyc.slice(0, -1));
+      assert.equal(uniqueVisited.size, model.vertices.length, `Cycle must visit all vertices in ${model.id}`);
+      const edgeLookup = new Set<string>();
+      for (const e of model.edges) {
+        edgeLookup.add(`${e.u}::${e.v}`);
+        edgeLookup.add(`${e.v}::${e.u}`);
+      }
+      for (let i = 0; i < cyc.length - 1; i++) {
+        assert.ok(
+          edgeLookup.has(`${cyc[i]}::${cyc[i + 1]}`),
+          `Invalid Hamiltonian edge ${cyc[i]}-${cyc[i + 1]} in ${model.id}`
+        );
+      }
+    }
+  }
+
+  // Specific Dodecahedron verification: 20 vertices, 30 edges, 3-regular
+  const dodec = SPATIAL_GRAPH_MODELS.dodecahedron;
+  assert.equal(dodec.vertices.length, 20);
+  assert.equal(dodec.edges.length, 30);
+  const dodecMetrics = computeGraphMetrics(
+    dodec.vertices.map((v) => v.id),
+    dodec.edges
+  );
+  assert.equal(dodecMetrics.minDegree, 3);
+  assert.equal(dodecMetrics.maxDegree, 3);
+
+  // Q3 BFS check
+  const bfsQ3 = computeBfsFromVertex(SPATIAL_GRAPH_MODELS.q3, 'A');
+  assert.equal(bfsQ3.eccentricity, 3);
+  assert.equal(bfsQ3.distances.c, 3);
+
+  // Flow Network conservation and Max-Flow = Min-Cut = 19
+  const fn = SPATIAL_GRAPH_MODELS.flowNet;
+  const netFlow: Record<string, number> = {};
+  for (const v of fn.vertices) netFlow[v.id] = 0;
+  let minCutCap = 0;
+  for (const e of fn.edges) {
+    const f = e.flow ?? 0;
+    const cap = e.capacity ?? 0;
+    assert.ok(f >= 0 && f <= cap, `Flow exceeds capacity on (${e.u},${e.v})`);
+    netFlow[e.u] += f;
+    netFlow[e.v] -= f;
+    if (e.inMinCut) minCutCap += cap;
+  }
+  assert.equal(netFlow.s, 19);
+  assert.equal(netFlow.t, -19);
+  for (const internal of ['a', 'b', 'c', 'd']) {
+    assert.equal(netFlow[internal], 0, `Flow conservation violated at vertex ${internal}`);
+  }
+  assert.equal(minCutCap, 19);
+});
+

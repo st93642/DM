@@ -72,6 +72,20 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             type: 'diagram',
             diagramId: 'sup-fsa-minimization',
           },
+          {
+            type: 'example',
+            title: 'Worked Example 2 — Myhill–Nerode Proof That "Ends in 01" Needs At Least 3 States',
+            setup:
+              'Prove no 2-state DFA can recognize L = {w ∈ {0, 1}* | w ends in "01"} by exhibiting 3 pairwise distinguishable prefixes.',
+            steps: [
+              'Pick three prefixes: x₁ = λ, x₂ = 0, x₃ = 01.',
+              'Distinguish x₁ (λ) vs. x₂ (0) with suffix z = 1: λ·1 = 1 ∉ L, whereas 0·1 = 01 ∈ L!',
+              'Distinguish x₁ (λ) vs. x₃ (01) with suffix z = λ: λ ∉ L, whereas 01 ∈ L!',
+              'Distinguish x₂ (0) vs. x₃ (01) with suffix z = λ: 0 ∉ L, whereas 01 ∈ L!',
+            ],
+            conclusion:
+              'Because no two of {λ, 0, 01} can share a DFA state without misclassifying a suffix, EVERY DFA for L must have ≥ 3 states (proving our 3-state DFA in Ticket 6 is uniquely minimal!).',
+          },
         ],
       },
       {
@@ -82,6 +96,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
         estimatedPages: 1.7,
         summary:
           'Step-by-step directed degree table (d⁻, d⁺, total d, balanced vertices, and self-loop rule) on 6-vertex digraph H (Figure 9.2), checking ∑d⁻ = ∑d⁺ = |E| = 10, plus a quick vertex-count problem.',
+        labLink: 'graphProps',
         sections: [
           {
             type: 'diagram',
@@ -137,6 +152,17 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             ],
             finalAnswer: 'G has 13 vertices in total (3 of degree 4 and 10 of degree 3).',
           },
+          {
+            type: 'solution',
+            title: 'Worked Problem 3 — k-Regular Graph Feasibility (k · n = 2|E|)',
+            problem:
+              '(a) Can a 3-regular simple graph have 7 vertices? (b) How many edges does a 3-regular graph on 8 vertices (such as the cube Q₃) have?',
+            steps: [
+              { label: 'Part (a) — Apply Handshaking Lemma to k = 3, n = 7', detail: '∑ d(v) = 3 × 7 = 21 = 2|E|. Since 21 is odd, |E| = 10.5 is NOT an integer — impossible!' },
+              { label: 'Part (b) — Apply Handshaking Lemma to k = 3, n = 8', detail: '∑ d(v) = 3 × 8 = 24 = 2|E| ⇒ |E| = 12 edges (matched exactly by cube Q₃).' },
+            ],
+            finalAnswer: '(a) Impossible whenever both k and n are odd; (b) 12 edges.',
+          },
         ],
       },
       {
@@ -147,6 +173,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
         estimatedPages: 1.7,
         summary:
           'Functional completeness and Emil Post’s Theorem (1941): exact definitions of the 5 maximal Post closed classes (T₀, T₁, S, M, L), Post criterion proof sketch, worked Post-table completeness verification for {→, 0} and {⊕, ∧, 1}, and incompleteness example.',
+        labLink: 'boolean',
         sections: [
           {
             type: 'definition',
@@ -198,6 +225,21 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             conclusion:
               'Notice NAND and NOR each have "−" in ALL FIVE columns — proving why either single gate forms a 1-element universal basis!',
           },
+          {
+            type: 'example',
+            title: 'Worked Example 2 — Proving the Zhegalkin Basis {x ⊕ y, x ∧ y, 1} Is Complete',
+            setup:
+              'Verify via Post’s Theorem why every Boolean function has a Zhegalkin Polynomial (ANF) over {⊕, ∧, 1}.',
+            steps: [
+              'Escapes T₀: constant 1 has f(0) = 1 ≠ 0 ⇒ 1 ∉ T₀.',
+              'Escapes T₁: x ⊕ y has 1 ⊕ 1 = 0 ≠ 1 ⇒ ⊕ ∉ T₁.',
+              'Escapes S: x ∧ y has (0∧0)=0 and (1∧1)=1 (not opposite!) ⇒ ∧ ∉ S (in fact none of the three is self-dual).',
+              'Escapes M: x ⊕ y drops from 1 at (0,1) to 0 at (1,1) ⇒ ⊕ ∉ M.',
+              'Escapes L: x ∧ y is quadratic (degree 2) ⇒ ∧ ∉ L.',
+            ],
+            conclusion:
+              'All five Post classes are escaped ⇒ {⊕, ∧, 1} is functionally complete! Test any custom basis live in the Boolean ANF & Post Lab.',
+          },
         ],
       },
     ],
@@ -216,6 +258,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
         estimatedPages: 1.8,
         summary:
           'Formal comparison of Mealy (g: S×I→O) and Moore (g: S→O) transducers, exact equivalence theorem & state-splitting conversion algorithm, worked "01" edge-detector conversion (Figure 10.1), and Serial Binary Adder Mealy machine.',
+        labLink: 'dfa',
         sections: [
           {
             type: 'definition',
@@ -269,6 +312,19 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
               'Serial Binary Adder Course Example (Figure S10.1): Adding 53₁₀ (110101₂) + 22₁₀ (010110₂) LSB-first with pairs (10, 01, 11, 00, 11, 10, b) traverses n→n→n→c→n→c→c→s, outputting 1101001 reversed = 1001011₂ = 75₁₀!',
               '30-Cent Juice Vending Machine (7 states s₀..s₆): Tracks cumulative cents inserted {0, 5, 10, 15, 20, 25, ≥30} over input alphabet {5¢, 10¢, 25¢, Orange, Apple}, immediately returning excess change once ≥ 30¢ is reached and dispensing OJ or AJ upon button press.',
             ],
+          },
+          {
+            type: 'example',
+            title: 'Worked Conversion — State-Splitting from 2-State Mealy to 3-State Moore Machine',
+            setup:
+              'Convert the 2-state Mealy "01" detector (S = {s₀, s₁}: f(s₀,0)=s₁/0, f(s₀,1)=s₀/0, f(s₁,0)=s₁/0, f(s₁,1)=s₀/1) into an equivalent Moore machine.',
+            steps: [
+              'Inspect incoming outputs to each Mealy state: s₁ ONLY receives output 0 (keep as single state s₁/0). State s₀ receives BOTH output 0 (from s₀ on 1) and output 1 (from s₁ on 1) ⇒ split s₀ into two Moore states: s_{0,0} (output 0, start) and s_{0,1} (output 1)!',
+              'Copy transitions of s₀ onto both copies: from s_{0,0} and s_{0,1}, input 0 → s₁/0 and input 1 → s_{0,0}.',
+              'Redirect incoming arcs of s₀ according to their original Mealy output: from s₁/0, input 0 → s₁/0 and input 1 → s_{0,1} (emitting 1!).',
+            ],
+            conclusion:
+              'Resulting 3-state Moore machine {s_{0,0}/0, s₁/0, s_{0,1}/1} produces the exact same output stream (shifted by initial g(s_{0,0})=0) without needing input-dependent combinational output logic.',
           },
         ],
       },
@@ -345,6 +401,19 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             ],
             finalAnswer: 'Copies any word aⁿ cleanly using Alphabet = {B, a}, start S1, and stop S0.',
           },
+          {
+            type: 'solution',
+            title: 'Worked Design 3 — Turing Machine Deciding Non-Regular L = {0ⁿ1ⁿ | n ≥ 1}',
+            problem:
+              'Outline a 5-state TM over Alphabet = {B, 0, 1, X, Y} that decides L = {0ⁿ1ⁿ | n ≥ 1} (a language no DFA can recognize by the Pumping Lemma).',
+            steps: [
+              { label: 'S1 (Mark leftmost 0 → X)', detail: 'Read 0 → write X, move R to S2. If reading Y (all 0s matched) → switch to S4 to check no stray 1s remain.' },
+              { label: 'S2 (Find matching leftmost 1 → Y)', detail: 'Skip 0s and Ys moving R; upon reading first 1 → write Y, move L to S3. (If hitting B before a 1 → REJECT.)' },
+              { label: 'S3 (Rewind to X)', detail: 'Skip Ys and 0s moving L until hitting X → move R back into S1 for the next pair.' },
+              { label: 'S4 (Verify clean finish)', detail: 'Skip remaining Ys moving R; if hitting B → STOP & ACCEPT in S0! If any 0 or 1 appears → REJECT.' },
+            ],
+            finalAnswer: 'On "0011": 0011 → X0Y1 → XXYY → S0 (ACCEPT). On "001": 001 → X0Y → hits B in S2 (REJECT).',
+          },
         ],
       },
       {
@@ -399,6 +468,19 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             ],
             conclusion:
               'All four encodings represent the exact same mathematical structure while optimizing completely different access patterns.',
+          },
+          {
+            type: 'example',
+            title: 'Worked Memory Sizing — Sparse Road Network (n = 10,000, Average Degree d = 4)',
+            setup:
+              'Calculate the exact storage required for a city road graph with n = 10,000 intersections and m = (n·d)/2 = 20,000 undirected road segments (4 bytes per integer entry).',
+            steps: [
+              'Adjacency Matrix (n × n): 10,000 × 10,000 = 10⁸ entries × 4 B = 400 MB (over 99.96% zeros!).',
+              'Incidence Matrix (n × m): 10,000 × 20,000 = 2 × 10⁸ entries × 4 B = 800 MB.',
+              'Adjacency Lists (n headers + 2m neighbor entries): (10,000 + 40,000) × 4 B = 200 KB!',
+            ],
+            conclusion:
+              'On sparse graphs where m = O(n), Adjacency Lists / CSR use ~2,000× less RAM than an Adjacency Matrix and make BFS/Dijkstra vastly faster.',
           },
         ],
       },
@@ -472,6 +554,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             items: [
               'Always list the Alphabet (including blank B), Start state (e.g. S1 or S0), Stop state, Controls {L, R, N}, and the Turing quintuple table before tracing an example.',
               'Know the difference between a Decider (always stops) and a Recognizer (might loop forever on rejected words).',
+              'Complexity Bridge (P vs. NP): Problems decidable by a deterministic TM in polynomial time O(nᵏ) form class P (e.g., Dijkstra Shortest Path, Eulerian Circuit, Kruskal MST). Problems whose candidate solutions can be VERIFIED in polynomial time form NP (e.g., Hamiltonian Cycle, Graph k-Coloring for k ≥ 3 — both classic NP-Complete problems!).',
             ],
           },
         ],
@@ -557,9 +640,21 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             steps: [
               { label: 'Turing Quintuples (5 rules)', detail: '(S0, 1, S1, B, R), (S1, *, S3, B, R), (S1, 1, S2, B, R), (S2, 1, S2, 1, R), (S2, *, S3, 1, N).' },
               { label: 'Why it works', detail: 'Input has (n+1) + (m+1) = n + m + 2 ones plus "*". Erasing the first two 1s and changing "*" into 1 leaves (n + m + 2) − 2 + 1 = n + m + 1 ones — the exact unary code for n + m!' },
-              { label: 'Exact 4-Step Protocol on 11*111 (1 + 2)', detail: 'S0, B 1̲ 1 * 1 1 1 B → S1, B B 1̲ * 1 1 1 B → S2, B B B *̲ 1 1 1 B → S3, B B B 1̲ 1 1 1 B (STOP = "1111" = 3₁₀ ✓).' },
+              { label: 'Exact 3-Transition (4-Line) Protocol on 11*111 (1 + 2)', detail: 'S0, B 1̲ 1 * 1 1 1 B → S1, B B 1̲ * 1 1 1 B → S2, B B B *̲ 1 1 1 B → S3, B B B 1̲ 1 1 1 B (STOP = "1111" = 3₁₀ ✓).' },
             ],
             finalAnswer: 'Also handles n = 0 cleanly via (S1, *, S3, B, R): input 1*111 (0 + 2) erases "1*" leaving "111" = 2₁₀!',
+          },
+          {
+            type: 'solution',
+            title: 'Worked Function 3 — Proper Unary Subtraction (Monus) f(x, y) = max(0, x − y)',
+            problem:
+              'Explain how a Turing Machine computes proper subtraction on 1ˣ 0 1ʸ (leaving 1^{x−y} if x ≥ y, or empty tape B if x ≤ y) and trace 111011 (3 − 2 = 1).',
+            steps: [
+              { label: 'Loop — Cancel one 1 from the right end of 1ʸ against one 1 from the left end of 1ˣ', detail: 'Scan right to the last 1 of 1ʸ and erase it to B. Rewind left past the separator 0 to the first 1 of 1ˣ and erase it to B.' },
+              { label: 'Termination', detail: 'If 1ʸ runs out first (only 0 remains on the right), erase 0 → B and STOP (the remaining 1s equal x − y). If 1ˣ runs out first, erase 0 and all remaining 1s of 1ʸ and STOP (leaving 0).' },
+              { label: 'Trace on 111011 (3 − 2)', detail: '111011 → B1101B → BB10BB → erase separator 0 → BBB1BB (= 1₁₀ ✓).' },
+            ],
+            finalAnswer: 'Together, unary addition, doubling, and proper subtraction show how all primitive arithmetic builds from elementary Turing quintuples.',
           },
         ],
       },
@@ -571,6 +666,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
         estimatedPages: 1.7,
         summary:
           'Syntax of well-formed formulas (WFFs), complete master table of Boolean algebraic equivalence laws, step-by-step algebraic simplification proof without truth tables, and systematic CNF/DNF conversion algorithm.',
+        labLink: 'boolean',
         sections: [
           {
             type: 'definition',
@@ -607,6 +703,19 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             ],
             finalAnswer: 'Minimal DNF = (p ∧ ¬q) ∨ (p ∧ r);  Minimal CNF = p ∧ (¬q ∨ r) ≡ p ∧ (q → r).',
           },
+          {
+            type: 'example',
+            title: 'Worked Example 2 — Propositional Resolution Refutation (Basis of Modern SAT Solvers)',
+            setup:
+              'Using the Resolution Rule ((A ∨ p) ∧ (B ∨ ¬p) ⊨ A ∨ B), prove that the CNF clause set {(p ∨ q), (¬p ∨ r), (¬q), (¬r)} is unsatisfiable (a contradiction).',
+            steps: [
+              'Resolve Clause 1 (p ∨ q) with Clause 3 (¬q) eliminating q ⇒ derives unit clause (p).',
+              'Resolve Clause 2 (¬p ∨ r) with Clause 4 (¬r) eliminating r ⇒ derives unit clause (¬p).',
+              'Resolve (p) with (¬p) ⇒ derives the empty clause □ (Contradiction / False)!',
+            ],
+            conclusion:
+              'Every automated theorem prover and SAT solver converts logical expressions to CNF first so Resolution can mechanically test satisfiability.',
+          },
         ],
       },
     ],
@@ -625,6 +734,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
         estimatedPages: 2.0,
         summary:
           'Walks, trails, paths, cycles, distance d(u,v), eccentricity e(v), radius, diameter, center (plus proof of rad ≤ diam ≤ 2·rad), Hamiltonian cycles, Dirac’s & Ore’s tests, and Euler vs. Hamilton.',
+        labLink: 'spatial3d',
         sections: [
           {
             type: 'definition',
@@ -691,6 +801,19 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
               'Historical Note: Sir William Rowan Hamilton invented the Icosian Game (1857) on the 20-vertex dodecahedron graph, challenging players to visit 20 world cities once each and return home — giving Hamiltonian cycles their name.',
             ],
           },
+          {
+            type: 'example',
+            title: 'Worked Example 2 — Why Dirac’s & Ore’s Tests Are Sufficient, NOT Necessary',
+            setup:
+              'Test Dirac’s condition (∀v, d(v) ≥ n/2) and Ore’s condition (∀ non-adjacent u,v: d(u)+d(v) ≥ n) on (a) K₄, (b) Cycle C₅, and (c) 3-Cube Q₃.',
+            steps: [
+              'K₄ (n = 4): Every vertex has d(v) = 3 ≥ 4/2 = 2 ⇒ Dirac PASSES ⇒ guaranteed Hamiltonian.',
+              'C₅ (n = 5): Every vertex has d(v) = 2 < 5/2 = 2.5, and non-adjacent pairs sum to 2 + 2 = 4 < 5 ⇒ BOTH Dirac and Ore FAIL, yet C₅ itself IS a 5-vertex Hamiltonian cycle!',
+              'Cube Q₃ (n = 8): Every vertex has d(v) = 3 < 8/2 = 4, and non-adjacent pairs sum to 3 + 3 = 6 < 8 ⇒ BOTH Dirac and Ore FAIL, yet Q₃ IS Hamiltonian via A–B–C–c–b–a–d–D–A (Figure 12.1 and 3D Spatial Lab)!',
+            ],
+            conclusion:
+              'Never conclude a graph is non-Hamiltonian just because Dirac’s or Ore’s test fails! To disprove Hamiltonicity, use cut-vertices, degree-1 leaves, or unbalanced bipartition (r ≠ s).',
+          },
         ],
       },
       {
@@ -722,7 +845,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
               {
                 label: 'Formula (a): ∃x (x² = 2)',
                 detail:
-                  'Over ℕ and ℤ: FALSE, because 1² = 1 < 2 < 4 = 2² and squares of integers are strictly increasing for |x| ≥ 1 (so ∀x∈ℤ, x² ≠ 2). Over ℝ: TRUE, with explicit witness x = √2 ∈ ℝ.',
+                  'Over ℕ and ℤ: FALSE, because 0² = 0, (±1)² = 1 < 2 < 4 = (±2)², and integer squares grow strictly for |x| ≥ 1 (so ∀x∈ℤ, x² ≠ 2). Over ℝ: TRUE, with explicit witness x = √2 ∈ ℝ.',
               },
               {
                 label: 'Formula (b): ∃x (x + 5 = 2)',
@@ -781,6 +904,20 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
               ['∃x', 'ln(x) = 1', 'True', 'Witness x = e ≈ 2.71828 ∈ ℝ⁺'],
             ],
           },
+          {
+            type: 'example',
+            title: 'Worked Example 2 — Converting a Predicate Formula to Prenex Normal Form (PNF)',
+            setup:
+              'Rewrite (∀x P(x)) → (∃x Q(x)) with all quantifiers moved to the front (Prenex Normal Form).',
+            steps: [
+              'Step 1 — Rename bound variables so no quantifier name collides: (∀x P(x)) → (∃y Q(y)).',
+              'Step 2 — Eliminate implication (A → B ≡ ¬A ∨ B): ¬(∀x P(x)) ∨ (∃y Q(y)).',
+              'Step 3 — Push negation inside ∀x: (∃x ¬P(x)) ∨ (∃y Q(y)).',
+              'Step 4 — Pull both quantifiers outside (since x is not free in Q(y) and y is not free in P(x)): ∃x ∃y (¬P(x) ∨ Q(y)) ≡ ∃x ∃y (P(x) → Q(y)).',
+            ],
+            conclusion:
+              'Notice the quantifier on P(x) flipped from ∀x to ∃x because it sat inside the premise (antecedent) of an implication!',
+          },
         ],
       },
       {
@@ -791,6 +928,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
         estimatedPages: 1.7,
         summary:
           'Standardized input/output tape conventions for Turing Machines (language deciders, unary arithmetic transducers, binary arithmetic transducers, multi-argument separators), head-positioning contracts, and 3 concrete worked I/O examples.',
+        labLink: 'tm',
         sections: [
           {
             type: 'definition',
@@ -827,6 +965,20 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             ],
             conclusion:
               'Using n + 1 ones for n keeps the number 0 clearly visible on the tape instead of looking like an empty blank tape.',
+          },
+          {
+            type: 'example',
+            title: 'Worked I/O Example 2 — Testing the Zero Boundary Case (0 + 0) Under Both Unary Conventions',
+            setup:
+              'Compare how the Official Ticket 11 TM (1^{n+1}*1^{m+1} convention) handles 0 + 0 versus the 1ˣ01ʸ convention.',
+            steps: [
+              'In the 1^{n+1}*1^{m+1} convention, 0 is encoded as "1", so input 0 + 0 is written B 1̲ * 1 B.',
+              'Trace the Ticket 11 Exam quintuples: S0, B 1̲ * 1 B →(S0,1,S1,B,R) S1, B B *̲ 1 B →(S1,*,S3,B,R) S3, B B B 1̲ B (STOP)!',
+              'Remaining output is "1" = 1^{0+1} = 0₁₀ ✓ — zero is unambiguous and never confused with a blank tape.',
+              'In contrast, under 1ˣ01ʸ (where 0 would be zero 1s), 0 + 0 becomes just "0", requiring an extra edge-case rule when S1 immediately reads 0.',
+            ],
+            conclusion:
+              'Choosing the 1^{n+1} unary encoding eliminates empty-block ambiguity and keeps Turing quintuple tables compact.',
           },
         ],
       },

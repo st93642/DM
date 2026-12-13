@@ -52,7 +52,7 @@ export default function App() {
   );
 
   // Cross-tab context links
-  const [activeLab, setActiveLab] = useState<LabId>('tm');
+  const [activeLab, setActiveLab] = useState<LabId>('spatial3d');
 
   useEffect(() => {
     try {

@@ -1,6 +1,6 @@
 export type QuestionKind = 'theory' | 'practical';
 
-export type LabId = 'dijkstra' | 'circuit' | 'dfa' | 'tm';
+export type LabId = 'spatial3d' | 'tm' | 'dfa' | 'circuit' | 'boolean' | 'dijkstra' | 'graphProps';
 
 export type ContentBlock =
   | {

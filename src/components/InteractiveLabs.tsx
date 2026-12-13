@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Binary,
+  Box,
   ChevronLeft,
   ChevronRight,
   Cpu,
   GitBranch,
+  Network,
   Pause,
   Play,
   RotateCcw,
@@ -11,6 +14,9 @@ import {
   Waypoints,
 } from 'lucide-react';
 import type { LabId } from '../data/types';
+import { SpatialGraph3DLab } from './SpatialGraph3DLab';
+import { BooleanPostLab } from './BooleanPostLab';
+import { GraphPropertiesLab } from './GraphPropertiesLab';
 import {
   DIJKSTRA_PRESETS,
   evaluateCircuitPreset,
@@ -85,7 +91,7 @@ const CIRCUIT_META: Record<
   },
 };
 
-export function InteractiveLabs({ initialLab = 'tm' }: InteractiveLabsProps) {
+export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsProps) {
   const [activeLab, setActiveLab] = useState<LabId>(initialLab);
 
   useEffect(() => {
@@ -170,6 +176,24 @@ export function InteractiveLabs({ initialLab = 'tm' }: InteractiveLabsProps) {
 
   const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.ReactNode }> = [
     {
+      id: 'spatial3d',
+      label: '3D Polyhedra & Graphs',
+      subtitle: 'Three.js · Tickets 2, 3, 4 & 12',
+      icon: <Box className="h-4 w-4" />,
+    },
+    {
+      id: 'boolean',
+      label: 'Boolean ANF & Post',
+      subtitle: 'Tickets 7, 9 & 11',
+      icon: <Binary className="h-4 w-4" />,
+    },
+    {
+      id: 'graphProps',
+      label: 'Graph Metrics & H–H',
+      subtitle: 'Tickets 3, 4, 9 & 12',
+      icon: <Network className="h-4 w-4" />,
+    },
+    {
       id: 'tm',
       label: 'Turing Machine Tape',
       subtitle: 'Tickets 5, 10 & 11',
@@ -205,15 +229,16 @@ export function InteractiveLabs({ initialLab = 'tm' }: InteractiveLabsProps) {
           Interactive Practice Labs
         </h1>
         <p className="mt-1.5 text-sm text-slate-600">
-          Step through exam Turing machines using S-state quintuples, test finite-state machines with
-          and without output, check logic gate circuits, and trace Dijkstra or Minimum Spanning Tree
-          steps completely offline.
+          Explore 3D polyhedra, planar Schlegel projections, and max-flow cuts in Three.js, compute
+          Zhegalkin ANF polynomials and Post’s closed classes, verify graph metrics, chromatic
+          colorings, and Havel–Hakimi sequences, or step through Turing machines, finite-state
+          machines, logic circuits, Dijkstra, and MST algorithms completely offline.
         </p>
 
         <div
           role="tablist"
           aria-label="Interactive math labs"
-          className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
+          className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
         >
           {tabs.map((tab) => {
             const active = activeLab === tab.id;
@@ -242,6 +267,15 @@ export function InteractiveLabs({ initialLab = 'tm' }: InteractiveLabsProps) {
           })}
         </div>
       </section>
+
+      {/* LAB 0: THREE.JS 3D SPATIAL POLYHEDRA, PLANARITY & MAX-FLOW */}
+      {activeLab === 'spatial3d' && <SpatialGraph3DLab />}
+
+      {/* LAB 0B: BOOLEAN ANF, PDNF/PCNF & POST COMPLETENESS */}
+      {activeLab === 'boolean' && <BooleanPostLab />}
+
+      {/* LAB 0C: GRAPH METRICS, COLORING, MATRICES & HAVEL-HAKIMI */}
+      {activeLab === 'graphProps' && <GraphPropertiesLab />}
 
       {/* LAB 1: TURING MACHINE */}
       {activeLab === 'tm' && (

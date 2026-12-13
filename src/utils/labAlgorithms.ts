@@ -1,0 +1,1103 @@
+// Pure, deterministic mathematical engines for the Boolean ANF & Post Lab,
+// Graph Metrics / Coloring / Havel-Hakimi Lab, and 3D Spatial Graph Explorer.
+
+// ============================================================================
+// 1. BOOLEAN ALGEBRA, ZHEGALKIN ANF & POST COMPLETENESS (Tickets 5, 7, 9, 11)
+// ============================================================================
+
+export type Bit = 0 | 1;
+
+export interface BooleanTruthRow {
+  index: number;
+  x: Bit;
+  y: Bit;
+  z: Bit;
+  value: Bit;
+}
+
+export interface PostClassMembership {
+  T0: boolean;
+  T1: boolean;
+  S: boolean;
+  M: boolean;
+  L: boolean;
+}
+
+export interface BooleanAnalysis {
+  vector: Bit[];
+  truthTable: BooleanTruthRow[];
+  pdnf: string;
+  pcnf: string;
+  pascalTriangle: Bit[][];
+  anfCoefficients: Bit[];
+  anf: string;
+  anfDegree: number;
+  essentialVars: { x: boolean; y: boolean; z: boolean };
+  dualVector: Bit[];
+  postClasses: PostClassMembership;
+}
+
+const ANF_MONOMIALS = ['1', 'z', 'y', 'yz', 'x', 'xz', 'xy', 'xyz'] as const;
+const ANF_DEGREES = [0, 1, 1, 2, 1, 2, 2, 3] as const;
+
+export function analyzeBoolean3(rawVector: readonly Bit[]): BooleanAnalysis {
+  const vector: Bit[] = Array.from({ length: 8 }, (_, i) => (rawVector[i] ? 1 : 0));
+
+  const truthTable: BooleanTruthRow[] = vector.map((value, idx) => ({
+    index: idx,
+    x: ((idx >> 2) & 1) as Bit,
+    y: ((idx >> 1) & 1) as Bit,
+    z: (idx & 1) as Bit,
+    value,
+  }));
+
+  // PDNF (from 1-rows)
+  const minterms = truthTable
+    .filter((r) => r.value === 1)
+    .map((r) => `${r.x ? 'x' : 'x̄'}${r.y ? 'y' : 'ȳ'}${r.z ? 'z' : 'z̄'}`);
+  const pdnf = minterms.length === 0 ? '0 (Contradiction — no 1-rows)' : minterms.join(' ∨ ');
+
+  // PCNF (from 0-rows)
+  const maxterms = truthTable
+    .filter((r) => r.value === 0)
+    .map((r) => `(${r.x ? 'x̄' : 'x'} ∨ ${r.y ? 'ȳ' : 'y'} ∨ ${r.z ? 'z̄' : 'z'})`);
+  const pcnf = maxterms.length === 0 ? '1 (Tautology — no 0-rows)' : maxterms.join(' ∧ ');
+
+  // Pascal XOR Triangle for Zhegalkin Polynomial (ANF)
+  const pascalTriangle: Bit[][] = [vector];
+  while (pascalTriangle[pascalTriangle.length - 1].length > 1) {
+    const prev = pascalTriangle[pascalTriangle.length - 1];
+    const next: Bit[] = [];
+    for (let i = 0; i < prev.length - 1; i++) {
+      next.push((prev[i] ^ prev[i + 1]) as Bit);
+    }
+    pascalTriangle.push(next);
+  }
+  const anfCoefficients: Bit[] = pascalTriangle.map((row) => row[0]);
+
+  const anfTerms: string[] = [];
+  let anfDegree = 0;
+  for (let i = 0; i < 8; i++) {
+    if (anfCoefficients[i] === 1) {
+      anfTerms.push(ANF_MONOMIALS[i]);
+      if (ANF_DEGREES[i] > anfDegree) anfDegree = ANF_DEGREES[i];
+    }
+  }
+  const anf = anfTerms.length === 0 ? '0' : anfTerms.join(' ⊕ ');
+
+  // Essential vs. fictitious variables
+  let xEss = false;
+  let yEss = false;
+  let zEss = false;
+  for (let i = 0; i < 8; i++) {
+    if (vector[i] !== vector[i ^ 4]) xEss = true;
+    if (vector[i] !== vector[i ^ 2]) yEss = true;
+    if (vector[i] !== vector[i ^ 1]) zEss = true;
+  }
+
+  // Dual function f*(x,y,z) = ¬f(¬x, ¬y, ¬z)
+  const dualVector: Bit[] = vector.map((_, i) => (vector[7 - i] === 1 ? 0 : 1));
+
+  // Post 5 maximal classes
+  const T0 = vector[0] === 0;
+  const T1 = vector[7] === 1;
+  const S = vector.every((val, i) => val === dualVector[i]);
+
+  let M = true;
+  for (let i = 0; i < 8 && M; i++) {
+    for (let j = 0; j < 8; j++) {
+      if ((i & j) === i && vector[i] > vector[j]) {
+        M = false;
+        break;
+      }
+    }
+  }
+  const L = anfDegree <= 1;
+
+  return {
+    vector,
+    truthTable,
+    pdnf,
+    pcnf,
+    pascalTriangle,
+    anfCoefficients,
+    anf,
+    anfDegree,
+    essentialVars: { x: xEss, y: yEss, z: zEss },
+    dualVector,
+    postClasses: { T0, T1, S, M, L },
+  };
+}
+
+export function evaluateAnfAt(coeffs: readonly Bit[], x: Bit, y: Bit, z: Bit): Bit {
+  const vals: Bit[] = [
+    1,
+    z,
+    y,
+    (y & z) as Bit,
+    x,
+    (x & z) as Bit,
+    (x & y) as Bit,
+    (x & y & z) as Bit,
+  ];
+  let acc = 0;
+  for (let i = 0; i < 8; i++) {
+    if (coeffs[i] === 1) acc ^= vals[i];
+  }
+  return (acc & 1) as Bit;
+}
+
+export interface BooleanPreset {
+  id: string;
+  label: string;
+  formula: string;
+  source: string;
+  vector: Bit[];
+}
+
+export const BOOLEAN_PRESETS: BooleanPreset[] = [
+  {
+    id: 't7-f2',
+    label: 'Ticket 7 · f₂(x,y,z) = (x→y) ∧ ¬(y⊕z)',
+    formula: '(x → y) ∧ ¬(y ⊕ z)',
+    source: 'Ticket 7 Q2 Worked Solution',
+    vector: [1, 0, 0, 1, 0, 0, 0, 1],
+  },
+  {
+    id: 't7-exam',
+    label: 'Official Ticket 7 Exam · (z∨x) → (x∧(x→y))',
+    formula: '(z ∨ x) → (x ∧ (x → y))',
+    source: 'Official Ticket 7 Exam Variant',
+    vector: [1, 0, 1, 0, 0, 0, 1, 1],
+  },
+  {
+    id: 't7-f1',
+    label: 'Ticket 7 · f₁(x,y,z) = ((x∧ȳ)∨(x̄∧z)) ⊕ (y∧z)',
+    formula: '((x ∧ ȳ) ∨ (x̄ ∧ z)) ⊕ (y ∧ z)',
+    source: 'Ticket 7 Q2 Worked Solution',
+    vector: [0, 1, 0, 0, 1, 1, 0, 1],
+  },
+  {
+    id: 'maj',
+    label: 'Majority Maj(x,y,z) = xy ∨ yz ∨ xz',
+    formula: '(x ∧ y) ∨ (y ∧ z) ∨ (x ∧ z)',
+    source: 'Ticket 7 Q3 & Ticket 9 Q3 (Self-Dual & Monotone)',
+    vector: [0, 0, 0, 1, 0, 1, 1, 1],
+  },
+  {
+    id: 'parity3',
+    label: 'Linear Parity x ⊕ y ⊕ z',
+    formula: 'x ⊕ y ⊕ z',
+    source: 'Ticket 9 Q3 (Linear & Self-Dual)',
+    vector: [0, 1, 1, 0, 1, 0, 0, 1],
+  },
+  {
+    id: 't8-exam',
+    label: 'Ticket 8 Exam · (x ∧ ¬y) ∨ ¬z',
+    formula: '(x ∧ ¬y) ∨ ¬z',
+    source: 'Official Ticket 8 Circuit',
+    vector: [1, 0, 1, 0, 1, 1, 1, 0],
+  },
+  {
+    id: 'nand3',
+    label: '3-Input NAND ¬(x ∧ y ∧ z)',
+    formula: '¬(x ∧ y ∧ z)',
+    source: 'Ticket 9 Q3 (Single-Function Universal Basis!)',
+    vector: [1, 1, 1, 1, 1, 1, 1, 0],
+  },
+];
+
+export interface PostBasisFunction {
+  id: string;
+  label: string;
+  classes: PostClassMembership;
+}
+
+export const STANDARD_POST_FUNCTIONS: PostBasisFunction[] = [
+  { id: 'c0', label: '0', classes: { T0: true, T1: false, S: false, M: true, L: true } },
+  { id: 'c1', label: '1', classes: { T0: false, T1: true, S: false, M: true, L: true } },
+  { id: 'not', label: '¬x', classes: { T0: false, T1: false, S: true, M: false, L: true } },
+  { id: 'and', label: 'x ∧ y', classes: { T0: true, T1: true, S: false, M: true, L: false } },
+  { id: 'or', label: 'x ∨ y', classes: { T0: true, T1: true, S: false, M: true, L: false } },
+  { id: 'xor', label: 'x ⊕ y', classes: { T0: true, T1: false, S: false, M: false, L: true } },
+  { id: 'imp', label: 'x → y', classes: { T0: false, T1: true, S: false, M: false, L: false } },
+  { id: 'nand', label: 'x ↑ y (NAND)', classes: { T0: false, T1: false, S: false, M: false, L: false } },
+  { id: 'nor', label: 'x ↓ y (NOR)', classes: { T0: false, T1: false, S: false, M: false, L: false } },
+];
+
+export type PostClassCode = 'T₀' | 'T₁' | 'S' | 'M' | 'L';
+
+export interface PostCompletenessResult {
+  complete: boolean;
+  trappedClasses: PostClassCode[];
+  summary: string;
+}
+
+export function checkPostCompleteness(functions: PostBasisFunction[]): PostCompletenessResult {
+  if (functions.length === 0) {
+    return {
+      complete: false,
+      trappedClasses: ['T₀', 'T₁', 'S', 'M', 'L'],
+      summary: 'Select at least one Boolean function to test functional completeness.',
+    };
+  }
+  const trappedClasses: PostClassCode[] = [];
+  if (functions.every((fn) => fn.classes.T0)) trappedClasses.push('T₀');
+  if (functions.every((fn) => fn.classes.T1)) trappedClasses.push('T₁');
+  if (functions.every((fn) => fn.classes.S)) trappedClasses.push('S');
+  if (functions.every((fn) => fn.classes.M)) trappedClasses.push('M');
+  if (functions.every((fn) => fn.classes.L)) trappedClasses.push('L');
+
+  const complete = trappedClasses.length === 0;
+  return {
+    complete,
+    trappedClasses,
+    summary: complete
+      ? `COMPLETE BASIS — Escapes all five Post classes (T₀, T₁, S, M, L), so {${functions.map((f) => f.label).join(', ')}} can build every Boolean function.`
+      : `INCOMPLETE — Wholly trapped inside Post class${trappedClasses.length > 1 ? 'es' : ''} ${trappedClasses.join(', ')}.`,
+  };
+}
+
+// ============================================================================
+// 2. GRAPH METRICS, COLORING, MATRICES & HAVEL-HAKIMI (Tickets 1, 3, 4, 6, 12)
+// ============================================================================
+
+export type SandboxGraphId = 'wheel5' | 'center9' | 'tree7' | 'bowtie' | 'k4' | 'p4';
+
+export interface SandboxGraphPreset {
+  id: SandboxGraphId;
+  name: string;
+  ticketRef: string;
+  chromaticNumber: number;
+  nodes: string[];
+  coords: Record<string, { x: number; y: number }>;
+  edges: Array<{ u: string; v: string }>;
+}
+
+export const GRAPH_SANDBOX_PRESETS: Record<SandboxGraphId, SandboxGraphPreset> = {
+  wheel5: {
+    id: 'wheel5',
+    name: 'Wheel W₅ (6 Vertices, χ = 4)',
+    ticketRef: 'Ticket 3 Q1',
+    chromaticNumber: 4,
+    nodes: ['h', 'v₁', 'v₂', 'v₃', 'v₄', 'v₅'],
+    coords: {
+      h: { x: 300, y: 128 },
+      'v₁': { x: 300, y: 34 },
+      'v₂': { x: 400, y: 98 },
+      'v₃': { x: 364, y: 210 },
+      'v₄': { x: 236, y: 210 },
+      'v₅': { x: 200, y: 98 },
+    },
+    edges: [
+      { u: 'v₁', v: 'v₂' },
+      { u: 'v₂', v: 'v₃' },
+      { u: 'v₃', v: 'v₄' },
+      { u: 'v₄', v: 'v₅' },
+      { u: 'v₅', v: 'v₁' },
+      { u: 'h', v: 'v₁' },
+      { u: 'h', v: 'v₂' },
+      { u: 'h', v: 'v₃' },
+      { u: 'h', v: 'v₄' },
+      { u: 'h', v: 'v₅' },
+    ],
+  },
+  center9: {
+    id: 'center9',
+    name: 'Professor’s 9-Node Metric Graph (Center {C, E, F})',
+    ticketRef: 'Ticket 12 Q1 · Fig S12.1',
+    chromaticNumber: 3,
+    nodes: ['B', 'A', 'D', 'C', 'E', 'F', 'G', 'H', 'I'],
+    coords: {
+      B: { x: 56, y: 125 },
+      A: { x: 145, y: 58 },
+      D: { x: 145, y: 192 },
+      C: { x: 250, y: 125 },
+      E: { x: 348, y: 58 },
+      F: { x: 348, y: 192 },
+      G: { x: 455, y: 58 },
+      H: { x: 455, y: 192 },
+      I: { x: 544, y: 125 },
+    },
+    edges: [
+      { u: 'B', v: 'A' },
+      { u: 'B', v: 'D' },
+      { u: 'A', v: 'C' },
+      { u: 'D', v: 'C' },
+      { u: 'C', v: 'E' },
+      { u: 'C', v: 'F' },
+      { u: 'E', v: 'F' },
+      { u: 'E', v: 'G' },
+      { u: 'F', v: 'H' },
+      { u: 'G', v: 'I' },
+      { u: 'H', v: 'I' },
+    ],
+  },
+  tree7: {
+    id: 'tree7',
+    name: '7-Vertex Metric Tree (rad=2, diam=4, Center={v₃})',
+    ticketRef: 'Ticket 12 Q1 · Fig 12.1',
+    chromaticNumber: 2,
+    nodes: ['v₁', 'v₂', 'v₃', 'v₄', 'v₅', 'v₆', 'v₇'],
+    coords: {
+      'v₁': { x: 80, y: 125 },
+      'v₂': { x: 190, y: 125 },
+      'v₃': { x: 300, y: 125 },
+      'v₄': { x: 410, y: 125 },
+      'v₅': { x: 520, y: 125 },
+      'v₆': { x: 300, y: 42 },
+      'v₇': { x: 300, y: 208 },
+    },
+    edges: [
+      { u: 'v₁', v: 'v₂' },
+      { u: 'v₂', v: 'v₃' },
+      { u: 'v₃', v: 'v₄' },
+      { u: 'v₄', v: 'v₅' },
+      { u: 'v₃', v: 'v₆' },
+      { u: 'v₃', v: 'v₇' },
+    ],
+  },
+  bowtie: {
+    id: 'bowtie',
+    name: 'Eulerian Bowtie Graph (All Even Degrees)',
+    ticketRef: 'Ticket 3 Q1 · Hierholzer',
+    chromaticNumber: 3,
+    nodes: ['a', 'b', 'c', 'd', 'e'],
+    coords: {
+      a: { x: 150, y: 60 },
+      b: { x: 150, y: 190 },
+      c: { x: 300, y: 125 },
+      d: { x: 450, y: 60 },
+      e: { x: 450, y: 190 },
+    },
+    edges: [
+      { u: 'a', v: 'b' },
+      { u: 'b', v: 'c' },
+      { u: 'c', v: 'a' },
+      { u: 'c', v: 'd' },
+      { u: 'd', v: 'e' },
+      { u: 'e', v: 'c' },
+    ],
+  },
+  k4: {
+    id: 'k4',
+    name: 'Complete Graph K₄ (Planar, χ = 4)',
+    ticketRef: 'Ticket 3 Q1 & Ticket 4 Q1',
+    chromaticNumber: 4,
+    nodes: ['a', 'b', 'c', 'd'],
+    coords: {
+      a: { x: 300, y: 42 },
+      b: { x: 180, y: 205 },
+      c: { x: 420, y: 205 },
+      d: { x: 300, y: 145 },
+    },
+    edges: [
+      { u: 'a', v: 'b' },
+      { u: 'a', v: 'c' },
+      { u: 'a', v: 'd' },
+      { u: 'b', v: 'c' },
+      { u: 'b', v: 'd' },
+      { u: 'c', v: 'd' },
+    ],
+  },
+  p4: {
+    id: 'p4',
+    name: 'Path P₄ (Self-Complementary, Eulerian Trail)',
+    ticketRef: 'Ticket 4 Q1',
+    chromaticNumber: 2,
+    nodes: ['1', '2', '3', '4'],
+    coords: {
+      '1': { x: 110, y: 125 },
+      '2': { x: 235, y: 125 },
+      '3': { x: 365, y: 125 },
+      '4': { x: 490, y: 125 },
+    },
+    edges: [
+      { u: '1', v: '2' },
+      { u: '2', v: '3' },
+      { u: '3', v: '4' },
+    ],
+  },
+};
+
+export interface GraphMetricsReport {
+  connected: boolean;
+  degrees: Record<string, number>;
+  degreeSequence: number[];
+  minDegree: number;
+  maxDegree: number;
+  handshakingSum: number;
+  distances: Record<string, Record<string, number>>;
+  eccentricities: Record<string, number>;
+  radius: number;
+  diameter: number;
+  center: string[];
+  periphery: string[];
+  oddDegreeVertices: string[];
+  eulerStatus: 'circuit' | 'trail' | 'none';
+  adjacencyMatrix: number[][];
+  adjacencySquared: number[][];
+  incidenceMatrix: number[][];
+}
+
+export function computeGraphMetrics(
+  nodes: readonly string[],
+  edges: ReadonlyArray<{ u: string; v: string }>
+): GraphMetricsReport {
+  const n = nodes.length;
+  const idxMap: Record<string, number> = {};
+  nodes.forEach((v, i) => {
+    idxMap[v] = i;
+  });
+
+  const adj: Record<string, string[]> = {};
+  const degrees: Record<string, number> = {};
+  for (const v of nodes) {
+    adj[v] = [];
+    degrees[v] = 0;
+  }
+
+  const adjacencyMatrix = Array.from({ length: n }, () => Array<number>(n).fill(0));
+  const incidenceMatrix = Array.from({ length: n }, () => Array<number>(edges.length).fill(0));
+
+  edges.forEach((e, eIdx) => {
+    const iu = idxMap[e.u];
+    const iv = idxMap[e.v];
+    if (iu === undefined || iv === undefined) return;
+    adj[e.u].push(e.v);
+    adj[e.v].push(e.u);
+    degrees[e.u] += 1;
+    degrees[e.v] += 1;
+    adjacencyMatrix[iu][iv] += 1;
+    adjacencyMatrix[iv][iu] += 1;
+    incidenceMatrix[iu][eIdx] += 1;
+    incidenceMatrix[iv][eIdx] += 1;
+  });
+
+  // A^2 walk counts
+  const adjacencySquared = Array.from({ length: n }, () => Array<number>(n).fill(0));
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      let sum = 0;
+      for (let k = 0; k < n; k++) {
+        sum += adjacencyMatrix[i][k] * adjacencyMatrix[k][j];
+      }
+      adjacencySquared[i][j] = sum;
+    }
+  }
+
+  // All-pairs shortest path via BFS
+  const distances: Record<string, Record<string, number>> = {};
+  let connected = true;
+  for (const start of nodes) {
+    const dist: Record<string, number> = {};
+    for (const v of nodes) dist[v] = Infinity;
+    dist[start] = 0;
+    const queue = [start];
+    while (queue.length > 0) {
+      const cur = queue.shift()!;
+      for (const nxt of adj[cur]) {
+        if (dist[nxt] === Infinity) {
+          dist[nxt] = dist[cur] + 1;
+          queue.push(nxt);
+        }
+      }
+    }
+    distances[start] = dist;
+    if (Object.values(dist).some((d) => d === Infinity)) connected = false;
+  }
+
+  const eccentricities: Record<string, number> = {};
+  for (const v of nodes) {
+    eccentricities[v] = Math.max(...Object.values(distances[v]));
+  }
+
+  const eccVals = Object.values(eccentricities);
+  const radius = eccVals.length ? Math.min(...eccVals) : 0;
+  const diameter = eccVals.length ? Math.max(...eccVals) : 0;
+  const center = nodes.filter((v) => eccentricities[v] === radius);
+  const periphery = nodes.filter((v) => eccentricities[v] === diameter);
+
+  const degValues = nodes.map((v) => degrees[v]);
+  const degreeSequence = [...degValues].sort((a, b) => b - a);
+  const minDegree = degValues.length ? Math.min(...degValues) : 0;
+  const maxDegree = degValues.length ? Math.max(...degValues) : 0;
+  const handshakingSum = degValues.reduce((a, b) => a + b, 0);
+  const oddDegreeVertices = nodes.filter((v) => degrees[v] % 2 === 1);
+
+  let eulerStatus: 'circuit' | 'trail' | 'none' = 'none';
+  if (connected && edges.length > 0) {
+    if (oddDegreeVertices.length === 0) eulerStatus = 'circuit';
+    else if (oddDegreeVertices.length === 2) eulerStatus = 'trail';
+  }
+
+  return {
+    connected,
+    degrees,
+    degreeSequence,
+    minDegree,
+    maxDegree,
+    handshakingSum,
+    distances,
+    eccentricities,
+    radius,
+    diameter,
+    center,
+    periphery,
+    oddDegreeVertices,
+    eulerStatus,
+    adjacencyMatrix,
+    adjacencySquared,
+    incidenceMatrix,
+  };
+}
+
+export interface ColoringValidation {
+  conflicts: Array<{ u: string; v: string }>;
+  coloredCount: number;
+  totalNodes: number;
+  colorsUsed: number;
+  isCompleteAndProper: boolean;
+}
+
+export function validateColoring(
+  nodes: readonly string[],
+  edges: ReadonlyArray<{ u: string; v: string }>,
+  colors: Record<string, number>
+): ColoringValidation {
+  const conflicts: Array<{ u: string; v: string }> = [];
+  for (const e of edges) {
+    const cu = colors[e.u];
+    const cv = colors[e.v];
+    if (cu !== undefined && cv !== undefined && cu === cv) {
+      conflicts.push(e);
+    }
+  }
+  const usedSet = new Set<number>();
+  let coloredCount = 0;
+  for (const v of nodes) {
+    if (colors[v] !== undefined) {
+      coloredCount++;
+      usedSet.add(colors[v]);
+    }
+  }
+  return {
+    conflicts,
+    coloredCount,
+    totalNodes: nodes.length,
+    colorsUsed: usedSet.size,
+    isCompleteAndProper: coloredCount === nodes.length && conflicts.length === 0,
+  };
+}
+
+export interface HavelHakimiStep {
+  step: number;
+  before: number[];
+  removed: number;
+  after: number[];
+  note: string;
+}
+
+export interface HavelHakimiResult {
+  validInput: boolean;
+  graphical: boolean;
+  reason: string;
+  steps: HavelHakimiStep[];
+}
+
+export function runHavelHakimi(rawSeq: readonly number[]): HavelHakimiResult {
+  if (rawSeq.length === 0) {
+    return {
+      validInput: false,
+      graphical: false,
+      reason: 'Enter at least one non-negative integer degree.',
+      steps: [],
+    };
+  }
+  if (rawSeq.some((d) => !Number.isInteger(d) || d < 0)) {
+    return {
+      validInput: false,
+      graphical: false,
+      reason: 'Degrees must be non-negative integers.',
+      steps: [],
+    };
+  }
+  const sorted = [...rawSeq].sort((a, b) => b - a);
+  const sum = sorted.reduce((a, b) => a + b, 0);
+  if (sum % 2 !== 0) {
+    return {
+      validInput: true,
+      graphical: false,
+      reason: `NOT graphical — sum of degrees ∑ d(v) = ${sum} is ODD, violating the Handshaking Lemma (∑ d(v) = 2|E|).`,
+      steps: [],
+    };
+  }
+  if (sorted[0] >= sorted.length) {
+    return {
+      validInput: true,
+      graphical: false,
+      reason: `NOT graphical — maximum degree Δ = ${sorted[0]} exceeds n − 1 = ${sorted.length - 1} for a simple graph.`,
+      steps: [],
+    };
+  }
+
+  let cur = [...sorted];
+  const steps: HavelHakimiStep[] = [];
+  let iter = 1;
+
+  while (cur.length > 0 && cur[0] > 0) {
+    const before = [...cur];
+    const d1 = cur.shift()!;
+    if (d1 > cur.length) {
+      steps.push({
+        step: iter,
+        before,
+        removed: d1,
+        after: [...cur],
+        note: `Cannot subtract 1 from ${d1} remaining entries — only ${cur.length} vertices left!`,
+      });
+      return {
+        validInput: true,
+        graphical: false,
+        reason: `NOT graphical — Step ${iter} requires ${d1} neighbors, but only ${cur.length} vertices remain.`,
+        steps,
+      };
+    }
+
+    for (let i = 0; i < d1; i++) cur[i] -= 1;
+    const hasNeg = cur.some((x) => x < 0);
+    const afterSorted = [...cur].sort((a, b) => b - a);
+    steps.push({
+      step: iter,
+      before,
+      removed: d1,
+      after: afterSorted,
+      note: hasNeg
+        ? `Removed ${d1} and subtracted 1 from next ${d1} entries → negative degree reached!`
+        : `Removed ${d1}, subtracted 1 from next ${d1} entries, and re-sorted descending.`,
+    });
+    if (hasNeg) {
+      return {
+        validInput: true,
+        graphical: false,
+        reason: `NOT graphical — Havel–Hakimi produced a negative degree at Step ${iter}.`,
+        steps,
+      };
+    }
+    cur = afterSorted;
+    iter++;
+  }
+
+  return {
+    validInput: true,
+    graphical: true,
+    reason: `GRAPHICAL — Reduces cleanly to all zeros in ${steps.length} step${steps.length === 1 ? '' : 's'} (realizable as a simple ${rawSeq.length}-vertex, ${sum / 2}-edge graph).`,
+    steps,
+  };
+}
+
+// ============================================================================
+// 3. 3D SPATIAL POLYHEDRA & COURSE GRAPH PRESETS (Three.js Spatial Lab)
+// ============================================================================
+
+export type SpatialGraphId = 'q3' | 'k4' | 'dodecahedron' | 'w5' | 'k5' | 'k33' | 'flowNet';
+
+export interface SpatialVertex {
+  id: string;
+  label: string;
+  pos3d: [number, number, number];
+  pos2d: [number, number, number];
+  colorGroup: number; // Proper coloring index (0..3)
+  cutSide?: 'S' | 'T'; // For Flow Network Min-Cut
+}
+
+export interface SpatialEdge {
+  u: string;
+  v: string;
+  directed?: boolean;
+  flow?: number;
+  capacity?: number;
+  inMinCut?: boolean;
+}
+
+export interface SpatialGraphModel {
+  id: SpatialGraphId;
+  name: string;
+  shortLabel: string;
+  ticketRef: string;
+  subtitle: string;
+  planar: boolean;
+  eulerFaces?: number;
+  chromaticNumber: number;
+  isFlowNetwork?: boolean;
+  vertices: SpatialVertex[];
+  edges: SpatialEdge[];
+  hamiltonianCycle?: string[];
+  notes: string;
+}
+
+function buildDodecahedronModel(): SpatialGraphModel {
+  const phi = (1 + Math.sqrt(5)) / 2;
+  const inv = 1 / phi;
+  const scale = 1.32;
+
+  const rawCoords: Array<[number, number, number]> = [
+    // 0..7: cube (±1, ±1, ±1)
+    [1, 1, 1],
+    [1, 1, -1],
+    [1, -1, 1],
+    [1, -1, -1],
+    [-1, 1, 1],
+    [-1, 1, -1],
+    [-1, -1, 1],
+    [-1, -1, -1],
+    // 8..11: (0, ±1/φ, ±φ)
+    [0, inv, phi],
+    [0, inv, -phi],
+    [0, -inv, phi],
+    [0, -inv, -phi],
+    // 12..15: (±1/φ, ±φ, 0)
+    [inv, phi, 0],
+    [inv, -phi, 0],
+    [-inv, phi, 0],
+    [-inv, -phi, 0],
+    // 16..19: (±φ, 0, ±1/φ)
+    [phi, 0, inv],
+    [phi, 0, -inv],
+    [-phi, 0, inv],
+    [-phi, 0, -inv],
+  ];
+
+  const targetEdgeLen = 2 * inv;
+  const adj: number[][] = Array.from({ length: 20 }, () => []);
+  const edges: SpatialEdge[] = [];
+
+  for (let i = 0; i < 20; i++) {
+    for (let j = i + 1; j < 20; j++) {
+      const dx = rawCoords[i][0] - rawCoords[j][0];
+      const dy = rawCoords[i][1] - rawCoords[j][1];
+      const dz = rawCoords[i][2] - rawCoords[j][2];
+      const dist = Math.hypot(dx, dy, dz);
+      if (Math.abs(dist - targetEdgeLen) < 0.05) {
+        adj[i].push(j);
+        adj[j].push(i);
+        edges.push({ u: `v${i + 1}`, v: `v${j + 1}` });
+      }
+    }
+  }
+
+  // Deterministic backtracking to find a valid 20-vertex Hamiltonian cycle
+  const visited = new Array<boolean>(20).fill(false);
+  const path: number[] = [0];
+  visited[0] = true;
+  let foundCycle: number[] = [];
+
+  const dfsHam = (cur: number): boolean => {
+    if (path.length === 20) {
+      if (adj[cur].includes(0)) {
+        foundCycle = [...path, 0];
+        return true;
+      }
+      return false;
+    }
+    for (const nxt of adj[cur]) {
+      if (!visited[nxt]) {
+        visited[nxt] = true;
+        path.push(nxt);
+        if (dfsHam(nxt)) return true;
+        path.pop();
+        visited[nxt] = false;
+      }
+    }
+    return false;
+  };
+  dfsHam(0);
+
+  // Exact 3-coloring via deterministic backtracking (χ(Dodecahedron) = 3)
+  const colorArr = new Array<number>(20).fill(-1);
+  const dfsColor = (idx: number): boolean => {
+    if (idx === 20) return true;
+    for (let c = 0; c < 3; c++) {
+      if (adj[idx].every((nb) => colorArr[nb] !== c)) {
+        colorArr[idx] = c;
+        if (dfsColor(idx + 1)) return true;
+        colorArr[idx] = -1;
+      }
+    }
+    return false;
+  };
+  dfsColor(0);
+
+  // Stereographic projection from a face normal (0, 1/φ, φ) normalized -> crossing-free planar Schlegel
+  // Compute pole = normalized centroid of face containing vertex 8 (0, inv, phi) and 10 (0, -inv, phi)
+  // Better: pole at (0, 0, R_pole) — wait, check if any vertex lies on +z axis: none do!
+  // Let's use face normal pointing through the center of the pentagon containing vertices 0, 8, 10, 2, 16:
+  // Their centroid is ((1+0+0+1+phi)/5, (1+inv-inv-1+0)/5, (1+phi+phi+1+inv)/5) = ((2+phi)/5, 0, (2+2phi+inv)/5)
+  const fx = (2 + phi) / 5;
+  const fz = (2 + 2 * phi + inv) / 5;
+  const fnLen = Math.hypot(fx, fz);
+  const nx = fx / fnLen;
+  const nz = fz / fnLen;
+  // Build orthonormal basis (uAxis, vAxis, nAxis) where nAxis = (nx, 0, nz), uAxis = (nz, 0, -nx), vAxis = (0, 1, 0)
+  const vertices: SpatialVertex[] = rawCoords.map((p, i) => {
+    const px = p[0] * scale;
+    const py = p[1] * scale;
+    const pz = p[2] * scale;
+    const r = Math.hypot(p[0], p[1], p[2]);
+    const ux = (p[0] * nz - p[2] * nx) / r;
+    const vy = p[1] / r;
+    const wn = (p[0] * nx + p[2] * nz) / r;
+    // Stereographic projection from +nAxis pole (wn = 1)
+    const denom = Math.max(0.28, 1.05 - wn);
+    const sx = (ux / denom) * 1.45;
+    const sy = (vy / denom) * 1.45;
+    return {
+      id: `v${i + 1}`,
+      label: `${i + 1}`,
+      pos3d: [px, py, pz],
+      pos2d: [sx, 0, -sy],
+      colorGroup: colorArr[i],
+    };
+  });
+
+  return {
+    id: 'dodecahedron',
+    name: 'Dodecahedron (Hamilton’s 1857 Icosian Puzzle)',
+    shortLabel: 'Dodecahedron',
+    ticketRef: 'Ticket 12 Q1 & Ticket 3 Q1',
+    subtitle: '20 vertices, 30 edges, 12 pentagonal faces (v − e + r = 20 − 30 + 12 = 2)',
+    planar: true,
+    eulerFaces: 12,
+    chromaticNumber: 3,
+    vertices,
+    edges,
+    hamiltonianCycle: foundCycle.map((i) => `v${i + 1}`),
+    notes:
+      '3-regular planar graph where Dirac’s test fails (d = 3 < 20/2 = 10), yet Hamilton’s famous Icosian Cycle visits all 20 cities once!',
+  };
+}
+
+export const SPATIAL_GRAPH_MODELS: Record<SpatialGraphId, SpatialGraphModel> = {
+  q3: {
+    id: 'q3',
+    name: '3-Hypercube Q₃ (Cube Graph)',
+    shortLabel: 'Cube Q₃',
+    ticketRef: 'Ticket 4 Q1 & Ticket 12 Q1 (Fig 12.1)',
+    subtitle: '8 vertices, 12 edges, 3-regular, bipartite (χ = 2), rad = diam = 3',
+    planar: true,
+    eulerFaces: 6,
+    chromaticNumber: 2,
+    vertices: [
+      { id: 'A', label: 'A (000)', pos3d: [-1.45, 1.45, 1.45], pos2d: [-2.1, 0, -1.7], colorGroup: 0 },
+      { id: 'B', label: 'B (001)', pos3d: [1.45, 1.45, 1.45], pos2d: [2.1, 0, -1.7], colorGroup: 1 },
+      { id: 'C', label: 'C (011)', pos3d: [1.45, -1.45, 1.45], pos2d: [2.1, 0, 1.7], colorGroup: 0 },
+      { id: 'D', label: 'D (010)', pos3d: [-1.45, -1.45, 1.45], pos2d: [-2.1, 0, 1.7], colorGroup: 1 },
+      { id: 'a', label: 'a (100)', pos3d: [-1.45, 1.45, -1.45], pos2d: [-1.0, 0, -0.82], colorGroup: 1 },
+      { id: 'b', label: 'b (101)', pos3d: [1.45, 1.45, -1.45], pos2d: [1.0, 0, -0.82], colorGroup: 0 },
+      { id: 'c', label: 'c (111)', pos3d: [1.45, -1.45, -1.45], pos2d: [1.0, 0, 0.82], colorGroup: 1 },
+      { id: 'd', label: 'd (110)', pos3d: [-1.45, -1.45, -1.45], pos2d: [-1.0, 0, 0.82], colorGroup: 0 },
+    ],
+    edges: [
+      { u: 'A', v: 'B' },
+      { u: 'B', v: 'C' },
+      { u: 'C', v: 'D' },
+      { u: 'D', v: 'A' },
+      { u: 'a', v: 'b' },
+      { u: 'b', v: 'c' },
+      { u: 'c', v: 'd' },
+      { u: 'd', v: 'a' },
+      { u: 'A', v: 'a' },
+      { u: 'B', v: 'b' },
+      { u: 'C', v: 'c' },
+      { u: 'D', v: 'd' },
+    ],
+    hamiltonianCycle: ['A', 'B', 'C', 'c', 'b', 'a', 'd', 'D', 'A'],
+    notes:
+      'Matches Figure 12.1 right! Slide the Planar Projection bar to see Q₃ flatten cleanly into its 6-face Schlegel diagram (r = 12 − 8 + 2 = 6).',
+  },
+  k4: {
+    id: 'k4',
+    name: 'Tetrahedron K₄ (Planar Projection & 4-Coloring)',
+    shortLabel: 'Tetrahedron K₄',
+    ticketRef: 'Ticket 3 Q1 (Fig S3.1)',
+    subtitle: '4 vertices, 6 edges, 4 faces (r = 6 − 4 + 2 = 4), χ(K₄) = 4',
+    planar: true,
+    eulerFaces: 4,
+    chromaticNumber: 4,
+    vertices: [
+      { id: 'a', label: 'a', pos3d: [0, 1.75, -1.1], pos2d: [0, 0, -1.95], colorGroup: 0 },
+      { id: 'b', label: 'b', pos3d: [-1.75, -1.0, 1.05], pos2d: [-2.05, 0, 1.55], colorGroup: 1 },
+      { id: 'c', label: 'c', pos3d: [1.75, -1.0, 1.05], pos2d: [2.05, 0, 1.55], colorGroup: 2 },
+      { id: 'd', label: 'd', pos3d: [0, 0.45, 0.45], pos2d: [0, 0, 0.42], colorGroup: 3 },
+    ],
+    edges: [
+      { u: 'a', v: 'b' },
+      { u: 'a', v: 'c' },
+      { u: 'a', v: 'd' },
+      { u: 'b', v: 'c' },
+      { u: 'b', v: 'd' },
+      { u: 'c', v: 'd' },
+    ],
+    hamiltonianCycle: ['a', 'b', 'c', 'd', 'a'],
+    notes:
+      'Morph K₄ from 3D tetrahedron into 2D planar Figure S3.1 — zero edge crossings and r = 4 triangular faces (3 bounded + 1 unbounded).',
+  },
+  dodecahedron: buildDodecahedronModel(),
+  w5: {
+    id: 'w5',
+    name: 'Wheel Pyramid W₅ (χ = 4 Chromatic Example)',
+    shortLabel: 'Wheel W₅',
+    ticketRef: 'Ticket 3 Q1 (Fig 3.1)',
+    subtitle: '6 vertices (5 rim + 1 hub), 10 edges, 6 faces (r = 10 − 6 + 2 = 6), χ(W₅) = 4',
+    planar: true,
+    eulerFaces: 6,
+    chromaticNumber: 4,
+    vertices: [
+      { id: 'h', label: 'h (hub)', pos3d: [0, 1.75, 0], pos2d: [0, 0, 0], colorGroup: 3 },
+      { id: 'v1', label: 'v₁', pos3d: [0, -0.75, -2.0], pos2d: [0, 0, -2.05], colorGroup: 0 },
+      { id: 'v2', label: 'v₂', pos3d: [1.9, -0.75, -0.62], pos2d: [1.95, 0, -0.63], colorGroup: 1 },
+      { id: 'v3', label: 'v₃', pos3d: [1.18, -0.75, 1.62], pos2d: [1.21, 0, 1.66], colorGroup: 0 },
+      { id: 'v4', label: 'v₄', pos3d: [-1.18, -0.75, 1.62], pos2d: [-1.21, 0, 1.66], colorGroup: 1 },
+      { id: 'v5', label: 'v₅', pos3d: [-1.9, -0.75, -0.62], pos2d: [-1.95, 0, -0.63], colorGroup: 2 },
+    ],
+    edges: [
+      { u: 'v1', v: 'v2' },
+      { u: 'v2', v: 'v3' },
+      { u: 'v3', v: 'v4' },
+      { u: 'v4', v: 'v5' },
+      { u: 'v5', v: 'v1' },
+      { u: 'h', v: 'v1' },
+      { u: 'h', v: 'v2' },
+      { u: 'h', v: 'v3' },
+      { u: 'h', v: 'v4' },
+      { u: 'h', v: 'v5' },
+    ],
+    hamiltonianCycle: ['h', 'v1', 'v2', 'v3', 'v4', 'v5', 'h'],
+    notes:
+      'The odd outer 5-cycle C₅ forces 3 rim colors, and the central apex hub h connects to all 5 rim vertices, forcing a 4th color (χ(W₅) = 4).',
+  },
+  k5: {
+    id: 'k5',
+    name: 'Non-Planar K₅ (Kuratowski Obstruction #1)',
+    shortLabel: 'Non-Planar K₅',
+    ticketRef: 'Ticket 3 Q1 (Kuratowski)',
+    subtitle: '5 vertices, 10 edges > 3v − 6 = 9 — crossing-free in 3D, ALWAYS crosses in 2D!',
+    planar: false,
+    chromaticNumber: 5,
+    vertices: [
+      { id: 'v1', label: 'v₁', pos3d: [0, 1.9, 0], pos2d: [0, 0, -2.0], colorGroup: 0 },
+      { id: 'v2', label: 'v₂', pos3d: [1.85, 0.2, 0.4], pos2d: [1.9, 0, -0.62], colorGroup: 1 },
+      { id: 'v3', label: 'v₃', pos3d: [0.8, -1.5, 1.45], pos2d: [1.18, 0, 1.62], colorGroup: 2 },
+      { id: 'v4', label: 'v₄', pos3d: [-1.5, -1.35, 0.7], pos2d: [-1.18, 0, 1.62], colorGroup: 3 },
+      { id: 'v5', label: 'v₅', pos3d: [-1.2, 0.45, -1.55], pos2d: [-1.9, 0, -0.62], colorGroup: 4 },
+    ],
+    edges: [
+      { u: 'v1', v: 'v2' },
+      { u: 'v1', v: 'v3' },
+      { u: 'v1', v: 'v4' },
+      { u: 'v1', v: 'v5' },
+      { u: 'v2', v: 'v3' },
+      { u: 'v2', v: 'v4' },
+      { u: 'v2', v: 'v5' },
+      { u: 'v3', v: 'v4' },
+      { u: 'v3', v: 'v5' },
+      { u: 'v4', v: 'v5' },
+    ],
+    hamiltonianCycle: ['v1', 'v2', 'v3', 'v4', 'v5', 'v1'],
+    notes:
+      'Every finite graph embeds without crossings in ℝ³! Drag the Planar Projection slider toward 2D to watch interior star chords unavoidably collide (e = 10 > 3(5) − 6 = 9).',
+  },
+  k33: {
+    id: 'k33',
+    name: 'Non-Planar K₃,₃ (Three Houses & Three Utilities)',
+    shortLabel: 'Non-Planar K₃,₃',
+    ticketRef: 'Ticket 3 Q1 (Fig S3.1)',
+    subtitle: '6 vertices, 9 edges > 2v − 4 = 8 (triangle-free) — bipartite χ = 2, non-planar!',
+    planar: false,
+    chromaticNumber: 2,
+    vertices: [
+      { id: 'H1', label: 'H₁', pos3d: [-1.9, 1.25, 0.7], pos2d: [-1.9, 0, -1.3], colorGroup: 0 },
+      { id: 'H2', label: 'H₂', pos3d: [0, 1.55, -0.95], pos2d: [0, 0, -1.3], colorGroup: 0 },
+      { id: 'H3', label: 'H₃', pos3d: [1.9, 1.25, 0.7], pos2d: [1.9, 0, -1.3], colorGroup: 0 },
+      { id: 'W', label: 'W', pos3d: [-1.9, -1.25, -0.7], pos2d: [-1.9, 0, 1.3], colorGroup: 1 },
+      { id: 'G', label: 'G', pos3d: [0, -1.55, 0.95], pos2d: [0, 0, 1.3], colorGroup: 1 },
+      { id: 'E', label: 'E', pos3d: [1.9, -1.25, -0.7], pos2d: [1.9, 0, 1.3], colorGroup: 1 },
+    ],
+    edges: [
+      { u: 'H1', v: 'W' },
+      { u: 'H1', v: 'G' },
+      { u: 'H1', v: 'E' },
+      { u: 'H2', v: 'W' },
+      { u: 'H2', v: 'G' },
+      { u: 'H2', v: 'E' },
+      { u: 'H3', v: 'W' },
+      { u: 'H3', v: 'G' },
+      { u: 'H3', v: 'E' },
+    ],
+    hamiltonianCycle: ['H1', 'W', 'H2', 'G', 'H3', 'E', 'H1'],
+    notes:
+      'In 3D space the 9 utility pipes pass cleanly over and under one another. Flattening to 2D makes crossings mathematically unavoidable because e = 9 > 2(6) − 4 = 8.',
+  },
+  flowNet: {
+    id: 'flowNet',
+    name: '3D Max-Flow / Min-Cut Network (|f| = 19)',
+    shortLabel: 'Flow Network',
+    ticketRef: 'Ticket 2 Q1 (Fig 2.1)',
+    subtitle: 'Animated flow pipes from source s to sink t with Min-Cut plane separating {s, b} from {a, c, d, t}',
+    planar: true,
+    chromaticNumber: 3,
+    isFlowNetwork: true,
+    vertices: [
+      { id: 's', label: 's (src)', pos3d: [-2.8, 0.15, 0], pos2d: [-2.8, 0, 0], colorGroup: 0, cutSide: 'S' },
+      { id: 'a', label: 'a', pos3d: [-0.8, 1.35, -0.7], pos2d: [-0.8, 0, -1.35], colorGroup: 1, cutSide: 'T' },
+      { id: 'b', label: 'b', pos3d: [-0.8, -1.2, 0.8], pos2d: [-0.8, 0, 1.35], colorGroup: 0, cutSide: 'S' },
+      { id: 'c', label: 'c', pos3d: [1.1, 1.35, 0.65], pos2d: [1.1, 0, -1.35], colorGroup: 2, cutSide: 'T' },
+      { id: 'd', label: 'd', pos3d: [1.1, -1.2, -0.65], pos2d: [1.1, 0, 1.35], colorGroup: 1, cutSide: 'T' },
+      { id: 't', label: 't (sink)', pos3d: [2.8, 0.15, 0], pos2d: [2.8, 0, 0], colorGroup: 2, cutSide: 'T' },
+    ],
+    edges: [
+      { u: 's', v: 'a', directed: true, flow: 10, capacity: 10, inMinCut: true },
+      { u: 's', v: 'b', directed: true, flow: 9, capacity: 10 },
+      { u: 'a', v: 'b', directed: true, flow: 0, capacity: 2 },
+      { u: 'a', v: 'c', directed: true, flow: 4, capacity: 4 },
+      { u: 'a', v: 'd', directed: true, flow: 6, capacity: 8 },
+      { u: 'b', v: 'd', directed: true, flow: 9, capacity: 9, inMinCut: true },
+      { u: 'd', v: 'c', directed: true, flow: 5, capacity: 6 },
+      { u: 'c', v: 't', directed: true, flow: 9, capacity: 10 },
+      { u: 'd', v: 't', directed: true, flow: 10, capacity: 10 },
+    ],
+    notes:
+      'Matches Ticket 2 Figure 2.1! Pipe thickness scales with capacity, moving pulses show active flow f(u,v), and the red Min-Cut plane slices saturated arcs (s,a)=10/10 and (b,d)=9/9 ⇒ c(S,T) = 19.',
+  },
+};
+
+export function computeBfsFromVertex(
+  model: SpatialGraphModel,
+  startId: string
+): { distances: Record<string, number>; eccentricity: number; neighbors: string[] } {
+  const adj: Record<string, string[]> = {};
+  for (const v of model.vertices) adj[v.id] = [];
+  for (const e of model.edges) {
+    adj[e.u].push(e.v);
+    if (!e.directed) adj[e.v].push(e.u);
+  }
+  const distances: Record<string, number> = {};
+  for (const v of model.vertices) distances[v.id] = Infinity;
+  distances[startId] = 0;
+  const q = [startId];
+  while (q.length > 0) {
+    const cur = q.shift()!;
+    for (const nxt of adj[cur]) {
+      if (distances[nxt] === Infinity) {
+        distances[nxt] = distances[cur] + 1;
+        q.push(nxt);
+      }
+    }
+  }
+  const finiteVals = Object.values(distances).filter((d) => Number.isFinite(d));
+  return {
+    distances,
+    eccentricity: finiteVals.length ? Math.max(...finiteVals) : 0,
+    neighbors: adj[startId] ?? [],
+  };
+}

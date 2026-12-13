@@ -335,7 +335,13 @@ export function TicketView({
                       className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 transition hover:bg-blue-100"
                     >
                       <FlaskConical className="h-3.5 w-3.5" />
-                      Open Interactive Lab
+                      {question.labLink === 'spatial3d'
+                        ? 'Open 3D Graph Lab'
+                        : question.labLink === 'boolean'
+                          ? 'Open Boolean / Post Lab'
+                          : question.labLink === 'graphProps'
+                            ? 'Open Graph Metrics Lab'
+                            : 'Open Interactive Lab'}
                     </button>
                   )}
                   <button
