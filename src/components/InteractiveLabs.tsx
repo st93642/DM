@@ -37,6 +37,7 @@ import {
   type MealyId,
   type TMProgramId,
 } from '../utils/mathEngine';
+import { SPATIAL_GRAPH_MODELS } from '../utils/labAlgorithms';
 
 // three.js is the heaviest dependency in the app; only the 3D tab needs it.
 const SpatialGraph3DLab = React.lazy(() =>
@@ -252,11 +253,15 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
           Interactive Practice Labs
         </h1>
         <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-          Explore 11 interactive 3D models (polyhedral faces, Dual G*, Eulerian circuits, Hamiltonian
-          paths, Petersen Graph, binary decision tree, and max-flow cuts) in Three.js, simulate all
+          Explore {Object.keys(SPATIAL_GRAPH_MODELS).length} interactive 3D models (polyhedral faces,
+          Dual G*, Eulerian circuits, Hamiltonian
+          paths, Petersen Graph, a tesseract you can spin in 4D, binary decision tree, and max-flow cuts)
+          in Three.js, simulate all
           7 logic gates, 8 combinational circuits, and a live circuit builder with equivalence
-          checks, compute Zhegalkin ANF polynomials and Post’s closed classes, verify graph metrics,
+          checks, compute Zhegalkin ANF polynomials and Post’s closed classes with a Karnaugh map,
+          verify graph metrics,
           Havel–Hakimi sequences and Euler’s formula by dragging plane maps and their geometric duals,
+          draw K₃,₃, K₅, K₇ and Q₄ crossing-free on a wrap-around torus sheet,
           or step through Turing machines, finite-state machines, 5
           Dijkstra graphs, and MST algorithms completely offline.
         </p>

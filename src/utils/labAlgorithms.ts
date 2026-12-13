@@ -3293,3 +3293,88 @@ export function computeBfsFromVertex(
     neighbors: adj[startId] ?? [],
   };
 }
+
+// ============================================================================
+// 3B. SPATIAL LAB RENDER QUALITY (tablet / low-power path)
+// ============================================================================
+// The 3D lab draws every vertex as a sphere plus a torus ring and every edge as a
+// cylinder, so the cost is dominated by (a) how many pixels the framebuffer has and
+// (b) how many triangles each primitive carries. On a phone/tablet GPU the default
+// settings — device pixel ratio up to 2, 24x24 spheres, clearcoat physical materials —
+// ask for several times more work than the scene is worth for a study diagram, so the
+// reader can force a cheaper profile. These numbers are the single source of truth for
+// that profile; the component reads them instead of holding its own magic constants.
+// Sphere counts in spatialTriangleCost are approximate — they are only used to label
+// the two profiles, never to drive behaviour.
+
+export interface SpatialQuality {
+  /** Resolved value handed to renderer.setPixelRatio(). */
+  pixelRatio: number;
+  antialias: boolean;
+  /** widthSegments / heightSegments for a vertex sphere. */
+  nodeSegments: number;
+  /** radialSegments / tubularSegments for the selection ring (a torus). */
+  ringSegments: [number, number];
+  /** radialSegments for an edge tube (a cylinder). */
+  tubeSegments: number;
+  /** widthSegments / heightSegments for a flow-pulse sphere. */
+  pulseSegments: number;
+  /** Minimum milliseconds between two rendered frames; 0 = every animation frame. */
+  minFrameIntervalMs: number;
+  /** Use MeshPhysicalMaterial (clearcoat) instead of MeshStandardMaterial. */
+  clearcoat: boolean;
+  /** Ask the browser for the high-performance GPU when more than one is present. */
+  highPerformanceGpu: boolean;
+}
+
+const QUALITY_FULL: SpatialQuality = {
+  pixelRatio: 2,
+  antialias: true,
+  nodeSegments: 24,
+  ringSegments: [12, 28],
+  tubeSegments: 14,
+  pulseSegments: 14,
+  minFrameIntervalMs: 0,
+  clearcoat: true,
+  highPerformanceGpu: true,
+};
+
+const QUALITY_LITE: SpatialQuality = {
+  pixelRatio: 1,
+  antialias: false,
+  nodeSegments: 12,
+  ringSegments: [5, 14],
+  tubeSegments: 8,
+  pulseSegments: 8,
+  minFrameIntervalMs: 33,
+  clearcoat: false,
+  highPerformanceGpu: false,
+};
+
+/** A software rasteriser (SwiftShader/llvmpipe) never pays for the full profile. */
+const SOFTWARE_FRAME_INTERVAL_MS = 64;
+
+export function spatialQuality(input: {
+  software: boolean;
+  lite: boolean;
+  devicePixelRatio: number;
+}): SpatialQuality {
+  const tier = input.software || input.lite ? QUALITY_LITE : QUALITY_FULL;
+  const dpr = Number.isFinite(input.devicePixelRatio) && input.devicePixelRatio > 0 ? input.devicePixelRatio : 1;
+  return {
+    ...tier,
+    pixelRatio: Math.min(tier.pixelRatio, Math.max(1, dpr)),
+    minFrameIntervalMs: input.software
+      ? Math.max(tier.minFrameIntervalMs, SOFTWARE_FRAME_INTERVAL_MS)
+      : tier.minFrameIntervalMs,
+  };
+}
+
+/** Rough triangles per vertex sphere + ring and per edge tube, for the readout label. */
+export function spatialTriangleCost(q: SpatialQuality, vertexCount: number, edgeCount: number): number {
+  const sphere = 2 * q.nodeSegments * q.nodeSegments;
+  const ring = 2 * q.ringSegments[0] * q.ringSegments[1];
+  const tube = 4 * q.tubeSegments;
+  return vertexCount * (sphere + ring) + edgeCount * tube;
+}
+

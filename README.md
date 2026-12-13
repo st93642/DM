@@ -8,7 +8,9 @@ all content is static data in `src/data`, and every diagram is inline SVG.
 
 - **12 exam tickets** (36 answers) with worked solutions in course notation.
 - **30 solved practice-test problems** in a filterable bank (logic, sets, graphs, automata).
-- **7 interactive labs**: 3D Polyhedra & Graphs (including a tesseract Q₄ you can spin in 4D),
+- **7 interactive labs**: 3D Polyhedra & Graphs (including a tesseract Q₄ you can spin in 4D,
+  and a Full/Lite render switch for tablets — Lite quarters the pixels, simplifies the solids and
+  caps the frame rate, with the live fps, triangle and pixel-ratio readings beside it),
   Boolean ANF & Post (truth vectors,
   Zhegalkin ANF, Post classes + an interactive Karnaugh map with prime-implicant loops and a
   minimality checker), Graph Metrics

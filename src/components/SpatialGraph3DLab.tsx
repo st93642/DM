@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
   Compass,
+  Gauge,
   GitCommitHorizontal,
   Layers,
   Palette,
@@ -22,10 +23,22 @@ import {
   computeBfsFromVertex,
   project4d,
   rotate4d,
+  spatialQuality,
+  spatialTriangleCost,
   type Rot4Plane,
   type SpatialGraphId,
   type SpatialGraphModel,
 } from '../utils/labAlgorithms';
+
+const LITE_RENDER_KEY = 'dm-spatial-lite-render';
+
+function loadLiteRender(): boolean {
+  try {
+    return window.localStorage.getItem(LITE_RENDER_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 const MODEL_ORDER: SpatialGraphId[] = [
   'q3',
@@ -203,6 +216,17 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
   const [dockOpen, setDockOpen] = useState<boolean>(true);
   const [selectedVertexId, setSelectedVertexId] = useState<string | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
+  const [liteRender, setLiteRender] = useState<boolean>(() => loadLiteRender());
+  const [softwareGpu, setSoftwareGpu] = useState<boolean>(false);
+  const [measuredFps, setMeasuredFps] = useState<number | null>(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(LITE_RENDER_KEY, liteRender ? '1' : '0');
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [liteRender]);
 
   const model: SpatialGraphModel = SPATIAL_GRAPH_MODELS[modelId];
   const hasFaces = Boolean(model.faces && model.faces.length > 0);
@@ -289,6 +313,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
     if (!container) return;
 
     setWebglError(null);
+    setMeasuredFps(null);
 
     let isSoftwareWebGL = false;
     try {
@@ -306,16 +331,22 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
       }
       // Browsers cap live WebGL contexts; the probe must be handed back before Three.js asks for its own.
       probeGl.getExtension('WEBGL_lose_context')?.loseContext();
+      setSoftwareGpu(isSoftwareWebGL);
     } catch {
       setWebglError('Unable to initialize WebGL context.');
       return;
     }
 
     let renderer: THREE.WebGLRenderer;
+    const quality = spatialQuality({
+      software: isSoftwareWebGL,
+      lite: liteRender,
+      devicePixelRatio: window.devicePixelRatio || 1,
+    });
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareWebGL,
-        powerPreference: 'high-performance',
+        antialias: quality.antialias,
+        powerPreference: quality.highPerformanceGpu ? 'high-performance' : 'default',
         alpha: false,
       });
     } catch {
@@ -325,7 +356,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
 
     const width = Math.max(320, container.clientWidth);
     const height = Math.max(320, container.clientHeight);
-    renderer.setPixelRatio(isSoftwareWebGL ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(quality.pixelRatio);
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.06;
@@ -341,13 +372,17 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
     const sceneFog = new THREE.Fog(initBg, 13, 28);
     scene.fog = sceneFog;
 
-    // Subtle studio IBL environment
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const roomEnv = new RoomEnvironment();
-    const envTarget = pmrem.fromScene(roomEnv, 0.04);
-    scene.environment = envTarget.texture;
-    roomEnv.dispose();
-    pmrem.dispose();
+    // Subtle studio IBL environment (skipped in the cheap profile: it costs a full
+    // extra render pass every time the scene is rebuilt)
+    let envTarget: THREE.WebGLRenderTarget | null = null;
+    if (quality.clearcoat) {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const roomEnv = new RoomEnvironment();
+      envTarget = pmrem.fromScene(roomEnv, 0.04);
+      scene.environment = envTarget.texture;
+      roomEnv.dispose();
+      pmrem.dispose();
+    }
 
     // Camera & OrbitControls — framed cleanly between top-left badge and bottom control dock
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 60);
@@ -447,8 +482,13 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
     // Build vertex nodes
     const isDense = model.vertices.length >= 14;
     const nodeRadius = isDense ? 0.165 : 0.235;
-    const sphereGeo = new THREE.SphereGeometry(nodeRadius, 24, 24);
-    const ringGeo = new THREE.TorusGeometry(nodeRadius * 1.24, isDense ? 0.02 : 0.028, 12, 28);
+    const sphereGeo = new THREE.SphereGeometry(nodeRadius, quality.nodeSegments, quality.nodeSegments);
+    const ringGeo = new THREE.TorusGeometry(
+      nodeRadius * 1.24,
+      isDense ? 0.02 : 0.028,
+      quality.ringSegments[0],
+      quality.ringSegments[1]
+    );
 
     const vertexNodes: VertexSceneNode[] = [];
     const vertexMap = new Map<string, VertexSceneNode>();
@@ -463,9 +503,11 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
 
       const coreMat = new THREE.MeshPhysicalMaterial({
         color: CHROMATIC_PALETTE[v.colorGroup % CHROMATIC_PALETTE.length],
-        roughness: 0.24,
+        roughness: quality.clearcoat ? 0.24 : 0.38,
         metalness: 0.08,
-        clearcoat: 0.65,
+        // With clearcoat at 0 three.js drops the USE_CLEARCOAT shader branch entirely,
+        // so the cheap profile keeps this material class but pays for a plain one.
+        clearcoat: quality.clearcoat ? 0.65 : 0,
         clearcoatRoughness: 0.2,
       });
       const coreMesh = new THREE.Mesh(sphereGeo, coreMat);
@@ -522,9 +564,9 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
     }
 
     // Build edge tubes (+ arrowheads, capacity badges, and flow pulses for flowNet)
-    const unitCylGeo = new THREE.CylinderGeometry(1, 1, 1, 14);
-    const arrowGeo = new THREE.ConeGeometry(0.11, 0.28, 14);
-    const pulseGeo = new THREE.SphereGeometry(0.085, 14, 14);
+    const unitCylGeo = new THREE.CylinderGeometry(1, 1, 1, quality.tubeSegments);
+    const arrowGeo = new THREE.ConeGeometry(0.11, 0.28, quality.tubeSegments);
+    const pulseGeo = new THREE.SphereGeometry(0.085, quality.pulseSegments, quality.pulseSegments);
     const pulseMat = new THREE.MeshStandardMaterial({
       color: 0x0ea5e9,
       emissive: 0x0284c7,
@@ -701,7 +743,11 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
     }
 
     // Shared animated tracer orb (Amber for Hamiltonian Cycle/Path, Violet for Eulerian Circuit)
-    const tracerGeo = new THREE.SphereGeometry(isDense ? 0.13 : 0.16, 20, 20);
+    const tracerGeo = new THREE.SphereGeometry(
+      isDense ? 0.13 : 0.16,
+      Math.min(quality.nodeSegments, 20),
+      Math.min(quality.nodeSegments, 20)
+    );
     const tracerMat = new THREE.MeshStandardMaterial({
       color: 0xf59e0b,
       emissive: 0xd97706,
@@ -802,7 +848,9 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
     let lastRenderTime = 0;
     let lastFaceMorph = -1;
     let lastThemeDark: boolean | null = null;
-    const minFrameIntervalMs = isSoftwareWebGL ? 64 : 0;
+    const minFrameIntervalMs = quality.minFrameIntervalMs;
+    let fpsFrames = 0;
+    let fpsWindowStart = performance.now();
 
     const tmpDir = new THREE.Vector3();
     const tmpMid = new THREE.Vector3();
@@ -1109,6 +1157,13 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
 
       updateSceneFrame(dt);
       renderer.render(scene, camera);
+
+      fpsFrames += 1;
+      if (now - fpsWindowStart >= 1000) {
+        setMeasuredFps(Math.round((fpsFrames * 1000) / (now - fpsWindowStart)));
+        fpsFrames = 0;
+        fpsWindowStart = now;
+      }
     };
 
     updateSceneFrame(0.016);
@@ -1129,17 +1184,25 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
 
       disposeObjectTree(graphGroup);
       disposeObjectTree(stageGroup);
-      envTarget.dispose();
+      envTarget?.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       if (renderer.domElement.parentElement === container) {
         container.removeChild(renderer.domElement);
       }
     };
-  }, [model]);
+  }, [model, liteRender]);
 
   const vCount = model.vertices.length;
   const eCount = model.edges.length;
+
+  // Mirrors the profile the scene effect actually built, for the readout labels only.
+  const profile = spatialQuality({
+    software: softwareGpu,
+    lite: liteRender,
+    devicePixelRatio: window.devicePixelRatio || 1,
+  });
+  const triLabel = (spatialTriangleCost(profile, vCount, eCount) / 1000).toFixed(1);
 
   const eulerFormulaText = model.isFlowNetwork
     ? '|f| = 19 = c(S, T)'
@@ -1499,12 +1562,36 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
                     {autoRotate ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                     Orbit
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setLiteRender((v) => !v)}
+                    aria-pressed={liteRender}
+                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold transition ${
+                      liteRender
+                        ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-600 dark:bg-amber-950/70 dark:text-amber-200'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    <Gauge className="h-3.5 w-3.5" />
+                    {liteRender ? 'Lite Render' : 'Full Render'}
+                  </button>
+
+                  <span className="shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-2xs text-slate-600 tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    {measuredFps === null ? '… fps' : `~${measuredFps} fps`} · {triLabel}k tri ·{' '}
+                    {profile.pixelRatio.toFixed(1)}×
+                  </span>
                 </div>
                 <p className="mt-1.5 text-2xs text-slate-500 dark:text-slate-400">
                   Only overlays this model actually has are listed — a graph with no closed faces shows
                   no “Faces” or “Dual G*” chip, and one with no Hamiltonian walk or Euler circuit shows
                   no such chip either. Switch the model to get the others back; drag to orbit, scroll to
-                  zoom, click a vertex to see its distances.
+                  zoom, click a vertex to see its distances. If the spin stutters on a tablet, press
+                  <strong className="mx-0.5 font-semibold text-slate-700 dark:text-slate-200">Lite Render</strong>
+                  — it renders at one device pixel per CSS pixel with simpler solids and a 30 fps cap, and
+                  the choice is remembered for the next visit. The readout beside it is the live frame
+                  rate, the approximate triangles per frame and the pixel ratio in use: compare the two
+                  profiles there to see what the switch buys.
                 </p>
               </div>
             )}

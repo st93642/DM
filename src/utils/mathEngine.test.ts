@@ -66,6 +66,8 @@ import {
   rotate4d,
   runHavelHakimi,
   solveKMap,
+  spatialQuality,
+  spatialTriangleCost,
   torusDisplacement,
   torusGeodesic,
   validateColoring,
@@ -1734,4 +1736,42 @@ test('Torus bench draws K3,3, K5, K7 and Q4 on a wrap-around sheet with zero cro
   );
   const straight = torusGeodesic({ x: 100, y: 100 }, { x: 200, y: 150 }, sheet);
   assert.equal(straight.length, 1, 'a short run stays one stroke');
+});
+
+test('Spatial lab quality profile trades pixels, triangles and frame rate monotonically', () => {
+  const full = spatialQuality({ software: false, lite: false, devicePixelRatio: 2 });
+  const lite = spatialQuality({ software: false, lite: true, devicePixelRatio: 2 });
+  assert.equal(full.pixelRatio, 2);
+  assert.equal(lite.pixelRatio, 1, 'the cheap profile must not render more pixels than CSS pixels');
+  assert.equal(full.antialias, true);
+  assert.equal(lite.antialias, false);
+  assert.equal(full.clearcoat, true);
+  assert.equal(lite.clearcoat, false);
+  assert.equal(full.minFrameIntervalMs, 0, 'the full profile draws every animation frame');
+  assert.equal(lite.minFrameIntervalMs, 33, 'the cheap profile caps at ~30 fps');
+  assert.ok(lite.nodeSegments < full.nodeSegments);
+  assert.ok(lite.tubeSegments < full.tubeSegments);
+  assert.ok(lite.pulseSegments < full.pulseSegments);
+  assert.ok(lite.ringSegments[0] < full.ringSegments[0] && lite.ringSegments[1] < full.ringSegments[1]);
+
+  // A 1x display must never be upsampled just because the full profile allows 2x.
+  assert.equal(spatialQuality({ software: false, lite: false, devicePixelRatio: 1 }).pixelRatio, 1);
+  // Junk readings fall back to 1 rather than producing a zero-size framebuffer.
+  assert.equal(spatialQuality({ software: false, lite: false, devicePixelRatio: 0 }).pixelRatio, 1);
+  assert.equal(spatialQuality({ software: false, lite: false, devicePixelRatio: NaN }).pixelRatio, 1);
+
+  // Software rasterisers get the floor of both knobs, whichever way the switch sits.
+  const soft = spatialQuality({ software: true, lite: false, devicePixelRatio: 3 });
+  assert.equal(soft.pixelRatio, 1);
+  assert.equal(soft.minFrameIntervalMs, 64);
+  assert.equal(spatialQuality({ software: true, lite: true, devicePixelRatio: 2 }).minFrameIntervalMs, 64);
+
+  // The label numbers must move in the right direction on the biggest course model.
+  const tess = SPATIAL_GRAPH_MODELS.tesseract;
+  const fullTri = spatialTriangleCost(full, tess.vertices.length, tess.edges.length);
+  const liteTri = spatialTriangleCost(lite, tess.vertices.length, tess.edges.length);
+  assert.ok(liteTri * 3 < fullTri, `lite geometry should cut triangles by more than 3x (got ${fullTri} -> ${liteTri})`);
+  const fullPixels = full.pixelRatio ** 2;
+  const litePixels = lite.pixelRatio ** 2;
+  assert.equal(fullPixels / litePixels, 4, 'pixel rate 2 -> 1 quarters the fragment work');
 });
