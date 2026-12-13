@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import type { ContentBlock, DiagramAsset, ExamTicket, LabId, QuestionKind } from '../data/types';
 import { estimateTicketPages } from '../utils/mathEngine';
+import { LAB_BUTTON } from './InteractiveLabs';
 
 interface TicketViewProps {
   ticket: ExamTicket;
@@ -342,13 +343,7 @@ export function TicketView({
                       className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 transition hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300 dark:hover:bg-blue-900/60"
                     >
                       <FlaskConical className="h-3.5 w-3.5" />
-                      {question.labLink === 'spatial3d'
-                        ? 'Open 3D Graph Lab'
-                        : question.labLink === 'boolean'
-                          ? 'Open Boolean / Post Lab'
-                          : question.labLink === 'graphProps'
-                            ? 'Open Graph Lab'
-                            : 'Open Interactive Lab'}
+                      {LAB_BUTTON[question.labLink]}
                     </button>
                   )}
                   <button

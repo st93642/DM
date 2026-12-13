@@ -182,6 +182,19 @@ test('compendium contains all 12 tickets, 36 questions, >= 4.5 handwritten pages
     }
   }
 
+  // Every question must send the student somewhere they can practise it, by a named button.
+  const labIds = new Set(['spatial3d', 'tm', 'dfa', 'circuit', 'boolean', 'dijkstra', 'graphProps']);
+  let strategyCallouts = 0;
+  for (const ticket of EXAM_TICKETS) {
+    for (const q of ticket.questions) {
+      assert.ok(q.labLink && labIds.has(q.labLink), `Question ${q.id} links to no lab`);
+      for (const block of q.sections) {
+        if (block.type === 'callout' && block.label === 'Exam Strategy') strategyCallouts += 1;
+      }
+    }
+  }
+  assert.equal(strategyCallouts, 20, 'raises as more questions gain a strategy callout');
+
   assert.equal(totalQuestions, 36);
 });
 

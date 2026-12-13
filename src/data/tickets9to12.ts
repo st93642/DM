@@ -552,6 +552,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
         estimatedPages: 1.7,
         summary:
           'Side-by-side comparison of the five ways to store a graph (Adjacency Matrix, Adjacency Lists, Incidence Matrix, Edge List, and CSR), memory and speed table, diagram, and worked example.',
+        labLink: 'graphProps',
         sections: [
           {
             type: 'prose',
@@ -628,6 +629,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
         estimatedPages: 1.8,
         summary:
           'Complete anatomical description of TMs (tape, head, finite control, halting semantics), TM variants (multi-tape, nondeterministic, semi-infinite) and their polynomial-time equivalence to single-tape TMs, Universal Turing Machine (stored-program computer), and worked palindrome recognizer.',
+        labLink: 'tm',
         sections: [
           {
             type: 'definition',

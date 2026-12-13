@@ -15,6 +15,7 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
         estimatedPages: 1.8,
         summary:
           'Five classical properties of algorithms, formal 7-tuple definition of a deterministic Turing Machine, configurations and computation steps, Church-Turing Thesis, decidability vs. semi-decidability, and full proof of the Halting Problem.',
+        labLink: 'tm',
         sections: [
           {
             type: 'definition',

@@ -121,6 +121,17 @@ const describeEditedDfa: DfaSpec['describe'] = (input, accepted, finalState) =>
     ? `ACCEPTED: "${input || 'λ'}" ended in ${finalState} ∈ F of your table.`
     : `REJECTED: "${input || 'λ'}" ended in ${finalState} ∉ F of your table.`;
 
+  /** What the button on a ticket says when it sends you to that lab. */
+export const LAB_BUTTON: Record<LabId, string> = {
+  spatial3d: 'Open 3D Graph Lab',
+  boolean: 'Open Boolean / Post Lab',
+  graphProps: 'Open Graph Metrics Lab',
+  tm: 'Open Turing Machine Lab',
+  dfa: 'Open DFA & Mealy Lab',
+  circuit: 'Open Logic Gates Lab',
+  dijkstra: 'Open Dijkstra / Flow Lab',
+};
+
 export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: InteractiveLabsProps) {
   const [activeLab, setActiveLab] = useState<LabId>(initialLab);
 
@@ -217,7 +228,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
     setMstStepIdx(0);
   }, [mstAlgo]);
 
-  const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.ReactNode }> = [
+const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.ReactNode }> = [
     {
       id: 'spatial3d',
       label: '3D Polyhedra & Graphs',
@@ -233,7 +244,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
     {
       id: 'graphProps',
       label: 'Graph Metrics, Plane Maps & Hamilton Walks',
-      subtitle: 'Tickets 3, 4, 9 & 12 · Dirac–Ore live · build your own',
+      subtitle: 'Tickets 1, 3, 4, 9, 10 & 12 · Dirac–Ore live · build your own',
       icon: <Network className="h-4 w-4" />,
     },
     {

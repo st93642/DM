@@ -15,6 +15,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
         estimatedPages: 1.8,
         summary:
           'What directed graphs (digraphs) are, arc directions, in-degree d⁻(v) and out-degree d⁺(v), the Degree-Sum rule, types of connectivity, acyclic graphs (DAGs), and everyday examples.',
+        labLink: 'graphProps',
         sections: [
           {
             type: 'definition',
@@ -122,6 +123,17 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
               'Static Program Analysis: Control-Flow Graphs (CFGs) model basic blocks and branches; SCC detection identifies nested loops for compiler optimization.',
             ],
           },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Two numbers per vertex, never one. Write d⁻(v) and d⁺(v) side by side for every vertex, and remember a self-loop adds +1 to BOTH columns rather than +2 to one: that is why Figure 1.1 reads v₄ = (3, 3) while v₁ is a source (0, 2) and v₅ a sink (2, 0). Close with the balance check ∑d⁻ = ∑d⁺ = |E| = 9 — one line that catches a miscount before the marker does.',
+              'Name which connectivity you are claiming, because the three levels are not interchangeable: strong needs a directed path BOTH ways for every pair, unilateral needs one direction per pair, weak only asks that the graph stay connected once the arrowheads are erased. Figure 1.1 fails strong (v₅ cannot reach v₁) yet passes unilateral and weak because v₁ → v₂ → v₃ → v₄ → v₅ covers everyone — prove it with that path, not with the adjective.',
+              'SCCs first, then the DAG: group the vertices that reach each other both ways ({v₂, v₃, v₄} around v₂ → v₃ → v₄ → v₂), keep the singletons that have no way back ({v₁} has no incoming arc, {v₅} no outgoing one), shrink each group to one node and check that nothing circular remains. Writing the resulting chain {v₁} → {v₂, v₃, v₄} → {v₅} is the cheapest proof that the definition was understood.',
+              'A DAG claim is proved by an ORDER, not by reassurance: repeatedly take a vertex with d⁻ = 0 and delete its arcs. On the prerequisite digraph (M→D, M→A, D→A, D→T, A→C, T→C) that yields M, then D, then A and T, then C — [M, D, A, T, C]. If the process ever stalls while vertices remain, the survivors contain a directed cycle, which IS the answer to “is this schedule feasible?”',
+              'The lab button on this question opens Graph Metrics, whose Adjacency A, 2-Step Walks A² and Incidence B tabs run on undirected course presets — there A is symmetric and a row sum is just d(v). For a digraph the row and column sums split into d⁺ and d⁻, which is the whole difference, so redo the reading by hand on Figure 1.1 and keep the lab for the symmetric case you must also recognise.',
+            ],
+          },
         ],
       },
       {
@@ -132,6 +144,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
         estimatedPages: 1.8,
         summary:
           'How to build adjacency matrices for directed and undirected graphs, check row and column degree sums, and count 2-step walks using A².',
+        labLink: 'graphProps',
         sections: [
           {
             type: 'definition',
@@ -239,6 +252,16 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
               'Remember that A² counts ALL walks of length 2 (including backtracking or revisiting vertices via self-loops), not just simple paths.',
             ],
           },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Fix the vertex order in ink before writing a single entry: A means nothing without “rows and columns in the order v₁ … vₙ”, and every check afterwards depends on it. Fill ROWS from outgoing arcs only — a_ij = 1 means v_i → v_j — so row i sums to d⁺(v_i) and column j to d⁻(v_j). Figure 1.1 gives rows [2, 2, 2, 3, 0] and columns [0, 2, 2, 3, 2], both totalling 9 = |E|, and the diagonal sums to 1, exactly the one self-loop at v₄.',
+              'Check the shape your graph forces: an undirected simple graph gives A = Aᵀ with zeros down the diagonal, so an asymmetric matrix means either a misread arrow or a digraph. Say which case you are in, and state the loop convention you used — 1 for “one edge at v” or 2 for “two ends of it touch v” — because the texts differ and a marker cannot guess yours.',
+              'Aᵏ counts WALKS of length k, not paths: (A²)ᵢⱼ counts i → ? → j routes with repeats allowed. Skip the full multiplication and use the row trick — row 1 of A² is the sum of the rows v₁ points to, so [0,0,1,1,0] + [0,0,0,1,1] = [0, 0, 1, 2, 1]: two 2-step walks to v₄ (via v₂ and via v₃) and one to v₅. A nonzero diagonal entry of A² is an out-and-back walk, not a self-loop.',
+              'Keep the three matrices apart in your answer, because they use the same grid for different claims: A records adjacency, W records weights (missing edges ∞ for shortest-path work, or 0/1 for bare connectivity, with 0 on the diagonal), and B records incidence. This ticket’s lab button opens the Adjacency A, 2-Step Walks A² and Incidence B tabs so you can watch row sums, symmetry and walk counts move with the preset; the directed −1/+1 incidence convention with columns summing to 0 is ticket 3 Q2.',
+            ],
+          },
         ],
       },
       {
@@ -328,6 +351,17 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
               'Network Protocols: TCP connection lifecycle (CLOSED → SYN_SENT → ESTABLISHED → FIN_WAIT → TIME_WAIT) is specified formally as an FSM in RFC 9293.',
               'Digital Hardware & Embedded Control: CPU instruction control units, vending machines, elevator dispatchers, and traffic-light PLCs synthesize FSMs directly into flip-flops + combinational logic.',
               'Compilers & UI Architecture: Lexical analyzers (tokenizers) and deterministic UI workflow engines (XState) eliminate impossible states using FSMs.',
+            ],
+          },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Start with the 6-tuple and its sizes: M = (S, I, O, f, g, s₀), and for the turnstile say |S| = 2, |I| = 2, |O| = 4 plus which output map you used — g : S × I → O is Mealy, g : S → O is Moore. f : S × I → S must cover EVERY pair, so the table needs |S| · |I| = 4 entries; a blank cell is an incomplete machine, not an implicit stay-put.',
+              'Trace one symbol per line — state, symbol read, next state, output — and finish with the pair the question wants: the output sequence AND the final state. The ticket’s run on w = (Push, Coin, Coin, Push, Push) is (Alarm, Unlock, Refund, Pass & Lock, Alarm) ending in Locked. If it asks for the definition instead, extend f formally: f(s, λ) = s and f(s, wa) = f(f(s, w), a).',
+              'Mealy versus Moore is one symbol of delay, and it shows in the output LENGTH: on w = 01101 the Mealy edge detector prints 5 symbols (01001) while Moore prints |w| + 1 = 6 (001001), because Moore also emits g at the initial state. Moore needs a third state for the same job exactly because arriving at 1 and staying at 1 must print different outputs — that split is the entire Mealy → Moore construction, so argue it in words rather than drawing a larger picture.',
+              'Finite S means bounded memory, so state the limitation as “two different prefix counts would have to share a state” and stop there: matching parentheses and {0ⁿ1ⁿ | n ≥ 0} are not recognisable by ANY finite-state machine. Write “no finite S suffices”, never “this machine is too small” — the second one only proves you picked bad states.',
+              'Practise on the lab this ticket links (DFA & Mealy FSM): the transition tables are editable and the minimiser runs Myhill–Nerode refinement, while the Mealy → Moore bench at the end of that tab shows which state divides, redirects the arrows and prints both output streams one symbol apart — the claim in the third line above, checkable rather than asserted.',
             ],
           },
         ],
