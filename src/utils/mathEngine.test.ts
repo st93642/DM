@@ -10,11 +10,14 @@ import {
   NFA_SPECS,
   checkDfaAgainstLanguage,
   checkNfaAgainstLanguage,
+  checkQuant,
   compareTransducers,
   dfaToRegex,
   evaluateCircuit,
   evaluateCircuitPreset,
+  evalQuant,
   estimateTicketPages,
+  explainQuant,
   filterPracticeProblems,
   filterTickets,
   getCircuitPresetTruthTable,
@@ -24,10 +27,16 @@ import {
   mealyToMoore,
   mooreToMealy,
   minimizeDfa,
+  negateQuant,
   nfaEpsilonClosure,
   nfaSetAfterKeys,
   nfaWitnessPath,
+  parseQuant,
   parseRegex,
+  QUANT_PRESETS,
+  QUANT_STRUCTURES,
+  quantFreeVars,
+  quantText,
   regexAcceptsKeys,
   regexText,
   regexToNfaSpec,
@@ -47,6 +56,7 @@ import {
   subsetConstruction,
   subsetToDfaSpec,
   type DfaId,
+  type QuantStructure,
   type DfaSpec,
   type NfaId,
   type NfaSpec,
@@ -2462,4 +2472,149 @@ test('Mealy machines convert to Moore by state splitting and print the same stre
   // Positive control: move one output label and the sweep must notice it.
   const broken = { ...conv.moore, output: { ...conv.moore.output, 's₁/0': '1' } };
   assert.ok(compareTransducers(edge, broken, 4).bad.length > 0);
+});
+
+test('quantified statements unroll into countable cases and negate rule by rule', () => {
+  // Ticket 4 Q3 asks for the expansion and for ¬φ in normal form; both are computed, not recited.
+  const expected: Record<string, boolean> = {
+    primeToBig: false,
+    primeNotBig: true,
+    orSplit: true,
+    splitOr: false,
+    depends: true,
+    fixed: false,
+    nestedChain: true,
+    hasNeighbour: false,
+    starVertex: false,
+    hasMultiple: true,
+    commonMultiple: true,
+  };
+  assert.equal(QUANT_PRESETS.length, Object.keys(expected).length);
+
+  for (const preset of QUANT_PRESETS) {
+    const dom = QUANT_STRUCTURES[preset.structure];
+    const parsed = parseQuant(preset.source, dom);
+    assert.equal(parsed.ok, true, `${preset.id}: ${parsed.ok ? '' : parsed.error}`);
+    if (!parsed.ok) continue;
+    assert.equal(checkQuant(parsed.ast, dom), null, `${preset.id} must be a sentence`);
+    assert.deepEqual(quantFreeVars(parsed.ast), [], `${preset.id} has no free variable`);
+    assert.equal(expected[preset.id] !== undefined, true, `${preset.id} is pinned below`);
+
+    const ex = explainQuant(parsed.ast, dom);
+    assert.equal(ex.value, expected[preset.id], `${preset.id} truth on its own domain`);
+    for (const step of ex.steps) {
+      assert.equal(step.cases.length, dom.elements.length, `${preset.id}: one case per element`);
+      assert.equal(
+        step.join,
+        step.binder === '∀' ? '∧' : '∨',
+        `${preset.id}: ∀ is the conjunction, ∃ the disjunction`,
+      );
+    }
+
+    const neg = negateQuant(parsed.ast, dom);
+    assert.equal(neg.isNnf, true, `${preset.id}: every ¬ ends on an atom — ${neg.text}`);
+    assert.equal(neg.agrees, true, `${preset.id}: the rewrite still says ¬φ`);
+    assert.equal(evalQuant(neg.result, dom), !expected[preset.id]);
+  }
+
+  // The two slips the question is marked on, shown rather than described.
+  const nums = QUANT_STRUCTURES.numbers;
+  const chain = parseQuant('∀x (P(x) → ∃y (Q(y) ∧ x ≠ y))', nums);
+  assert.equal(chain.ok, true);
+  if (chain.ok) {
+    const neg = negateQuant(chain.ast, nums);
+    assert.equal(neg.steps.length, 4);
+    assert.equal(neg.text, '∃x (P(x) ∧ ∀y (¬Q(y) ∨ ¬(x ≠ y)))');
+    assert.deepEqual(
+      neg.steps.map((s) => s.rule),
+      ['¬∀x φ ⇒ ∃x ¬φ', '¬(P → Q) ⇒ P ∧ ¬Q', '¬∃x φ ⇒ ∀x ¬φ', '¬(P ∧ Q) ⇒ ¬P ∨ ¬Q'],
+    );
+    // Each line is a complete formula, and no line carries doubled brackets.
+    for (const s of neg.steps) {
+      assert.equal(s.to.includes('))(') || s.to.includes('¬(('), false, s.to);
+    }
+  }
+  const scope = parseQuant('∀x P(x) → Q(x)', nums);
+  assert.equal(scope.ok, true);
+  if (scope.ok) {
+    assert.match(checkQuant(scope.ast, nums) ?? '', /neither bound/);
+    assert.equal(quantText(scope.ast), '(∀x P(x)) → Q(x)', 'the scope is bracketed when it is read back');
+  }
+
+  // ∀ does not distribute over ∨: same letters, different sentence, different answer.
+  const of = (src: string, dom: QuantStructure) => {
+    const r = parseQuant(src, dom);
+    if (!r.ok) throw new Error(`${src}: ${r.error}`);
+    return r.ast;
+  };
+  assert.equal(evalQuant(of('∀x (P(x) ∨ Q(x))', nums), nums), true);
+  assert.equal(
+    evalQuant(of('∀x P(x) ∨ ∀x Q(x)', nums), nums),
+    false,
+    'the split reading is false because 2 and 3 are not > 3',
+  );
+
+  // ASCII aliases reach the same formula.
+  const ascii = parseQuant('exists x (P(x) & !Q(x))', nums);
+  assert.equal(ascii.ok, true);
+  if (ascii.ok) assert.equal(quantText(ascii.ast), '∃x (P(x) ∧ ¬Q(x))');
+
+  // Malformed or out-of-domain input is refused with a sentence a student can act on.
+  for (const [src, re] of [
+    ['∀x (P(x)', /never closed/],
+    ['P(x) ∧', /ends early/],
+    ['∀ (x)', /must be followed by a variable/],
+    ['Z(x)', /is not a relation/],
+    ['P(x, y)', /takes 1 argument/],
+    ['Q(9)', /is not an element of D/],
+    ['@x P(x)', /is not part of this notation/],
+  ] as [string, RegExp][]) {
+    const dom = QUANT_STRUCTURES.numbers;
+    const r = parseQuant(src, dom);
+    const msg = r.ok ? (checkQuant(r.ast, dom) ?? '') : r.error;
+    assert.match(msg, re, src);
+  }
+
+  // The expansion names the element that decides the answer.
+  const graph = QUANT_STRUCTURES.graph;
+  const neighbour = parseQuant('∀x ∃y Adj(x, y)', graph);
+  assert.equal(neighbour.ok, true);
+  if (neighbour.ok) {
+    assert.equal(explainQuant(neighbour.ast, graph).steps[0].verdict, 'counterexample: x = e');
+    const withoutE = { ...graph, elements: graph.elements.filter((el) => el !== 'e') };
+    assert.equal(evalQuant(neighbour.ast, withoutE), true, 'drop the isolated vertex and it holds');
+  }
+  const div = QUANT_STRUCTURES.divides;
+  const common = parseQuant('∃y ∀x Dvd(x, y)', div);
+  assert.equal(common.ok, true);
+  if (common.ok) {
+    assert.equal(explainQuant(common.ast, div).steps[0].verdict, 'witness: y = 12');
+    // Order is free here, which is exactly why the ticket picks this domain.
+    assert.equal(evalQuant(of('∀x ∃y Dvd(x, y)', div), div), true);
+  }
+
+  // Positive control: re-read the same statements on perturbed domains. The rewriter must stay
+  // equivalent while at least one truth value flips, so the pinned values above are not vacuous.
+  const variants = [
+    { P: [['2'], ['3'], ['5']] },
+    { P: [['2'], ['3'], ['5'], ['6']] },
+    { P: [['4'], ['5'], ['6']] },
+    { P: [['2']] },
+  ];
+  let flipped = 0;
+  for (const v of variants) {
+    const dom = {
+      ...nums,
+      relations: { ...nums.relations, P: { ...nums.relations.P, tuples: v.P } },
+    };
+    for (const src of ['∀x (P(x) → Q(x))', '∀x (P(x) → ∃y (Q(y) ∧ x ≠ y))', '∀x (P(x) ∨ Q(x))']) {
+      const ast = of(src, dom);
+      const value = evalQuant(ast, dom);
+      const neg = negateQuant(ast, dom);
+      assert.equal(evalQuant(neg.result, dom), !value, `${src} on ${v.P.join('')}`);
+      assert.equal(neg.isNnf, true, src);
+      if (src === '∀x (P(x) → Q(x))' && value === true) flipped += 1;
+    }
+  }
+  assert.ok(flipped > 0, 'a variant must make the false universal true, or the sweep proves nothing');
 });

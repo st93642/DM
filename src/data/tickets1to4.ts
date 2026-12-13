@@ -1252,6 +1252,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
         title: 'Predicates and Quantifiers. Examples.',
         kind: 'theory',
         estimatedPages: 1.6,
+        labLink: 'boolean',
         summary:
           'First-order predicates, domain of discourse, free vs. bound variables, universal (∀) and existential (∃, ∃!) quantifiers, quantifier De Morgan negation laws, nested quantifier order non-commutativity, and formal translations.',
         sections: [
@@ -1324,6 +1325,16 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             items: [
               'Restricted Quantification Trap: "All CS students study logic" is ALWAYS translated with IMPLICATION: ∀x (CS(x) → Logic(x)), NEVER with ∧ (which would falsely assert everyone in the universe is a CS student!).',
               'Conversely, "Some CS student studies logic" is ALWAYS translated with CONJUNCTION: ∃x (CS(x) ∧ Logic(x)), NEVER with → (which becomes vacuously true if any non-CS person exists!).',
+            ],
+          },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Write the expansion out. Over D = {2, 3, 4, 5, 6} the marker wants to SEE five terms: ∀x P(x) is P(2) ∧ P(3) ∧ P(4) ∧ P(5) ∧ P(6). A universal claim is then refuted by naming ONE element and an existential proved by naming ONE element — never by an adjective such as "because it is obvious".',
+              'Push ¬ inward with exactly four rules — ¬∀x φ ⇒ ∃x ¬φ, ¬∃x φ ⇒ ∀x ¬φ, ¬(P → Q) ⇒ P ∧ ¬Q, ¬(P ∧ Q) ⇒ ¬P ∨ ¬Q — and stop when every ¬ sits directly on an atom. On this course’s domain the chain ∀x (P(x) → ∃y (Q(y) ∧ x ≠ y)) takes four rewrites to ∃x (P(x) ∧ ∀y (¬Q(y) ∨ ¬(x ≠ y))); write one complete formula per line, not four rules on one line.',
+              'Quantifier ORDER is a claim about dependence, not about style. ∀x (P(x) ∨ Q(x)) is true on Numbers 2–6 while (∀x P(x)) ∨ (∀x Q(x)) is false on the same domain, yet on Divisibility over {1, 2, 3, 4, 6, 12} both ∀x ∃y Dvd(x, y) and ∃y ∀x Dvd(x, y) come out true — 12 is a multiple of every element present, so there one y really does serve all x. Name the domain before you claim an order is harmless.',
+              'The Interactive Lab under this ticket (the “Boolean ANF & Post” tab) ends with a predicates bench for all three domains: it unrolls each quantifier into the cases it really is, names the witness or the counterexample, hides the verdict until you commit to true or false, and re-checks its own ¬-derivation against ¬φ on the domain.',
             ],
           },
         ],

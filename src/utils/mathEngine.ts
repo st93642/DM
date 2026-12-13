@@ -2209,6 +2209,743 @@ export function getCircuitPresetTruthTable(preset: CircuitId): PresetCircuitRow[
 }
 
 // ============================================================================
+// 3B. PREDICATES & QUANTIFIERS OVER A FINITE DOMAIN (Ticket 4 Q3)
+// ============================================================================
+
+export type QuantTerm = { kind: 'var'; name: string } | { kind: 'const'; value: string };
+
+export type QuantNode =
+  | { kind: 'pred'; name: string; args: QuantTerm[] }
+  | { kind: 'eq'; left: QuantTerm; right: QuantTerm }
+  | { kind: 'neq'; left: QuantTerm; right: QuantTerm }
+  | { kind: 'not'; child: QuantNode }
+  | { kind: 'and'; left: QuantNode; right: QuantNode }
+  | { kind: 'or'; left: QuantNode; right: QuantNode }
+  | { kind: 'impl'; left: QuantNode; right: QuantNode }
+  | { kind: 'iff'; left: QuantNode; right: QuantNode }
+  | { kind: 'forall'; variable: string; child: QuantNode }
+  | { kind: 'exists'; variable: string; child: QuantNode };
+
+export type QuantAtomNode = Extract<QuantNode, { kind: 'pred' } | { kind: 'eq' } | { kind: 'neq' }>;
+
+const isAtomNode = (n: QuantNode): n is QuantAtomNode =>
+  n.kind === 'pred' || n.kind === 'eq' || n.kind === 'neq';
+
+const isQuantNode = (n: QuantNode): n is Extract<QuantNode, { kind: 'forall' } | { kind: 'exists' }> =>
+  n.kind === 'forall' || n.kind === 'exists';
+
+export interface QuantRelation {
+  arity: 1 | 2;
+  reading: string;
+  tuples: string[][];
+}
+
+export type QuantStructureId = 'numbers' | 'graph' | 'divides';
+
+export interface QuantStructure {
+  id: QuantStructureId;
+  title: string;
+  short: string;
+  why: string;
+  elements: string[];
+  relations: Record<string, QuantRelation>;
+}
+
+const DIVIDES_ELS = ['1', '2', '3', '4', '6', '12'];
+
+export const QUANT_STRUCTURES: Record<QuantStructureId, QuantStructure> = {
+  numbers: {
+    id: 'numbers',
+    title: 'D = {2, 3, 4, 5, 6} with P(x) = “x is prime”, Q(x) = “x > 3”',
+    short: 'Numbers 2–6',
+    why: 'Deliberately tiny, so ∀x really is a five-term conjunction and ∃x a five-term disjunction — the ticket says this in words and here you can count the terms.',
+    elements: ['2', '3', '4', '5', '6'],
+    relations: {
+      P: { arity: 1, reading: 'x is prime', tuples: [['2'], ['3'], ['5']] },
+      Q: { arity: 1, reading: 'x > 3', tuples: [['4'], ['5'], ['6']] },
+    },
+  },
+  graph: {
+    id: 'graph',
+    title: 'D = {a, b, c, d, e} with Adj(x, y) = “x is adjacent to y” — cycle a–b–c–d–a plus an isolated e',
+    short: 'Graph C₄ + isolated e',
+    why: 'The same quantifier pair read as a graph property, where the isolated vertex e is the counterexample a universal claim cannot get past.',
+    elements: ['a', 'b', 'c', 'd', 'e'],
+    relations: {
+      Adj: {
+        arity: 2,
+        reading: 'x is adjacent to y',
+        tuples: [
+          ['a', 'b'], ['b', 'a'], ['b', 'c'], ['c', 'b'],
+          ['c', 'd'], ['d', 'c'], ['d', 'a'], ['a', 'd'],
+        ],
+      },
+    },
+  },
+  divides: {
+    id: 'divides',
+    title: 'D = {1, 2, 3, 4, 6, 12} with Dvd(x, y) = “x divides y”',
+    short: 'Divisibility on {1,2,3,4,6,12}',
+    why: 'The domain where swapping the quantifiers does NOT change the truth: 12 is a multiple of everything present, so one really does serve all.',
+    elements: DIVIDES_ELS,
+    relations: {
+      Dvd: {
+        arity: 2,
+        reading: 'x divides y',
+        tuples: DIVIDES_ELS.flatMap((x) =>
+          DIVIDES_ELS.filter((y) => Number(y) % Number(x) === 0).map((y) => [x, y]),
+        ),
+      },
+    },
+  },
+};
+
+export const qv = (name: string): QuantTerm => ({ kind: 'var', name });
+export const qc = (value: string): QuantTerm => ({ kind: 'const', value });
+export const qp = (name: string, ...args: QuantTerm[]): QuantNode => ({ kind: 'pred', name, args });
+
+const RANK = { iff: 1, impl: 2, or: 3, and: 4, not: 5, quant: 5, atom: 6 } as const;
+
+const rankOf = (n: QuantNode): number =>
+  n.kind === 'forall' || n.kind === 'exists' ? RANK.quant : isAtomNode(n) ? RANK.atom : RANK[n.kind];
+
+const termText = (t: QuantTerm, env: Record<string, string>) =>
+  t.kind === 'const' ? t.value : (env[t.name] ?? t.name);
+
+/**
+ * Course-style printing. `env` is what makes an expansion readable: a variable already
+ * instantiated with an element prints as that element, and one mapped to `[x]` stays a placeholder.
+ */
+/**
+ * Whether a printed quantifier prefix leaves its scope open, so a connective written after it could
+ * be read as part of that scope: `∀x P(x) ∨ …` needs brackets, `∀x (P(x) ∨ Q(x)) ∨ …` does not.
+ */
+const quantScopeIsOpen = (node: QuantNode): boolean => {
+  let cur: QuantNode = node;
+  for (;;) {
+    if (isQuantNode(cur)) {
+      const c = cur.child;
+      if (c.kind === 'pred' || c.kind === 'not' || isQuantNode(c)) {
+        cur = c;
+        continue;
+      }
+      return false;
+    }
+    if (cur.kind === 'not') {
+      const c = cur.child;
+      if (c.kind === 'not' || isQuantNode(c)) {
+        cur = c;
+        continue;
+      }
+      return c.kind === 'pred';
+    }
+    return cur.kind === 'pred';
+  }
+};
+
+export function quantText(node: QuantNode, env: Record<string, string> = {}): string {
+  const show = (n: QuantNode, min: number): string => {
+    const out = raw(n);
+    const grouped = isQuantNode(n) && min < RANK.not && quantScopeIsOpen(n);
+    return rankOf(n) < min || grouped ? `(${out})` : out;
+  };
+  const raw = (n: QuantNode): string => {
+    switch (n.kind) {
+      case 'pred':
+        return `${n.name}(${n.args.map((a) => termText(a, env)).join(', ')})`;
+      case 'eq':
+        return `${termText(n.left, env)} = ${termText(n.right, env)}`;
+      case 'neq':
+        return `${termText(n.left, env)} ≠ ${termText(n.right, env)}`;
+      case 'not': {
+        const body = show(n.child, RANK.not);
+        return n.child.kind === 'eq' || n.child.kind === 'neq' ? `¬(${body})` : `¬${body}`;
+      }
+      case 'and':
+        return `${show(n.left, RANK.and)} ∧ ${show(n.right, RANK.and)}`;
+      case 'or':
+        return `${show(n.left, RANK.or)} ∨ ${show(n.right, RANK.or)}`;
+      case 'impl':
+        return `${show(n.left, RANK.impl + 1)} → ${show(n.right, RANK.impl)}`;
+      case 'iff':
+        return `${show(n.left, RANK.iff + 1)} ↔ ${show(n.right, RANK.iff)}`;
+      case 'forall':
+      case 'exists': {
+        const body = quantText(n.child, env);
+        const bare =
+          n.child.kind === 'pred' ||
+          n.child.kind === 'not' ||
+          n.child.kind === 'forall' ||
+          n.child.kind === 'exists';
+        return `${n.kind === 'forall' ? '∀' : '∃'}${n.variable}${bare ? ` ${body}` : ` (${body})`}`;
+      }
+    }
+  };
+  return raw(node);
+}
+
+/** Variables occurring outside every binder that could bind them. */
+export function quantFreeVars(node: QuantNode, bound: string[] = []): string[] {
+  const term = (t: QuantTerm) => (t.kind === 'var' && !bound.includes(t.name) ? [t.name] : []);
+  switch (node.kind) {
+    case 'pred':
+      return node.args.flatMap(term);
+    case 'eq':
+    case 'neq':
+      return [...term(node.left), ...term(node.right)];
+    case 'not':
+      return quantFreeVars(node.child, bound);
+    case 'and':
+    case 'or':
+    case 'impl':
+    case 'iff':
+      return [...quantFreeVars(node.left, bound), ...quantFreeVars(node.right, bound)];
+    case 'forall':
+    case 'exists':
+      return quantFreeVars(node.child, [...bound, node.variable]);
+  }
+}
+
+/**
+ * Structural sanity against one concrete domain: relation names exist, arities match, and every
+ * term is either bound by an enclosing ∀/∃ or names an element of D. Returns the first complaint.
+ */
+export function checkQuant(node: QuantNode, dom: QuantStructure): string | null {
+  const termBad = (t: QuantTerm, scope: Set<string>, where: string): string | null => {
+    if (t.kind === 'const')
+      return dom.elements.includes(t.value)
+        ? null
+        : `“${t.value}” in ${where} is not an element of D = {${dom.elements.join(', ')}}`;
+    return scope.has(t.name)
+      ? null
+      : `“${t.name}” in ${where} is neither bound by a ∀/∃ nor an element of D`;
+  };
+  const walk = (n: QuantNode, scope: Set<string>): string | null => {
+    switch (n.kind) {
+      case 'pred': {
+        const rel = dom.relations[n.name];
+        if (!rel)
+          return `“${n.name}” is not a relation of this domain — available: ${Object.keys(dom.relations).join(', ')}`;
+        if (rel.arity !== n.args.length)
+          return `${n.name} takes ${rel.arity} argument${rel.arity === 1 ? '' : 's'} (${rel.reading}), you wrote ${n.args.length}`;
+        const where = quantText(n);
+        for (const a of n.args) {
+          const bad = termBad(a, scope, where);
+          if (bad) return bad;
+        }
+        return null;
+      }
+      case 'eq':
+      case 'neq':
+        return termBad(n.left, scope, quantText(n)) ?? termBad(n.right, scope, quantText(n));
+      case 'not':
+        return walk(n.child, scope);
+      case 'and':
+      case 'or':
+      case 'impl':
+      case 'iff':
+        return walk(n.left, scope) ?? walk(n.right, scope);
+      case 'forall':
+      case 'exists': {
+        if (!/^[A-Za-zΑ-Ωα-ω][A-Za-z0-9Α-Ωα-ω_]*$/.test(n.variable))
+          return `“${n.variable}” cannot be used as a variable name`;
+        const inner = new Set(scope);
+        inner.add(n.variable);
+        return walk(n.child, inner);
+      }
+    }
+  };
+  return walk(node, new Set<string>());
+}
+
+const QUANT_KEYWORDS: Record<string, string> = {
+  forall: '∀',
+  exists: '∃',
+  not: '¬',
+  and: '∧',
+  or: '∨',
+  implies: '→',
+  iff: '↔',
+};
+
+const QUANT_OPS: Record<string, string> = { '~': '¬', '!': '¬', '&': '∧', '|': '∨', '<=>': '↔', '<->': '↔', '=>': '→', '->': '→', '!=': '≠' };
+const QUANT_CHARS = '∀∃¬∧∨→↔≠=(),~&|!';
+const QUANT_CHAR_RE = new RegExp(`^[${QUANT_CHARS}]`);
+
+type QuantToken = { kind: 'op'; op: string; i: number } | { kind: 'id'; name: string; i: number };
+
+export type QuantParse = { ok: true; ast: QuantNode } | { ok: false; error: string };
+
+/**
+ * Course notation with precedence ¬ > ∧ > ∨ > → > ↔. ASCII aliases are accepted (`forall`, `exists`,
+ * `~`/`!` for ¬, `&`, `|`, `->`, `<->`) because a tablet keyboard has no ∀ key. A quantifier binds
+ * only what follows it, so `∀x P(x) → Q(x)` reads `(∀x P(x)) → Q(x)` — the parser reports that
+ * instead of guessing, which is why the bench tells students to bracket the scope.
+ */
+export function parseQuant(raw: string, dom: QuantStructure): QuantParse {
+  const tokens: QuantToken[] = [];
+  let rest = raw;
+  let offset = 0;
+  while (rest.length > 0) {
+    const ws = /^\s+/.exec(rest);
+    if (ws) {
+      offset += ws[0].length;
+      rest = rest.slice(ws[0].length);
+      continue;
+    }
+    const multi = /^(<=>|<->|->|=>|!=)/.exec(rest);
+    if (multi) {
+      tokens.push({ kind: 'op', op: QUANT_OPS[multi[0]], i: offset + 1 });
+      offset += multi[0].length;
+      rest = rest.slice(multi[0].length);
+      continue;
+    }
+    const ch = QUANT_CHAR_RE.exec(rest);
+    if (ch) {
+      tokens.push({ kind: 'op', op: QUANT_OPS[ch[0]] ?? ch[0], i: offset + 1 });
+      offset += 1;
+      rest = rest.slice(1);
+      continue;
+    }
+    const id = /^[A-Za-z0-9Α-Ωα-ω_]+/.exec(rest);
+    if (id) {
+      const kw = QUANT_KEYWORDS[id[0].toLowerCase()];
+      tokens.push(kw ? { kind: 'op', op: kw, i: offset + 1 } : { kind: 'id', name: id[0], i: offset + 1 });
+      offset += id[0].length;
+      rest = rest.slice(id[0].length);
+      continue;
+    }
+    return { ok: false, error: `“${rest[0]}” at position ${offset + 1} is not part of this notation` };
+  }
+  if (tokens.length === 0)
+    return { ok: false, error: 'nothing to parse — write something like ∀x (P(x) → Q(x))' };
+
+  const scope: string[] = [];
+  let pos = 0;
+  let parseError: string | null = null;
+  const peek = (ahead = 0): QuantToken | undefined => tokens[pos + ahead];
+  const op = (ahead = 0) => {
+    const t = peek(ahead);
+    return t?.kind === 'op' ? t.op : null;
+  };
+  const name = (ahead = 0) => {
+    const t = peek(ahead);
+    return t?.kind === 'id' ? t.name : null;
+  };
+  const fail = (error: string): null => {
+    parseError = parseError ?? error;
+    return null;
+  };
+
+  const parseTerm = (): QuantTerm | null => {
+    const t = name();
+    if (t === null) return fail(`expected a variable or an element of D at position ${peek()?.i ?? 'end of input'}`);
+    pos += 1;
+    return scope.includes(t) ? qv(t) : dom.elements.includes(t) || /^\d+$/.test(t) ? qc(t) : qv(t);
+  };
+
+  const parsePrimary = (): QuantNode | null => {
+    const t = peek();
+    if (!t) return fail('the formula ends early');
+    if (t.kind === 'op' && t.op === '(') {
+      pos += 1;
+      const inner = parseIff();
+      if (!inner) return null;
+      if (op() !== ')') return fail('this ( was never closed');
+      pos += 1;
+      return inner;
+    }
+    if (t.kind === 'op' && (t.op === '∀' || t.op === '∃')) {
+      pos += 1;
+      const v = name();
+      if (v === null) return fail(`${t.op} must be followed by a variable, e.g. ${t.op}x`);
+      pos += 1;
+      scope.push(v);
+      const child = parseNot();
+      scope.pop();
+      if (!child) return null;
+      return t.op === '∀' ? { kind: 'forall', variable: v, child } : { kind: 'exists', variable: v, child };
+    }
+    if (t.kind !== 'id') return fail(`“${t.op}” at position ${t.i} does not start a formula`);
+    if (op(1) === '(') {
+      pos += 2;
+      const args: QuantTerm[] = [];
+      if (op() === ')') {
+        pos += 1;
+        return qp(t.name);
+      }
+      for (;;) {
+        const a = parseTerm();
+        if (!a) return null;
+        args.push(a);
+        if (op() === ',') {
+          pos += 1;
+          continue;
+        }
+        break;
+      }
+      if (op() !== ')') return fail(`the call ${t.name}(...) is missing its )`);
+      pos += 1;
+      return qp(t.name, ...args);
+    }
+    if (op(1) === '=' || op(1) === '≠') {
+      const relation = op(1);
+      const left = dom.elements.includes(t.name) ? qc(t.name) : qv(t.name);
+      pos += 2;
+      const right = parseTerm();
+      if (!right) return null;
+      return relation === '=' ? { kind: 'eq', left, right } : { kind: 'neq', left, right };
+    }
+    const rel = dom.relations[t.name];
+    if (rel)
+      return fail(`${t.name} is a relation of arity ${rel.arity} (${t.name}: ${rel.reading}) — write ${t.name}(${rel.arity === 2 ? 'x, y' : 'x'})`);
+    return fail(`“${t.name}” is a term, not a statement — write P(${t.name}) or a comparison like ${t.name} = y`);
+  };
+
+  const parseNot = (): QuantNode | null => {
+    const t = peek();
+    if (t?.kind === 'op' && t.op === '¬') {
+      pos += 1;
+      const child = parseNot();
+      if (!child) return null;
+      return { kind: 'not', child };
+    }
+    return parsePrimary();
+  };
+
+  const binary = (
+    operator: string,
+    next: () => QuantNode | null,
+    make: (left: QuantNode, right: QuantNode) => QuantNode,
+  ): QuantNode | null => {
+    let left = next();
+    if (!left) return null;
+    while (op() === operator) {
+      pos += 1;
+      const right = next();
+      if (!right) return null;
+      left = make(left, right);
+    }
+    return left;
+  };
+
+  const parseAnd = () => binary('∧', parseNot, (left, right) => ({ kind: 'and', left, right }));
+  const parseOr = () => binary('∨', parseAnd, (left, right) => ({ kind: 'or', left, right }));
+  const parseImpl = () => binary('→', parseOr, (left, right) => ({ kind: 'impl', left, right }));
+  const parseIff = () => binary('↔', parseImpl, (left, right) => ({ kind: 'iff', left, right }));
+
+  const ast = parseIff();
+  if (!ast) return { ok: false, error: parseError ?? 'the formula is incomplete' };
+  if (pos < tokens.length) {
+    const extra = peek();
+    return {
+      ok: false,
+      error:
+        parseError ??
+        (extra?.kind === 'op' && extra.op === ')'
+          ? 'one ) too many — check the brackets around a quantifier’s scope'
+          : `“${extra?.kind === 'id' ? extra.name : extra?.op}” at position ${extra?.i} does not fit here. A quantifier covers only what follows it, so bracket the scope: ∀x (…)`),
+    };
+  }
+  return { ok: true, ast };
+}
+
+export function evalQuant(node: QuantNode, dom: QuantStructure, env: Record<string, string> = {}): boolean {
+  const value = (t: QuantTerm): string => (t.kind === 'const' ? t.value : (env[t.name] ?? ''));
+  switch (node.kind) {
+    case 'pred': {
+      const args = node.args.map(value);
+      return dom.relations[node.name].tuples.some(
+        (tpl) => tpl.length === args.length && tpl.every((v, i) => v === args[i]),
+      );
+    }
+    case 'eq':
+      return value(node.left) === value(node.right);
+    case 'neq':
+      return value(node.left) !== value(node.right);
+    case 'not':
+      return !evalQuant(node.child, dom, env);
+    case 'and':
+      return evalQuant(node.left, dom, env) && evalQuant(node.right, dom, env);
+    case 'or':
+      return evalQuant(node.left, dom, env) || evalQuant(node.right, dom, env);
+    case 'impl':
+      return !evalQuant(node.left, dom, env) || evalQuant(node.right, dom, env);
+    case 'iff':
+      return evalQuant(node.left, dom, env) === evalQuant(node.right, dom, env);
+    case 'forall':
+      return dom.elements.every((el) => evalQuant(node.child, dom, { ...env, [node.variable]: el }));
+    case 'exists':
+      return dom.elements.some((el) => evalQuant(node.child, dom, { ...env, [node.variable]: el }));
+  }
+}
+
+export interface QuantCase {
+  value: string;
+  text: string;
+  holds: boolean;
+}
+
+export interface QuantStep {
+  depth: number;
+  binder: '∀' | '∃';
+  variable: string;
+  body: string;
+  join: '∧' | '∨';
+  expansion: string;
+  cases: QuantCase[];
+  holds: boolean;
+  verdict: string;
+}
+
+export interface QuantExplain {
+  value: boolean;
+  sentence: string;
+  steps: QuantStep[];
+  truncated: boolean;
+}
+
+const QUANT_STEP_CAP = 20;
+
+/**
+ * Unrolls each quantifier into the explicit conjunction or disjunction the ticket describes — one
+ * case per element of D — so a universal claim is refuted by a named counterexample and an
+ * existential one is proved by a named witness rather than by an adjective.
+ */
+export function explainQuant(node: QuantNode, dom: QuantStructure): QuantExplain {
+  const steps: QuantStep[] = [];
+  const walk = (n: QuantNode, env: Record<string, string>, depth: number) => {
+    if (steps.length >= QUANT_STEP_CAP) return;
+    if (n.kind === 'forall' || n.kind === 'exists') {
+      const isAll = n.kind === 'forall';
+      const needsGroup =
+        rankOf(n.child) <= RANK.and || (isQuantNode(n.child) && quantScopeIsOpen(n.child));
+      const cases: QuantCase[] = dom.elements.map((el) => {
+        const local = { ...env, [n.variable]: el };
+        const text = quantText(n.child, local);
+        return { value: el, text: needsGroup ? `(${text})` : text, holds: evalQuant(n.child, dom, local) };
+      });
+      const holds = isAll ? cases.every((c) => c.holds) : cases.some((c) => c.holds);
+      const picked = cases.filter((c) => (isAll ? !c.holds : c.holds));
+      const named = picked.slice(0, 3).map((c) => `${n.variable} = ${c.value}`).join(', ');
+      const extra = picked.length > 3 ? ` (+${picked.length - 3} more)` : '';
+      steps.push({
+        depth,
+        binder: isAll ? '∀' : '∃',
+        variable: n.variable,
+        body: quantText(n.child, { ...env, [n.variable]: `[${n.variable}]` }),
+        join: isAll ? '∧' : '∨',
+        expansion: cases.map((c) => c.text).join(isAll ? ' ∧ ' : ' ∨ '),
+        cases,
+        holds,
+        verdict: holds
+          ? isAll
+            ? `all ${cases.length} elements hold, so the conjunction is true`
+            : `witness${picked.length > 1 ? 'es' : ''}: ${named}${extra}`
+          : isAll
+            ? `counterexample${picked.length > 1 ? 's' : ''}: ${named}${extra}`
+            : 'no element of D makes it true, so the disjunction is false',
+      });
+      for (const el of dom.elements) {
+        if (steps.length >= QUANT_STEP_CAP) break;
+        walk(n.child, { ...env, [n.variable]: el }, depth + 1);
+      }
+      return;
+    }
+    if (n.kind === 'not') {
+      walk(n.child, env, depth);
+      return;
+    }
+    if (n.kind === 'and' || n.kind === 'or' || n.kind === 'impl' || n.kind === 'iff') {
+      walk(n.left, env, depth);
+      walk(n.right, env, depth);
+    }
+  };
+  walk(node, {}, 0);
+  return {
+    value: evalQuant(node, dom),
+    sentence: quantText(node),
+    steps,
+    truncated: steps.length >= QUANT_STEP_CAP,
+  };
+}
+
+export interface QuantRewrite {
+  from: string;
+  to: string;
+  rule: string;
+}
+
+export interface QuantNegation {
+  steps: QuantRewrite[];
+  result: QuantNode;
+  text: string;
+  isNnf: boolean;
+  agrees: boolean;
+  originalHolds: boolean;
+}
+
+const nnfClean = (n: QuantNode): boolean => {
+  if (isAtomNode(n)) return true;
+  if (n.kind === 'not') return isAtomNode(n.child);
+  if (n.kind === 'forall' || n.kind === 'exists') return nnfClean(n.child);
+  return nnfClean(n.left) && nnfClean(n.right);
+};
+
+/** The first negation that can still move inward, anywhere in the tree. */
+function quantNegRedex(n: QuantNode): { next: QuantNode; rule: string } | null {
+  if (n.kind === 'not') {
+    const c = n.child;
+    if (c.kind === 'not') return { next: c.child, rule: '¬¬P ⇒ P' };
+    if (c.kind === 'forall')
+      return {
+        next: { kind: 'exists', variable: c.variable, child: { kind: 'not', child: c.child } },
+        rule: '¬∀x φ ⇒ ∃x ¬φ',
+      };
+    if (c.kind === 'exists')
+      return {
+        next: { kind: 'forall', variable: c.variable, child: { kind: 'not', child: c.child } },
+        rule: '¬∃x φ ⇒ ∀x ¬φ',
+      };
+    if (c.kind === 'and')
+      return {
+        next: { kind: 'or', left: { kind: 'not', child: c.left }, right: { kind: 'not', child: c.right } },
+        rule: '¬(P ∧ Q) ⇒ ¬P ∨ ¬Q',
+      };
+    if (c.kind === 'or')
+      return {
+        next: { kind: 'and', left: { kind: 'not', child: c.left }, right: { kind: 'not', child: c.right } },
+        rule: '¬(P ∨ Q) ⇒ ¬P ∧ ¬Q',
+      };
+    if (c.kind === 'impl')
+      return {
+        next: { kind: 'and', left: c.left, right: { kind: 'not', child: c.right } },
+        rule: '¬(P → Q) ⇒ P ∧ ¬Q',
+      };
+    if (c.kind === 'iff')
+      return {
+        next: {
+          kind: 'or',
+          left: { kind: 'and', left: c.left, right: { kind: 'not', child: c.right } },
+          right: { kind: 'and', left: c.right, right: { kind: 'not', child: c.left } },
+        },
+        rule: '¬(P ↔ Q) ⇒ (P ∧ ¬Q) ∨ (Q ∧ ¬P)',
+      };
+    return null;
+  }
+  if (isAtomNode(n)) return null;
+  if (n.kind === 'forall' || n.kind === 'exists') {
+    const hit = quantNegRedex(n.child);
+    return hit ? { next: { ...n, child: hit.next }, rule: hit.rule } : null;
+  }
+  const l = quantNegRedex(n.left);
+  if (l) return { next: { ...n, left: l.next }, rule: l.rule };
+  const r = quantNegRedex(n.right);
+  return r ? { next: { ...n, right: r.next }, rule: r.rule } : null;
+}
+
+/**
+ * The ticket’s ε-δ negation as a machine: wrap the statement in ¬, then push it inward one visible
+ * rewrite at a time. Every line is a complete formula, and the last line is re-checked against ¬φ on
+ * the domain so a missed flip cannot survive.
+ */
+export function negateQuant(node: QuantNode, dom: QuantStructure): QuantNegation {
+  const start: QuantNode = { kind: 'not', child: node };
+  const steps: QuantRewrite[] = [];
+  let cur: QuantNode = start;
+  for (let i = 0; i < 40; i += 1) {
+    const hit = quantNegRedex(cur);
+    if (!hit) break;
+    steps.push({ from: quantText(cur), to: quantText(hit.next), rule: hit.rule });
+    cur = hit.next;
+  }
+  return {
+    steps,
+    result: cur,
+    text: quantText(cur),
+    isNnf: nnfClean(cur),
+    agrees: evalQuant(start, dom) === evalQuant(cur, dom),
+    originalHolds: evalQuant(node, dom),
+  };
+}
+
+export interface QuantPreset {
+  id: string;
+  structure: QuantStructureId;
+  source: string;
+  note: string;
+}
+
+export const QUANT_PRESETS: QuantPreset[] = [
+  {
+    id: 'primeToBig',
+    structure: 'numbers',
+    source: '∀x (P(x) → Q(x))',
+    note: '“Every prime in D exceeds 3.” False — and the bench has to name the x that breaks it.',
+  },
+  {
+    id: 'primeNotBig',
+    structure: 'numbers',
+    source: '∃x (P(x) ∧ ¬Q(x))',
+    note: 'The line above with ¬ pushed through ∀ and →: the ticket’s ¬(∀x φ) ≡ ∃x ¬φ in one example.',
+  },
+  {
+    id: 'orSplit',
+    structure: 'numbers',
+    source: '∀x (P(x) ∨ Q(x))',
+    note: 'True — every element here is either prime or bigger than 3.',
+  },
+  {
+    id: 'splitOr',
+    structure: 'numbers',
+    source: '∀x P(x) ∨ ∀x Q(x)',
+    note: 'False. Together they cover D, neither one alone does: ∀ does not distribute over ∨.',
+  },
+  {
+    id: 'depends',
+    structure: 'numbers',
+    source: '∀x ∃y (x ≠ y)',
+    note: 'y is chosen after x, so it may depend on x — true as soon as D has two elements.',
+  },
+  {
+    id: 'fixed',
+    structure: 'numbers',
+    source: '∃y ∀x (y ≠ x)',
+    note: 'Same symbols, y fixed first — the single choice x = y defeats the whole statement.',
+  },
+  {
+    id: 'nestedChain',
+    structure: 'numbers',
+    source: '∀x (P(x) → ∃y (Q(y) ∧ x ≠ y))',
+    note: 'The ε-δ shape: ∀, then →, then ∃ inside it. Negate it and watch each symbol flip in turn.',
+  },
+  {
+    id: 'hasNeighbour',
+    structure: 'graph',
+    source: '∀x ∃y Adj(x, y)',
+    note: '“Everyone has a neighbour.” The isolated vertex e is the counterexample.',
+  },
+  {
+    id: 'starVertex',
+    structure: 'graph',
+    source: '∃y ∀x Adj(x, y)',
+    note: '“One vertex is adjacent to all of them.” False, and e is why in both readings.',
+  },
+  {
+    id: 'hasMultiple',
+    structure: 'divides',
+    source: '∀x ∃y Dvd(x, y)',
+    note: 'Every element divides something — itself counts.',
+  },
+  {
+    id: 'commonMultiple',
+    structure: 'divides',
+    source: '∃y ∀x Dvd(x, y)',
+    note: 'One y serves everybody: 12. Swapping quantifiers does not always change the truth, so check instead of assuming.',
+  },
+];
+
+// ============================================================================
 // 4. DIJKSTRA SHORTEST PATH (Multi-Preset) & MINIMUM SPANNING TREE (MST)
 // ============================================================================
 

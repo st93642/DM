@@ -14,7 +14,9 @@ all content is static data in `src/data`, and every diagram is inline SVG.
   and pixel-ratio readings beside it),
   Boolean ANF & Post (truth vectors,
   Zhegalkin ANF, Post classes + an interactive Karnaugh map with prime-implicant loops and a
-  minimality checker), Graph Metrics
+  minimality checker) and a predicates & quantifiers bench that unrolls every ∀ and ∃ into the
+  conjunction or disjunction it is over a domain you can count, names the witness or the
+  counterexample, and pushes ¬ inward one complete formula per line), Graph Metrics
   (colouring, matrices, Havel–Hakimi, plane maps + the geometric dual `G*`, a Hamilton-walk
   bench that runs Dirac/Ore, grades your clicked cycle and proves the Petersen graph has none,
   and a wrap-around torus sheet where K₃,₃, K₅, K₇ and Q₄ finally draw without a single
