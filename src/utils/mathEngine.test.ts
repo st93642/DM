@@ -205,12 +205,15 @@ test('compendium contains all 12 tickets, 36 questions, >= 4.5 handwritten pages
   for (const ticket of EXAM_TICKETS) {
     for (const q of ticket.questions) {
       assert.ok(q.labLink && labIds.has(q.labLink), `Question ${q.id} links to no lab`);
+      let strategies = 0;
       for (const block of q.sections) {
-        if (block.type === 'callout' && block.label === 'Exam Strategy') strategyCallouts += 1;
+        if (block.type === 'callout' && block.label === 'Exam Strategy') strategies += 1;
       }
+      assert.ok(strategies >= 1, `Question ${q.id} has no Exam Strategy callout`);
+      strategyCallouts += strategies;
     }
   }
-  assert.equal(strategyCallouts, 31, 'raises as more questions gain a strategy callout');
+  assert.equal(strategyCallouts, 37, 'raises when a question gains a second playbook');
 
   assert.equal(totalQuestions, 36);
 });

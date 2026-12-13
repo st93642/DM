@@ -258,6 +258,17 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
               'A looped vertex is not isolated: d(e) = 2 with a single loop. Isolated means d = 0 and no loop at all.',
             ],
           },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Split the count into two columns before you total anything: for every vertex list the arcs that ARRIVE and the arcs that DEPART, then read d⁻, d⁺ and d = d⁻ + d⁺ off those lists. The table is the answer here — six rows plus the Σ row where ∑d⁻ = ∑d⁺ = |E| = 10 and ∑d(v) = 20 = 2|E|. Labs → “Graph Metrics Lab” → the Digraphs tab builds exactly this table: the Σ row reads “✓ ∑d⁻ = ∑d⁺ = 10 = |E| — the handshaking count for digraphs closes” once the ten arcs are on the plate, and each corner carries its own (d⁻, d⁺) pair under it.',
+              'Classify from the columns, not from the drawing: d⁻ = 0 is a source, d⁺ = 0 is a sink, d⁻ = d⁺ is balanced, and the tab tags each corner source / sink / balanced / uneven / idle for you. Figure 9.2 has exactly one source (u₁) and NO sink, because u₆ still exits to u₅ — “there are no sinks” is a real answer, not a missed count.',
+              'A self-loop is two incidences and the same decision in both directions: +1 to d⁻ AND +1 to d⁺, which is why u₆ reads (2, 2) and stays balanced. The Self-loop tool on that tab says it in the status line — “it contributes +1 to d⁻ AND +1 to d⁺, so its total degree grows by 2” — and the incidence matrix prints an all-zero column for that arc, since −1 and +1 land in the same row. A corner with d = 0 (idle, no loop) is the opposite case; do not merge the two.',
+              'Use the matrix as the audit: rows are d⁺ and columns are d⁻, so row u₃ answers “where can I get to from u₃?” and column u₃ answers “who can arrive here?”. Then tap “Flip every arrow” to rebuild the converse — the two columns swap and the source becomes the sink while the components and the corners on a cycle stay put. If your own table does not flip that way, one count came off the wrong end of an arc.',
+              'For the counting parts, write the identity before the arithmetic: 3·4 + 3k = 2·21 gives k = 10 and n = 13; k·n must be even and realisable, so 3-regular on 7 corners is impossible while Q₃ has 24 / 2 = 12 edges. Reproduce the reduction on the “Havel–Hakimi Degree Tester” tab — paste (4,4,4,4,2) and the verdict is “NOT graphical — Havel–Hakimi produced a negative degree at Step 3.” with the trace (4,4,4,4,2) → (3,3,3,1) → (2,2,0) → (1,−1); paste (5,5,4,4,3,3,2,2) for the 5-step chain ending “GRAPHICAL — Reduces cleanly to all zeros in 5 steps (realizable as a simple 8-vertex, 14-edge graph)”. The Odd Sum chip is the parity case in one tap: “sum of degrees ∑ d(v) = 21 is ODD, violating the Handshaking Lemma”.',
+            ],
+          },
         ],
       },
       {
@@ -334,6 +345,17 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             ],
             conclusion:
               'All five Post classes are escaped ⇒ {⊕, ∧, 1} is functionally complete! Test any custom basis live in the Boolean ANF & Post Lab.',
+          },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Post’s criterion is a column test, not a feeling: lay the five classes out as columns T₀, T₁, S, M, L, put your functions in the rows, and demand at least one “−” in every column. A column that is all “+” means the whole basis is trapped inside a closed class, so the answer is INCOMPLETE with that class named — and a “−” only ever serves the column it sits in, which is how a four-function basis still dies on one.',
+              'Rehearse it rather than redrawing the table: Labs → “Boolean / Post Lab” ends with the “Post Completeness Basis Checker (Ticket 9 Q3)”. Tap a function chip and the verdict line is the sentence to copy — “COMPLETE BASIS — Escapes all five Post classes (T₀, T₁, S, M, L), so {0, x → y} can build every Boolean function.” for {→, 0}, and “INCOMPLETE — Wholly trapped inside Post class L.” for {⊕, 1, ¬}. The four chips above it are the four systems this ticket discusses — {→, 0}, {⊕, ∧, 1}, {⊕, 1, ¬} and {↑} — so the trap class is read off the screen instead of inferred from memory.',
+              'Expect more than one trap and name all of them: {∧, ∨} is caught three times over (“INCOMPLETE — Wholly trapped inside Post classes T₀, T₁, M”), while {→} alone is trapped only in T₁ — one constant is exactly what it was missing, which is why {→, 0} works and {→} does not. NAND and NOR each carry “−” in all five columns; that single row is the whole proof that one gate can be a universal basis, and it is the fastest line to open the answer with.',
+              'Each column has a one-line test you can run on a function you invent, and the lab applies all five to the current truth vector: T₀ is α[0] = 0, T₁ is α[7] = 1, S is “dual equals itself”, M is no output dropping from 1 to 0 when an input 0 becomes 1, and L is the ANF degree. Load “Majority Maj(x,y,z)” and the vector (00010111) equals its own dual with T₀ +, T₁ +, S +, M +, L −; load “Linear Parity x ⊕ y ⊕ z” and (01101001) is also self-dual but reads M − and L +. Self-duality alone separates nothing — the M and L columns are what split those two examples.',
+              'Anchor the L escape in the Zhegalkin card, because that is a witness an examiner can check: parity prints z ⊕ y ⊕ x at Degree 1, so it is in L, while Maj prints yz ⊕ xz ⊕ xy at Degree 2 — a quadratic term is precisely the proof that f ∉ L, which is the step that makes {⊕, ∧, 1} complete. Then close with the two constructions the sufficiency sketch promises: ¬x derived from a function outside M, and x ∧ y extracted from the nonlinear function outside L once 0, 1 and ¬ are available. Tap “+ Current f(x,y,z)” to drop the function you edited into the basis and watch the verdict rebuild.',
+            ],
           },
         ],
       },
@@ -542,6 +564,17 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             ],
             finalAnswer: 'On "0011": 0011 → X0Y1 → XXYY → S0 (ACCEPT). On "001": 001 → X0Y → hits B in S2 (REJECT).',
           },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Fix the contract before the first quintuple: the alphabet, the start state, which states are stop states, where the head stands at step 0, and what the answer is carried by. Then write the program as a grid — one row per state, one column per symbol read — and leave the blank column visible, because a design dies at a pair it actually reaches but never defines.',
+              'Design 1 of this ticket is a shipped program, so the trace can be copied instead of trusted: Labs → “Turing Machine Tape” → “Even Parity Decider (Even # of 1s) — Ticket 10”, then tap the sample buttons 1010 and 111. They stop after 5 and 4 transitions with “ACCEPTED — Even # of 1s (stopped in S0)” and “REJECTED — Odd # of 1s (stopped in S3)”, and the tape comes out identical to the input — this machine only moves, so the two rows of the table really are the whole design.',
+              'Count transitions, not rows. The header reads “Step 5 / 5” while the table shows 6 lines because the last one is the STOP configuration rather than a quintuple. Parity costs |w| + 1, the incrementer needs 10 steps on 1011 and 8 on 111, and the copier on “Unary Word Copier (aⁿ → aⁿ B aⁿ) — Ticket 10 Exam” costs 8 for a, 18 for aa and 32 for aaa. A cost answer that says “n + 1” without saying what n counts is the mark people lose here.',
+              'Copy the lab’s configuration format, since it is the format a marker can follow: S1, B [1] 0 1 0 B — state, comma, the tape with the head cell bracketed, unused blanks trimmed but one B kept on each side. Tap any trace row (or use Prev / Next / Animate) to see the exact quintuple used at that step; the Quintuple slot prints NO RULE (STOP) when no rule covers the pair, which is the failure you have to be able to spot in your own machine. Two boundary checks worth writing: an empty input on the parity program is legal and ACCEPTS in 1 step, and typing 2 is refused with “Enter up to 14 binary digits (0 and 1 only)”. An undefined (state, symbol) pair or an off-alphabet symbol is a fact to state, never to imagine.',
+              'For the designs the bench does not ship — the 0ⁿ1ⁿ decider above, or your own copy machine — hold yourself to the same audit on paper: draw the state × symbol grid, mark every pair your written trace visits, and show each one has a rule; then check the tape you promise at the halt, because a decider that stops with X and Y markers still has a readable tape but no answer in the agreed form. Say which of the two conventions you are using (accept/reject in the stop state versus a cleaned value on the tape) in the first line, and the last configuration line proves it.',
+            ],
+          },
         ],
       },
       {
@@ -610,6 +643,17 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             ],
             conclusion:
               'On sparse graphs where m = O(n), Adjacency Lists / CSR use ~2,000× less RAM than an Adjacency Matrix and make BFS/Dijkstra vastly faster.',
+          },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Name n, m and the encoding in the first sentence, then let the sizes follow: an adjacency matrix is n × n = n² cells whether the edges exist or not, an incidence matrix is n × m with two marks per column, an edge list is m records, and adjacency lists are n headers plus 2m entries. Four encodings of one graph — the answer is graded on being able to write all four for the same five edges, not on defining them.',
+              'Measure the claim on a real graph before quoting it. In Labs → “Graph Metrics Lab”, wheel W₅ has |V| = 6 and |E| = 10, so A is 36 cells holding only 2m = 20 ones and B is a 6 × 10 grid with the same 20 marks; the 7-vertex tree preset is 49 cells for 12 ones, about a quarter filled. Then scale to the road network here: 10⁸ cells = 400 MB against 200 KB for the lists. The fill percentage is the argument, not the two big numbers.',
+              'Cross-check the encodings against each other — that is how a dropped edge gets caught before the paper is handed in: the 1-positions in row v of A must be exactly the neighbours in Adj[v], the column sums of A must equal the degree sequence printed beside the tabs, and every column of B must have its two marks in the rows of its two ends. The four tabs — “Distance d(u,v) & e(v)”, “Adjacency A”, “2-Step Walks A²”, “Incidence B” — are all rebuilt from one edge list, which is the point of the last row of the comparison table.',
+              'Justify “best for” instead of asserting it. A answers “is (u,v) an edge?” in O(1), and A² counts 2-step walks: the entry (u, v) of A² is the number of common neighbours of u and v, which is the same reading used for isomorphism invariants in Ticket 6 — so matrix storage is what makes walk and closure arithmetic cheap. Lists touch only the edges that exist, so BFS, DFS and Dijkstra run in Θ(n + m) there, and Kruskal or Bellman-Ford want the raw edge list because they sort or relax edges, not vertices.',
+              'For the directed case, state the incidence convention before writing B: one column per arc, −1 at the tail and +1 at the head, so B is n × m rather than square, each column sums to 0, and a row sums to d⁻ − d⁺. The Digraphs tab prints all of that, including the all-zero column a self-loop produces (−1 and +1 cancel inside one row) where the undirected rule would have written a 2. Close the conversion with CSR built from your own lists — offsets are cumulative out-degrees, so Figure 10.2 gives [0, 2, 3, 5, 5] with targets and weights running parallel, and the final offset must equal m.',
+            ],
           },
         ],
       },
@@ -785,6 +829,17 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
               { label: 'Trace on 111011 (3 − 2)', detail: '111011 → B1101B → BB10BB → erase separator 0 → BBB1BB (= 1₁₀ ✓).' },
             ],
             finalAnswer: 'Together, unary addition, doubling, and proper subtraction show how all primitive arithmetic builds from elementary Turing quintuples.',
+          },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Commit to an encoding first, because the two conventions cost completely different runs for the same sum. The 1ˣ01ʸ machine must reach the far end of the block and erase one 1, so it spends 2(x + y) + 4 transitions — 8 on 101, 14 on 110111, 28 on 1111011111111. The official 1^{n+1}*1^{m+1} variant only deletes the first two marks and rewrites the star, so it never walks over the right operand: n + 2 transitions, and 11111111*11111111 costs the same 9 as 11111111*1. Quote the formula, then one measured run beside it.',
+              'Both designs are shipped programs, so copy the trace rather than reconstructing it: Labs → “Turing Machine Tape” → “Unary Addition f(x,y) = x + y (1ˣ01ʸ) — Ticket 11” with the sample chip 110111 verdicts 2 + 3 = 5 (tape: 11111), and “Unary Addition (1^(n+1)*1^(m+1)) — Ticket 11 Exam” with 11*111 verdicts 1₁₀ + 2₁₀ = 3₁₀ (unary 1^{4} = "1111"). Tap a row of the trace table to freeze the configuration line you want, and remember the table has one more row than the step count — 15 lines for those 14 transitions — because the last line is the STOP configuration and not a quintuple.',
+              'Do not “correct” the ticket’s state letters. The official variant starts in S0 and stops in S3, and the program loaded in the bench does exactly that: its step-0 line for 1*1 reads S0, B [1] * 1 B. Write the start/stop pair in your own first line, because a marker cannot tell S3-is-the-halt from S3-is-a-reject unless you say which.',
+              'Prove the zero case; it is the reason the n + 1 code exists. Under 1^{n+1}*1^{m+1}, 0 + 0 is 1*1 and finishes on a tape holding a single 1 in 2 steps, and 0 + 2 is 1*111 → 111 — both fired by the single rule (S1, *, S3, B, R) that applies when the left block has only one 1. Now try to type 0 into the 1ˣ01ʸ program: it refuses with “Enter unary pair 1ˣ01ʸ (e.g., 110111 for 2 + 3, max 8 ones per side).”, because that encoding cannot write zero at all. One sentence contrasting those two behaviours answers the “why this encoding” part.',
+              'Doubling and monus are not in the bench, so they are graded on paper — hold yourself to the two checks the runnable ones make easy. First, the audit of pairs: every (state, symbol) combination your written trace reaches must have a rule, and a configuration triple (state, tape, head) that repeats verbatim is a proof of non-termination, i.e. f(x) undefined. Second, the tape is the answer here, unlike the Ticket 10 decider whose stop state is: the doubling machine must turn every X and Y back into 1 and park the head on the first symbol before it halts, so 11 really ends as 1111 and not as XXYY.',
+            ],
           },
         ],
       },
@@ -1167,6 +1222,17 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             ],
             conclusion:
               'Choosing the 1^{n+1} unary encoding eliminates empty-block ambiguity and keeps Turing quintuple tables compact.',
+          },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Open with the encoding decision, because the rest of the answer is graded against it: 1^{x+1} for one number, 1^{n+1}*1^{m+1} or 1ˣ01ʸ for a pair, plain binary with the most significant bit on the left for arithmetic, and a separator that is not part of the data alphabet. Then state the head contract — step 0 has the head on the first symbol of the word with B everywhere else — since every later configuration line is read relative to it.',
+              'The bench ships both unary conventions for the same sum, so compare them instead of describing them. Labs → “Turing Machine Tape” → “Unary Addition f(x,y) = x + y (1ˣ01ʸ) — Ticket 11” on 110111 reports “2 + 3 = 5 (tape: 11111)”, halts in S0 and spends 14 transitions; “Unary Addition (1^(n+1)*1^(m+1)) — Ticket 11 Exam” on 11*111 reports “1₁₀ + 2₁₀ = 3₁₀ (unary 1^{4} = "1111")” and halts in S3 after 3. That second machine simply deletes the first two marks of the left block and rewrites the star as one 1 — for n = 0 the second delete lands on the star itself.',
+              'Prove the zero boundary; it is the whole payoff of the convention. Under 1^{n+1}*1^{m+1}, 0 + 0 is written 1*1 and the run ends at S3, B [1] B — a single 1 on the tape, unmistakably the value 0. Feed the 1ˣ01ʸ program something without two non-empty blocks and it refuses outright: “Enter unary pair 1ˣ01ʸ (e.g., 110111 for 2 + 3, max 8 ones per side).” That encoding cannot write zero, and one sentence about it is the strongest justification you can give for choosing 1^{n+1}.',
+              'Say what carries the answer before you write a single rule. For a decider the stop state is the verdict — parity on 111 halts in S3 = REJECT while 1010 halts in S0 = ACCEPT — and for a function computer the tape is the answer, so the helper marks have to be erased and the head brought back to the first symbol. Note that the letters mean nothing on their own: S3 is a REJECT in the parity decider and the ordinary halt state of the Ticket 11 exam adder. The lab prints both halves of the contract for a calculator (“Stopped in S… · Tape = …” plus the decoded value) and only the verdict for a decider, which is the split your answer should mirror.',
+              'Rehearse each style at its cheapest and copy the last row of the trace as your output line: the incrementer turns 1011 into 1100 in 10 steps with the head home on the first symbol, “Unary Word Copier (aⁿ → aⁿ B aⁿ) — Ticket 10 Exam” leaves aaBaa after 18, and “Prepend "0" to Word — Ticket 5 Exam Supplement” on 101 gives 0101 in 2 steps — the cheapest output-longer-than-input case there is, since S1 walks left off the word and the blank column writes the 0. Tap through those STOP rows once and the input/output table in this question writes itself.',
+            ],
           },
         ],
       },
