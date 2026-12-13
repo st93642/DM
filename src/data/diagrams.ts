@@ -360,6 +360,88 @@ export const DIAGRAMS: Record<string, DiagramAsset> = {
       </g>
     </svg>`,
   },
+  't8-gates-catalog': {
+    id: 't8-gates-catalog',
+    figureNumber: 'Figure 8.0',
+    title: 'Complete Catalog of the 7 Standard IEEE/ANSI Logic Gates',
+    caption:
+      'Standard combinational logic symbols and algebraic definitions: Inverter (NOT), basic primitives (AND, OR), universal gates (NAND ↑, NOR ↓), and parity/equivalence gates (XOR ⊕, XNOR ↔).',
+    svg: `<svg viewBox="0 0 640 248" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Catalog of all 7 standard logic gates: NOT, AND, OR, NAND, NOR, XOR, XNOR">
+      <rect width="640" height="248" rx="10" fill="#ffffff"/>
+      <text x="320" y="20" font-family="system-ui, sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#0f172a">IEEE/ANSI Standard Logic Gate Reference</text>
+
+      <!-- Row 1: NOT, AND, OR, NAND -->
+      <!-- 1. NOT -->
+      <rect x="14" y="32" width="144" height="94" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+      <text x="86" y="48" font-family="system-ui, sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="#b45309">NOT (Inverter)</text>
+      <g stroke="#334155" stroke-width="1.8" fill="none">
+        <line x1="34" y1="78" x2="62" y2="78"/><line x1="108" y1="78" x2="136" y2="78"/>
+      </g>
+      <polygon points="62,62 98,78 62,94" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+      <circle cx="103" cy="78" r="4.5" fill="#ffffff" stroke="#b45309" stroke-width="2"/>
+      <text x="86" y="116" font-family="ui-monospace, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#0f172a">¬x  (x̄)</text>
+
+      <!-- 2. AND -->
+      <rect x="170" y="32" width="144" height="94" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+      <text x="242" y="48" font-family="system-ui, sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="#1d4ed8">AND</text>
+      <g stroke="#334155" stroke-width="1.8" fill="none">
+        <line x1="190" y1="68" x2="216" y2="68"/><line x1="190" y1="88" x2="216" y2="88"/><line x1="268" y1="78" x2="294" y2="78"/>
+      </g>
+      <path d="M216 60 L248 60 A18 18 0 0 1 248 96 L216 96 Z" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+      <text x="242" y="116" font-family="ui-monospace, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#0f172a">x ∧ y  (x·y)</text>
+
+      <!-- 3. OR -->
+      <rect x="326" y="32" width="144" height="94" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+      <text x="398" y="48" font-family="system-ui, sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="#0f766e">OR</text>
+      <g stroke="#334155" stroke-width="1.8" fill="none">
+        <line x1="346" y1="68" x2="376" y2="68"/><line x1="346" y1="88" x2="376" y2="88"/><line x1="428" y1="78" x2="452" y2="78"/>
+      </g>
+      <path d="M370 60 Q382 78 370 96 Q408 96 428 78 Q408 60 370 60 Z" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+      <text x="398" y="116" font-family="ui-monospace, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#0f172a">x ∨ y</text>
+
+      <!-- 4. NAND -->
+      <rect x="482" y="32" width="144" height="94" rx="8" fill="#fef2f2" stroke="#fecaca" stroke-width="1.4"/>
+      <text x="554" y="48" font-family="system-ui, sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="#dc2626">NAND ★ Universal</text>
+      <g stroke="#334155" stroke-width="1.8" fill="none">
+        <line x1="500" y1="68" x2="524" y2="68"/><line x1="500" y1="88" x2="524" y2="88"/><line x1="584" y1="78" x2="608" y2="78"/>
+      </g>
+      <path d="M524 60 L554 60 A18 18 0 0 1 554 96 L524 96 Z" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+      <circle cx="577" cy="78" r="4.5" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+      <text x="554" y="116" font-family="ui-monospace, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#991b1b">x ↑ y = ¬(x∧y)</text>
+
+      <!-- Row 2: NOR, XOR, XNOR (centered 3 cards) -->
+      <!-- 5. NOR -->
+      <rect x="52" y="138" width="166" height="96" rx="8" fill="#fff7ed" stroke="#fed7aa" stroke-width="1.4"/>
+      <text x="135" y="155" font-family="system-ui, sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="#c2410c">NOR ★ Universal</text>
+      <g stroke="#334155" stroke-width="1.8" fill="none">
+        <line x1="74" y1="175" x2="106" y2="175"/><line x1="74" y1="195" x2="106" y2="195"/><line x1="166" y1="185" x2="194" y2="185"/>
+      </g>
+      <path d="M100 167 Q112 185 100 203 Q138 203 158 185 Q138 167 100 167 Z" fill="#ffffff" stroke="#c2410c" stroke-width="2"/>
+      <circle cx="163" cy="185" r="4.5" fill="#ffffff" stroke="#c2410c" stroke-width="2"/>
+      <text x="135" y="223" font-family="ui-monospace, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#9a3412">x ↓ y = ¬(x∨y)</text>
+
+      <!-- 6. XOR -->
+      <rect x="237" y="138" width="166" height="96" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+      <text x="320" y="155" font-family="system-ui, sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="#6d28d9">XOR (Odd Parity)</text>
+      <g stroke="#334155" stroke-width="1.8" fill="none">
+        <line x1="258" y1="175" x2="290" y2="175"/><line x1="258" y1="195" x2="290" y2="195"/><line x1="348" y1="185" x2="378" y2="185"/>
+      </g>
+      <path d="M282 167 Q294 185 282 203" fill="none" stroke="#6d28d9" stroke-width="2"/>
+      <path d="M290 167 Q302 185 290 203 Q328 203 348 185 Q328 167 290 167 Z" fill="#f5f3ff" stroke="#6d28d9" stroke-width="2"/>
+      <text x="320" y="223" font-family="ui-monospace, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#0f172a">x ⊕ y (mod 2 sum)</text>
+
+      <!-- 7. XNOR -->
+      <rect x="422" y="138" width="166" height="96" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+      <text x="505" y="155" font-family="system-ui, sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="#0369a1">XNOR (Equivalence)</text>
+      <g stroke="#334155" stroke-width="1.8" fill="none">
+        <line x1="440" y1="175" x2="472" y2="175"/><line x1="440" y1="195" x2="472" y2="195"/><line x1="538" y1="185" x2="566" y2="185"/>
+      </g>
+      <path d="M464 167 Q476 185 464 203" fill="none" stroke="#0369a1" stroke-width="2"/>
+      <path d="M472 167 Q484 185 472 203 Q510 203 530 185 Q510 167 472 167 Z" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/>
+      <circle cx="535" cy="185" r="4.5" fill="#ffffff" stroke="#0369a1" stroke-width="2"/>
+      <text x="505" y="223" font-family="ui-monospace, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#0f172a">x ↔ y = ¬(x⊕y)</text>
+    </svg>`,
+  },
   't8-half-adder': {
     id: 't8-half-adder',
     figureNumber: 'Figure 8.1',
@@ -913,6 +995,59 @@ export const DIAGRAMS: Record<string, DiagramAsset> = {
       <rect x="452" y="46" width="48" height="36" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/><text x="476" y="68" font-family="ui-monospace, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#1d4ed8">AND</text>
       <rect x="532" y="85" width="46" height="36" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/><text x="555" y="107" font-family="ui-monospace, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#0f766e">OR</text>
       <text x="598" y="134" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" text-anchor="middle" fill="#0f766e">(p∧¬q)∨¬r</text>
+    </svg>`,
+  },
+  'sup-test4-circuits': {
+    id: 'sup-test4-circuits',
+    figureNumber: 'Figure P4.1',
+    title: 'Official Test Problem #4 (Rosen #40): De Morgan NAND & NOR Equivalences',
+    caption:
+      'Left (4a): Inverters on p and q feeding an OR gate yields ¬p ∨ ¬q ≡ ¬(p ∧ q) = p ↑ q (NAND). Right (4b): p ∨ (¬p ∧ q) followed by an inverter simplifies by absorption to ¬(p ∨ q) ≡ ¬p ∧ ¬q = p ↓ q (NOR).',
+    svg: `<svg viewBox="0 0 640 186" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Official Test Problem 4a and 4b combinational logic circuits">
+      <rect width="640" height="186" rx="10" fill="#ffffff"/>
+      <line x1="305" y1="16" x2="305" y2="174" stroke="#e2e8f0" stroke-dasharray="5,4"/>
+
+      <!-- Left: Circuit (4a) -->
+      <text x="150" y="21" font-family="system-ui, sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#1d4ed8">Test #4(a): ¬p ∨ ¬q ≡ p ↑ q (NAND)</text>
+      <g font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#0f172a">
+        <text x="20" y="66">p</text><text x="20" y="130">q</text>
+      </g>
+      <g stroke="#334155" stroke-width="2" fill="none">
+        <line x1="36" y1="62" x2="70" y2="62"/><line x1="112" y1="62" x2="144" y2="62"/><line x1="144" y1="62" x2="144" y2="84"/><line x1="144" y1="84" x2="170" y2="84"/>
+        <line x1="36" y1="126" x2="70" y2="126"/><line x1="112" y1="126" x2="144" y2="126"/><line x1="144" y1="126" x2="144" y2="104"/><line x1="144" y1="104" x2="170" y2="104"/>
+        <line x1="224" y1="94" x2="278" y2="94"/>
+      </g>
+      <polygon points="70,48 102,62 70,76" fill="#fef3c7" stroke="#b45309" stroke-width="2"/><circle cx="107" cy="62" r="4.5" fill="#ffffff" stroke="#b45309" stroke-width="2"/>
+      <polygon points="70,112 102,126 70,140" fill="#fef3c7" stroke="#b45309" stroke-width="2"/><circle cx="107" cy="126" r="4.5" fill="#ffffff" stroke="#b45309" stroke-width="2"/>
+      <path d="M164 74 Q177 94 164 114 Q204 114 224 94 Q204 74 164 74 Z" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+      <text x="193" y="98" font-family="ui-monospace, monospace" font-size="10" font-weight="700" text-anchor="middle" fill="#0f766e">OR</text>
+      <text x="128" y="54" font-family="ui-monospace, monospace" font-size="10" font-weight="700" fill="#b45309">¬p</text>
+      <text x="128" y="144" font-family="ui-monospace, monospace" font-size="10" font-weight="700" fill="#b45309">¬q</text>
+      <text x="256" y="84" font-family="ui-monospace, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#dc2626">¬p∨¬q</text>
+      <text x="150" y="166" font-family="system-ui, sans-serif" font-size="10.5" text-anchor="middle" fill="#475569">Bubble-pushing converts (¬,¬)+OR into 1 NAND gate</text>
+
+      <!-- Right: Circuit (4b) -->
+      <text x="472" y="21" font-family="system-ui, sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#c2410c">Test #4(b): ¬(p ∨ (¬p ∧ q)) ≡ p ↓ q (NOR)</text>
+      <g font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#0f172a">
+        <text x="322" y="64">p</text><text x="322" y="132">q</text>
+      </g>
+      <g stroke="#334155" stroke-width="1.9" fill="none">
+        <line x1="336" y1="60" x2="486" y2="60"/><line x1="486" y1="60" x2="486" y2="76"/>
+        <line x1="354" y1="60" x2="354" y2="104"/><line x1="354" y1="104" x2="372" y2="104"/>
+        <line x1="410" y1="104" x2="424" y2="104"/>
+        <line x1="336" y1="128" x2="424" y2="128"/>
+        <line x1="470" y1="116" x2="480" y2="116"/><line x1="480" y1="116" x2="480" y2="96"/><line x1="480" y1="96" x2="492" y2="96"/>
+        <line x1="540" y1="86" x2="554" y2="86"/><line x1="594" y1="86" x2="622" y2="86"/>
+      </g>
+      <circle cx="354" cy="60" r="3" fill="#334155"/>
+      <polygon points="372,92 400,104 372,116" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/><circle cx="405" cy="104" r="4" fill="#ffffff" stroke="#b45309" stroke-width="1.8"/>
+      <path d="M424 98 L452 98 A18 18 0 0 1 452 134 L424 134 Z" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/>
+      <text x="444" y="120" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" text-anchor="middle" fill="#1d4ed8">AND</text>
+      <path d="M486 68 Q498 86 486 104 Q522 104 540 86 Q522 68 486 68 Z" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.8"/>
+      <text x="513" y="90" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0f766e">OR</text>
+      <polygon points="554,74 584,86 554,98" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/><circle cx="589" cy="86" r="4" fill="#ffffff" stroke="#b45309" stroke-width="1.8"/>
+      <text x="612" y="76" font-family="ui-monospace, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#c2410c">p↓q</text>
+      <text x="472" y="166" font-family="system-ui, sans-serif" font-size="10.5" text-anchor="middle" fill="#475569">4 gates reduce cleanly to a single NOR gate: ¬(p ∨ q)</text>
     </svg>`,
   },
   'sup-test15-iso': {

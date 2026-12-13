@@ -134,6 +134,8 @@ export const PRACTICE_PROBLEMS: PracticeProblem[] = [
     category: 'logic',
     relatedTickets: [8, 11],
     sourceNote: 'Official Test-Problems Sheet · Problem 4',
+    diagramId: 'sup-test4-circuits',
+    labLink: 'circuit',
     prompt:
       'Find the Boolean output expression for each combinatorial circuit: (a) inverters on p and q feeding an OR gate; (b) p and (¬p ∧ q) feeding an OR gate followed by an output inverter.',
     finalAnswerSummary: '(a) ¬p ∨ ¬q ≡ ¬(p ∧ q) [NAND]; (b) ¬(p ∨ (¬p ∧ q)) ≡ ¬p ∧ ¬q [NOR].',

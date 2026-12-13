@@ -772,7 +772,7 @@ export function getCircuitPresetTruthTable(preset: CircuitId): PresetCircuitRow[
 // 4. DIJKSTRA SHORTEST PATH (Multi-Preset) & MINIMUM SPANNING TREE (MST)
 // ============================================================================
 
-export type DijkstraPresetId = 'compendium' | 'ticket2Exam' | 'test16';
+export type DijkstraPresetId = 'compendium' | 'ticket2Exam' | 'test16' | 'courseLecture6' | 'courseLecture8';
 
 export interface GraphPresetSpec {
   id: DijkstraPresetId;
@@ -867,6 +867,64 @@ export const DIJKSTRA_PRESETS: Record<DijkstraPresetId, GraphPresetSpec> = {
       { u: 'c', v: 'z', w: 2 },
       { u: 'd', v: 'e', w: 3 },
       { u: 'e', v: 'z', w: 1 },
+    ],
+  },
+  courseLecture6: {
+    id: 'courseLecture6',
+    name: 'Lecture 6-Node Network (A → D/E = 20, Undirected)',
+    directed: false,
+    defaultSource: 'A',
+    targetHint: 'E',
+    nodes: ['A', 'B', 'C', 'D', 'E', 'F'],
+    coords: {
+      A: { x: 90, y: 185 },
+      B: { x: 265, y: 205 },
+      C: { x: 255, y: 120 },
+      D: { x: 455, y: 175 },
+      E: { x: 445, y: 55 },
+      F: { x: 185, y: 50 },
+    },
+    edges: [
+      { u: 'A', v: 'B', w: 7 },
+      { u: 'A', v: 'C', w: 9 },
+      { u: 'A', v: 'F', w: 14 },
+      { u: 'B', v: 'C', w: 10 },
+      { u: 'B', v: 'D', w: 15 },
+      { u: 'C', v: 'D', w: 11 },
+      { u: 'C', v: 'F', w: 2 },
+      { u: 'D', v: 'E', w: 6 },
+      { u: 'E', v: 'F', w: 9 },
+    ],
+  },
+  courseLecture8: {
+    id: 'courseLecture8',
+    name: 'Lecture 8-Node Digraph (A → H = 7, Directed)',
+    directed: true,
+    defaultSource: 'A',
+    targetHint: 'H',
+    nodes: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+    coords: {
+      A: { x: 65, y: 125 },
+      B: { x: 195, y: 50 },
+      C: { x: 195, y: 125 },
+      D: { x: 195, y: 200 },
+      E: { x: 365, y: 50 },
+      F: { x: 365, y: 125 },
+      G: { x: 365, y: 200 },
+      H: { x: 535, y: 125 },
+    },
+    edges: [
+      { u: 'A', v: 'B', w: 1 },
+      { u: 'A', v: 'C', w: 1 },
+      { u: 'A', v: 'D', w: 1 },
+      { u: 'B', v: 'E', w: 2 },
+      { u: 'C', v: 'E', w: 3 },
+      { u: 'C', v: 'G', w: 4 },
+      { u: 'D', v: 'G', w: 2 },
+      { u: 'E', v: 'F', w: 6 },
+      { u: 'E', v: 'H', w: 8 },
+      { u: 'F', v: 'G', w: 7 },
+      { u: 'G', v: 'H', w: 4 },
     ],
   },
 };

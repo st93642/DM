@@ -17,10 +17,9 @@ import type { LabId } from '../data/types';
 import { SpatialGraph3DLab } from './SpatialGraph3DLab';
 import { BooleanPostLab } from './BooleanPostLab';
 import { GraphPropertiesLab } from './GraphPropertiesLab';
+import { LogicGateLab } from './LogicGateLab';
 import {
   DIJKSTRA_PRESETS,
-  evaluateCircuitPreset,
-  getCircuitPresetTruthTable,
   MST_COORDS,
   MST_EDGES,
   MST_NODES,
@@ -29,7 +28,6 @@ import {
   runMealy,
   runMst,
   runTuringMachine,
-  type CircuitId,
   type DfaId,
   type DijkstraPresetId,
   type MealyId,
@@ -38,6 +36,7 @@ import {
 
 interface InteractiveLabsProps {
   initialLab?: LabId;
+  isDark?: boolean;
 }
 
 const TM_DEFAULTS: Record<TMProgramId, { sample: string; presets: string[] }> = {
@@ -64,34 +63,7 @@ const MEALY_DEFAULTS: Record<MealyId, { sample: string; presets: string[] }> = {
   binaryAdder: { sample: '110101 + 010110', presets: ['110101 + 010110', '01100 + 10011'] },
 };
 
-const CIRCUIT_META: Record<
-  CircuitId,
-  { label: string; kicker: string; formula: string; varNames: [string, string, string]; simplifiedLabel: string }
-> = {
-  ticket8Fig: {
-    label: 'Ticket 8 · Fig 8.2 (6-Gate Network)',
-    kicker: 'Ticket 8 · Figure 8.2 Formula',
-    formula: 'Y = ((A ∧ ¬B) ∨ (B ⊕ C)) ∧ ¬(A ∧ C)  ≡  (A ∨ B) ⊕ C',
-    varNames: ['A', 'B', 'C'],
-    simplifiedLabel: '(A∨B)⊕C',
-  },
-  ticket8Exam: {
-    label: 'Official Ticket 8 Exam · (p ∧ ¬q) ∨ ¬r',
-    kicker: 'Official Exam Supplement · Ticket 8 Circuit',
-    formula: 'G(p, q, r) = (p ∧ ¬q) ∨ ¬r',
-    varNames: ['p', 'q', 'r'],
-    simplifiedLabel: '(p∧¬q)∨¬r',
-  },
-  test3: {
-    label: 'Official Test #3 · (p ∨ ¬r) ∧ (¬p ∨ (q ∨ ¬r))',
-    kicker: 'Official Test-Problems Sheet · Problem 3 (Figure 3)',
-    formula: 'F(p, q, r) = (p ∨ ¬r) ∧ (¬p ∨ (q ∨ ¬r))  ≡  ¬r ∨ (p ∧ q)',
-    varNames: ['p', 'q', 'r'],
-    simplifiedLabel: '¬r∨(p∧q)',
-  },
-};
-
-export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsProps) {
+export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: InteractiveLabsProps) {
   const [activeLab, setActiveLab] = useState<LabId>(initialLab);
 
   useEffect(() => {
@@ -135,19 +107,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
   const [mealyInput, setMealyInput] = useState<string>('10111');
   const mealyResult = useMemo(() => runMealy(mealyId, mealyInput), [mealyId, mealyInput]);
 
-  // --- Lab 3: Combinational Logic Circuits ---
-  const [circuitId, setCircuitId] = useState<CircuitId>('ticket8Fig');
-  const [bitA, setBitA] = useState<0 | 1>(1);
-  const [bitB, setBitB] = useState<0 | 1>(0);
-  const [bitC, setBitC] = useState<0 | 1>(1);
-  const circuitMeta = CIRCUIT_META[circuitId];
-  const circuitRow = useMemo(
-    () => evaluateCircuitPreset(circuitId, bitA, bitB, bitC),
-    [circuitId, bitA, bitB, bitC]
-  );
-  const circuitTable = useMemo(() => getCircuitPresetTruthTable(circuitId), [circuitId]);
-
-  // --- Lab 4: Graph Algorithms (Dijkstra Multi-Preset + MST Kruskal/Reverse-Delete) ---
+  // --- Lab 4: Graph Algorithms (Dijkstra 5 Presets + MST Kruskal/Reverse-Delete) ---
   const [graphLabMode, setGraphLabMode] = useState<'dijkstra' | 'mst'>('dijkstra');
   const [dijkstraPresetId, setDijkstraPresetId] = useState<DijkstraPresetId>('compendium');
   const [dijkstraSource, setDijkstraSource] = useState<string>('A');
@@ -178,7 +138,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
     {
       id: 'spatial3d',
       label: '3D Polyhedra & Graphs',
-      subtitle: 'Three.js · Tickets 2, 3, 4 & 12',
+      subtitle: 'Three.js · 10 Models · Duals & Circuits',
       icon: <Box className="h-4 w-4" />,
     },
     {
@@ -207,32 +167,34 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
     },
     {
       id: 'circuit',
-      label: 'Logic Circuit Evaluator',
-      subtitle: 'Ticket 8 & Test #3',
+      label: 'Logic Gates & Circuits',
+      subtitle: '7 Gates · 8 Circuits · Builder',
       icon: <Sliders className="h-4 w-4" />,
     },
     {
       id: 'dijkstra',
       label: 'Dijkstra & MST Lab',
-      subtitle: 'Tickets 2, 7 & Test #16',
+      subtitle: '5 Dijkstra Presets & MST',
       icon: <Waypoints className="h-4 w-4" />,
     },
   ];
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <div className="text-xs font-semibold tracking-wide text-blue-700 uppercase">
+      <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+        <div className="text-xs font-semibold tracking-wide text-blue-700 uppercase dark:text-blue-400">
           Offline Practice Tools
         </div>
-        <h1 className="mt-1 font-serif text-2xl font-bold text-slate-900 sm:text-3xl">
+        <h1 className="mt-1 font-serif text-2xl font-bold text-slate-900 sm:text-3xl dark:text-slate-50">
           Interactive Practice Labs
         </h1>
-        <p className="mt-1.5 text-sm text-slate-600">
-          Explore 3D polyhedra, planar Schlegel projections, and max-flow cuts in Three.js, compute
-          Zhegalkin ANF polynomials and Post’s closed classes, verify graph metrics, chromatic
-          colorings, and Havel–Hakimi sequences, or step through Turing machines, finite-state
-          machines, logic circuits, Dijkstra, and MST algorithms completely offline.
+        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+          Explore 10 interactive 3D models (polyhedral faces, Dual G*, Eulerian circuits, Hamiltonian
+          paths, Petersen Graph, binary decision tree, and max-flow cuts) in Three.js, simulate all
+          7 logic gates, 8 combinational circuits, and a live circuit builder with equivalence
+          checks, compute Zhegalkin ANF polynomials and Post’s closed classes, verify graph metrics
+          and Havel–Hakimi sequences, or step through Turing machines, finite-state machines, 5
+          Dijkstra graphs, and MST algorithms completely offline.
         </p>
 
         <div
@@ -251,16 +213,16 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                 onClick={() => setActiveLab(tab.id)}
                 className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-left transition ${
                   active
-                    ? 'border-blue-600 bg-blue-50 text-blue-900'
-                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                    ? 'border-blue-600 bg-blue-50 text-blue-900 dark:border-blue-500 dark:bg-blue-950/60 dark:text-blue-100'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800'
                 }`}
               >
-                <span className={`mt-0.5 ${active ? 'text-blue-700' : 'text-slate-500'}`}>
+                <span className={`mt-0.5 ${active ? 'text-blue-700 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`}>
                   {tab.icon}
                 </span>
                 <span>
                   <span className="block text-sm font-semibold">{tab.label}</span>
-                  <span className="block text-xs text-slate-500">{tab.subtitle}</span>
+                  <span className="block text-xs text-slate-500 dark:text-slate-400">{tab.subtitle}</span>
                 </span>
               </button>
             );
@@ -268,8 +230,8 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
         </div>
       </section>
 
-      {/* LAB 0: THREE.JS 3D SPATIAL POLYHEDRA, PLANARITY & MAX-FLOW */}
-      {activeLab === 'spatial3d' && <SpatialGraph3DLab />}
+      {/* LAB 0: THREE.JS 3D SPATIAL POLYHEDRA, DUALS, PLANARITY & MAX-FLOW */}
+      {activeLab === 'spatial3d' && <SpatialGraph3DLab isDark={isDark} />}
 
       {/* LAB 0B: BOOLEAN ANF, PDNF/PCNF & POST COMPLETENESS */}
       {activeLab === 'boolean' && <BooleanPostLab />}
@@ -279,10 +241,10 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
 
       {/* LAB 1: TURING MACHINE */}
       {activeLab === 'tm' && (
-        <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6">
+        <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="tm-program" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="tm-program" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Select Turing Machine Program (Includes Official Exam Supplements)
               </label>
               <select
@@ -293,7 +255,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                   setTmProgram(next);
                   setTmInput(TM_DEFAULTS[next].sample);
                 }}
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               >
                 <option value="increment">Binary Incrementer (n → n + 1) — Ticket 5</option>
                 <option value="prepend0">Prepend &quot;0&quot; to Word — Ticket 5 Exam Supplement</option>
@@ -305,7 +267,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
             </div>
 
             <div>
-              <label htmlFor="tm-input" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="tm-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Input Tape String
               </label>
               <div className="mt-1.5 flex flex-wrap gap-2">
@@ -314,14 +276,14 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                   type="text"
                   value={tmInput}
                   onChange={(e) => setTmInput(e.target.value)}
-                  className="min-w-[140px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                  className="min-w-[140px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
                 {TM_DEFAULTS[tmProgram].presets.map((p) => (
                   <button
                     key={p}
                     type="button"
                     onClick={() => setTmInput(p)}
-                    className="rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:bg-slate-50"
+                    className="rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                   >
                     {p}
                   </button>
@@ -331,18 +293,18 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
           </div>
 
           {!tmResult.valid ? (
-            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300">
               {tmResult.error}
             </div>
           ) : (
             <>
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-950/60">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
                   <span>
                     Step {currentTmSnapshot.step} / {tmResult.steps.length - 1} · State:{' '}
-                    <span className="font-mono text-blue-700">{currentTmSnapshot.state}</span>
+                    <span className="font-mono text-blue-700 dark:text-blue-400">{currentTmSnapshot.state}</span>
                   </span>
-                  <span className="font-mono text-teal-800">{tmResult.verdict}</span>
+                  <span className="font-mono text-teal-800 dark:text-teal-300">{tmResult.verdict}</span>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center gap-1.5 py-3">
@@ -353,15 +315,15 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                         <div
                           className={`flex h-11 w-11 items-center justify-center rounded-lg border font-mono text-base font-bold transition ${
                             isHead
-                              ? 'border-blue-700 bg-blue-700 text-white shadow-sm'
+                              ? 'border-blue-700 bg-blue-700 text-white shadow-sm dark:border-blue-500 dark:bg-blue-600'
                               : cell === 'B'
-                                ? 'border-slate-200 bg-white text-slate-400'
-                                : 'border-slate-300 bg-white text-slate-900'
+                                ? 'border-slate-200 bg-white text-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500'
+                                : 'border-slate-300 bg-white text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
                           }`}
                         >
                           {cell}
                         </div>
-                        <span className="mt-1 h-4 font-mono text-[10px] font-bold text-blue-700">
+                        <span className="mt-1 h-4 font-mono text-[10px] font-bold text-blue-700 dark:text-blue-400">
                           {isHead ? 'HEAD' : ''}
                         </span>
                       </div>
@@ -369,9 +331,9 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                   })}
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3">
-                  <div className="font-mono text-xs text-slate-800">
-                    Quintuple: <span className="font-semibold text-blue-800">{currentTmSnapshot.rule}</span>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-slate-800">
+                  <div className="font-mono text-xs text-slate-800 dark:text-slate-300">
+                    Quintuple: <span className="font-semibold text-blue-800 dark:text-blue-300">{currentTmSnapshot.rule}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -380,7 +342,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                         setTmPlaying(false);
                         setTmStepIdx(0);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       Reset
@@ -392,7 +354,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                         setTmStepIdx((s) => Math.max(0, s - 1));
                       }}
                       disabled={clampedTmStep === 0}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" />
                       Prev
@@ -403,7 +365,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                         if (clampedTmStep >= tmResult.steps.length - 1) setTmStepIdx(0);
                         setTmPlaying((p) => !p);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800"
+                      className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
                     >
                       {tmPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                       {tmPlaying ? 'Pause' : 'Animate'}
@@ -415,7 +377,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                         setTmStepIdx((s) => Math.min(tmResult.steps.length - 1, s + 1));
                       }}
                       disabled={clampedTmStep >= tmResult.steps.length - 1}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       Next
                       <ChevronRight className="h-3.5 w-3.5" />
@@ -424,16 +386,16 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                 </div>
               </div>
 
-              <div className="max-h-64 overflow-y-auto rounded-xl border border-slate-200">
+              <div className="max-h-64 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700">
                 <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
-                  <thead className="sticky top-0 bg-slate-100 text-slate-800">
+                  <thead className="sticky top-0 bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                     <tr>
-                      <th className="border-b border-slate-200 px-3 py-2">Step</th>
-                      <th className="border-b border-slate-200 px-3 py-2">Protocol Line</th>
-                      <th className="border-b border-slate-200 px-3 py-2">Turing Quintuple (State, Read, Next, Write, Move)</th>
+                      <th className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">Step</th>
+                      <th className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">Protocol Line</th>
+                      <th className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">Turing Quintuple (State, Read, Next, Write, Move)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 bg-white">
+                  <tbody className="divide-y divide-slate-200 bg-white dark:divide-slate-700 dark:bg-slate-900 dark:text-slate-300">
                     {tmResult.steps.map((s, idx) => (
                       <tr
                         key={s.step}
@@ -442,7 +404,9 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                           setTmStepIdx(idx);
                         }}
                         className={`cursor-pointer transition ${
-                          idx === clampedTmStep ? 'bg-blue-50 font-semibold text-blue-900' : 'hover:bg-slate-50'
+                          idx === clampedTmStep
+                            ? 'bg-blue-50 font-semibold text-blue-900 dark:bg-blue-950/70 dark:text-blue-200'
+                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/60'
                         }`}
                       >
                         <td className="px-3 py-1.5">{s.step}</td>
@@ -460,14 +424,16 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
 
       {/* LAB 2: DFA ACCEPTOR & MEALY TRANSDUCER */}
       {activeLab === 'dfa' && (
-        <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1">
+        <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-950">
               <button
                 type="button"
                 onClick={() => setAutomataMode('dfa')}
                 className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
-                  automataMode === 'dfa' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  automataMode === 'dfa'
+                    ? 'bg-white text-blue-700 shadow-xs dark:bg-slate-800 dark:text-blue-400'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                 }`}
               >
                 DFA Acceptors (No Output)
@@ -476,13 +442,15 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                 type="button"
                 onClick={() => setAutomataMode('mealy')}
                 className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
-                  automataMode === 'mealy' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  automataMode === 'mealy'
+                    ? 'bg-white text-blue-700 shadow-xs dark:bg-slate-800 dark:text-blue-400'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                 }`}
               >
                 Mealy FSMs (With Output)
               </button>
             </div>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               {automataMode === 'dfa'
                 ? '6 DFAs from Tickets 6, 8, 9 & FSM-with-NO-output supplement'
                 : '3 Mealy transducers from Ticket 6, 10 & FSM-with-output supplement'}
@@ -493,7 +461,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
             <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="dfa-select" className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="dfa-select" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Deterministic Finite Automaton
                   </label>
                   <select
@@ -504,7 +472,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                       setDfaId(next);
                       setDfaInput(DFA_DEFAULTS[next].sample);
                     }}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   >
                     <option value="ends01">Strings ending in &quot;01&quot; — Ticket 6</option>
                     <option value="allOnes">Language L(M) = &#123;1ⁿ | n ≥ 0&#125; — Ticket 6 Exam</option>
@@ -515,7 +483,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="dfa-input" className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="dfa-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Test Input String
                   </label>
                   <div className="mt-1.5 flex flex-wrap gap-2">
@@ -525,14 +493,14 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                       value={dfaInput}
                       onChange={(e) => setDfaInput(e.target.value)}
                       placeholder="Enter string..."
-                      className="min-w-[140px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                      className="min-w-[140px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
                     {DFA_DEFAULTS[dfaId].presets.map((p, idx) => (
                       <button
                         key={idx}
                         type="button"
                         onClick={() => setDfaInput(p)}
-                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:bg-slate-50"
+                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                       >
                         {p === '' ? 'λ (empty)' : p}
                       </button>
@@ -542,7 +510,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
               </div>
 
               {!dfaResult.valid ? (
-                <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300">
                   {dfaResult.error}
                 </div>
               ) : (
@@ -550,26 +518,26 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                   <div
                     className={`rounded-lg border p-4 text-sm font-semibold ${
                       dfaResult.accepted
-                        ? 'border-teal-300 bg-teal-50 text-teal-900'
-                        : 'border-amber-300 bg-amber-50 text-amber-900'
+                        ? 'border-teal-300 bg-teal-50 text-teal-900 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-200'
+                        : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200'
                     }`}
                   >
                     {dfaResult.summary}
                   </div>
 
-                  <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                     <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
-                      <thead className="bg-slate-100 text-slate-800">
+                      <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                         <tr>
-                          <th className="border-b border-slate-200 px-3 py-2">Step</th>
-                          <th className="border-b border-slate-200 px-3 py-2">Read Symbol</th>
-                          <th className="border-b border-slate-200 px-3 py-2">Transition</th>
+                          <th className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">Step</th>
+                          <th className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">Read Symbol</th>
+                          <th className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">Transition</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 bg-white">
+                      <tbody className="divide-y divide-slate-200 bg-white dark:divide-slate-700 dark:bg-slate-900 dark:text-slate-300">
                         {dfaResult.trace.length === 0 ? (
                           <tr>
-                            <td colSpan={3} className="px-3 py-3 text-slate-500">
+                            <td colSpan={3} className="px-3 py-3 text-slate-500 dark:text-slate-400">
                               Empty string λ — stayed in start state {dfaResult.finalState}.
                             </td>
                           </tr>
@@ -577,7 +545,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                           dfaResult.trace.map((step) => (
                             <tr key={step.index}>
                               <td className="px-3 py-2">{step.index}</td>
-                              <td className="px-3 py-2 font-bold text-blue-700">{step.symbol}</td>
+                              <td className="px-3 py-2 font-bold text-blue-700 dark:text-blue-400">{step.symbol}</td>
                               <td className="px-3 py-2">
                                 f({step.fromState}, {step.symbol}) = {step.toState}
                               </td>
@@ -594,7 +562,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
             <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="mealy-select" className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="mealy-select" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Mealy Finite-State Machine (With Output)
                   </label>
                   <select
@@ -605,7 +573,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                       setMealyId(next);
                       setMealyInput(MEALY_DEFAULTS[next].sample);
                     }}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   >
                     <option value="threeOnes">3-Consecutive-1s Detector (&quot;111&quot;) — Ticket 6 Exam</option>
                     <option value="unitDelay">Unit-Delay Machine (x₁…x_k ↦ 0x₁…x_(k-1)) — FSM Supplement</option>
@@ -613,7 +581,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="mealy-input" className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="mealy-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     {mealyId === 'binaryAdder' ? 'Two Binary Operands (A + B)' : 'Binary Input Stream'}
                   </label>
                   <div className="mt-1.5 flex flex-wrap gap-2">
@@ -622,14 +590,14 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                       type="text"
                       value={mealyInput}
                       onChange={(e) => setMealyInput(e.target.value)}
-                      className="min-w-[160px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                      className="min-w-[160px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
                     {MEALY_DEFAULTS[mealyId].presets.map((p) => (
                       <button
                         key={p}
                         type="button"
                         onClick={() => setMealyInput(p)}
-                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:bg-slate-50"
+                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                       >
                         {p}
                       </button>
@@ -639,33 +607,33 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
               </div>
 
               {!mealyResult.valid ? (
-                <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300">
                   {mealyResult.error}
                 </div>
               ) : (
                 <>
-                  <div className="rounded-lg border border-teal-300 bg-teal-50 p-4 text-sm font-semibold text-teal-900">
+                  <div className="rounded-lg border border-teal-300 bg-teal-50 p-4 text-sm font-semibold text-teal-900 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-200">
                     {mealyResult.summary}
                   </div>
-                  <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                     <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
-                      <thead className="bg-slate-100 text-slate-800">
+                      <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                         <tr>
-                          <th className="border-b border-slate-200 px-3 py-2">Step</th>
-                          <th className="border-b border-slate-200 px-3 py-2">Input</th>
-                          <th className="border-b border-slate-200 px-3 py-2">State Transition f(s, x)</th>
-                          <th className="border-b border-slate-200 px-3 py-2">Output g(s, x)</th>
+                          <th className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">Step</th>
+                          <th className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">Input</th>
+                          <th className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">State Transition f(s, x)</th>
+                          <th className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">Output g(s, x)</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 bg-white">
+                      <tbody className="divide-y divide-slate-200 bg-white dark:divide-slate-700 dark:bg-slate-900 dark:text-slate-300">
                         {mealyResult.trace.map((step) => (
                           <tr key={step.index}>
                             <td className="px-3 py-2">{step.index}</td>
-                            <td className="px-3 py-2 font-bold text-blue-700">{step.inputSymbol}</td>
+                            <td className="px-3 py-2 font-bold text-blue-700 dark:text-blue-400">{step.inputSymbol}</td>
                             <td className="px-3 py-2">
                               {step.fromState} → {step.toState}
                             </td>
-                            <td className="px-3 py-2 font-bold text-teal-700">{step.outputSymbol}</td>
+                            <td className="px-3 py-2 font-bold text-teal-700 dark:text-teal-400">{step.outputSymbol}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -678,142 +646,32 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
         </section>
       )}
 
-      {/* LAB 3: LOGIC CIRCUIT EVALUATOR */}
-      {activeLab === 'circuit' && (
-        <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="min-w-0 w-full flex-1 sm:min-w-[260px]">
-              <label htmlFor="circuit-select" className="block text-xs font-semibold text-slate-700">
-                Select Combinational Circuit Preset
-              </label>
-              <select
-                id="circuit-select"
-                value={circuitId}
-                onChange={(e) => setCircuitId(e.target.value as CircuitId)}
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
-              >
-                {(Object.keys(CIRCUIT_META) as CircuitId[]).map((cid) => (
-                  <option key={cid} value={cid}>
-                    {CIRCUIT_META[cid].label}
-                  </option>
-                ))}
-              </select>
-            </div>
+      {/* LAB 3: LOGIC GATE & COMBINATIONAL CIRCUIT STUDIO */}
+      {activeLab === 'circuit' && <LogicGateLab isDark={isDark} />}
 
-            <div className="flex items-center gap-2.5">
-              {(
-                [
-                  { label: circuitMeta.varNames[0], val: bitA, set: setBitA },
-                  { label: circuitMeta.varNames[1], val: bitB, set: setBitB },
-                  { label: circuitMeta.varNames[2], val: bitC, set: setBitC },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  onClick={() => item.set(item.val === 1 ? 0 : 1)}
-                  className={`rounded-lg border px-4 py-2 font-mono text-sm font-bold transition ${
-                    item.val === 1
-                      ? 'border-blue-700 bg-blue-700 text-white'
-                      : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
-                  }`}
-                >
-                  {item.label} = {item.val}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-5 py-4">
-            <div className="text-xs font-semibold text-slate-600 uppercase">{circuitMeta.kicker}</div>
-            <div className="mt-1 font-mono text-sm font-bold text-slate-900">{circuitMeta.formula}</div>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {circuitRow.stages.map((st) => (
-              <div
-                key={st.label}
-                className="rounded-lg border border-slate-200 bg-white p-3 text-center font-mono text-slate-800"
-              >
-                <div className="text-xs text-slate-500">{st.label}</div>
-                <div className="mt-1 text-xl font-bold">{st.value}</div>
-              </div>
-            ))}
-            <div className="rounded-lg border border-teal-400 bg-teal-50 p-3 text-center font-mono text-teal-900">
-              <div className="text-xs text-teal-700">Output</div>
-              <div className="mt-1 text-xl font-bold">{circuitRow.output}</div>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto rounded-xl border border-slate-200">
-            <table className="w-full border-collapse text-center font-mono text-xs tabular-nums sm:text-sm">
-              <thead className="bg-slate-100 text-slate-900">
-                <tr>
-                  <th className="border-b border-slate-200 px-2.5 py-2">{circuitMeta.varNames[0]}</th>
-                  <th className="border-b border-slate-200 px-2.5 py-2">{circuitMeta.varNames[1]}</th>
-                  <th className="border-b border-slate-200 px-2.5 py-2">{circuitMeta.varNames[2]}</th>
-                  {circuitRow.stages.map((st) => (
-                    <th key={st.label} className="border-b border-slate-200 px-2.5 py-2">
-                      {st.label}
-                    </th>
-                  ))}
-                  <th className="border-b border-slate-200 px-2.5 py-2">Output</th>
-                  <th className="border-b border-slate-200 px-2.5 py-2">{circuitMeta.simplifiedLabel}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 bg-white">
-                {circuitTable.map((row, idx) => {
-                  const isCurrent = row.p === bitA && row.q === bitB && row.r === bitC;
-                  return (
-                    <tr
-                      key={idx}
-                      onClick={() => {
-                        setBitA(row.p);
-                        setBitB(row.q);
-                        setBitC(row.r);
-                      }}
-                      className={`cursor-pointer ${
-                        isCurrent ? 'bg-blue-50 font-bold text-blue-900' : 'hover:bg-slate-50'
-                      }`}
-                    >
-                      <td className="px-2.5 py-2">{row.p}</td>
-                      <td className="px-2.5 py-2">{row.q}</td>
-                      <td className="px-2.5 py-2">{row.r}</td>
-                      {row.stages.map((st) => (
-                        <td key={st.label} className="px-2.5 py-2">
-                          {st.value}
-                        </td>
-                      ))}
-                      <td className="px-2.5 py-2 text-teal-800">{row.output}</td>
-                      <td className="px-2.5 py-2 text-teal-800">{row.simplified}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {/* LAB 4: DIJKSTRA MULTI-PRESET & MINIMUM SPANNING TREE (MST) */}
+      {/* LAB 4: DIJKSTRA 5-PRESET & MINIMUM SPANNING TREE (MST) */}
       {activeLab === 'dijkstra' && (
-        <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1">
+        <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-950">
               <button
                 type="button"
                 onClick={() => setGraphLabMode('dijkstra')}
                 className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
-                  graphLabMode === 'dijkstra' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  graphLabMode === 'dijkstra'
+                    ? 'bg-white text-blue-700 shadow-xs dark:bg-slate-800 dark:text-blue-400'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                 }`}
               >
-                Dijkstra Shortest Path (3 Presets)
+                Dijkstra Shortest Path (5 Presets)
               </button>
               <button
                 type="button"
                 onClick={() => setGraphLabMode('mst')}
                 className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
-                  graphLabMode === 'mst' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  graphLabMode === 'mst'
+                    ? 'bg-white text-blue-700 shadow-xs dark:bg-slate-800 dark:text-blue-400'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                 }`}
               >
                 Minimum Spanning Tree (Kruskal &amp; Reverse-Delete)
@@ -826,7 +684,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="flex w-full min-w-0 flex-wrap items-end gap-3 sm:w-auto">
                   <div className="min-w-0 flex-1 sm:flex-initial">
-                    <label htmlFor="dijkstra-preset" className="block text-xs font-semibold text-slate-700">
+                    <label htmlFor="dijkstra-preset" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Course Graph Preset
                     </label>
                     <select
@@ -837,7 +695,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                         setDijkstraPresetId(nextId);
                         setDijkstraSource(DIJKSTRA_PRESETS[nextId].defaultSource);
                       }}
-                      className="mt-1 w-full max-w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 sm:w-auto"
+                      className="mt-1 w-full max-w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 sm:w-auto dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     >
                       {(Object.keys(DIJKSTRA_PRESETS) as DijkstraPresetId[]).map((pid) => (
                         <option key={pid} value={pid}>
@@ -848,14 +706,14 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                   </div>
 
                   <div>
-                    <label htmlFor="dijkstra-source" className="block text-xs font-semibold text-slate-700">
+                    <label htmlFor="dijkstra-source" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Source
                     </label>
                     <select
                       id="dijkstra-source"
                       value={dijkstraSource}
                       onChange={(e) => setDijkstraSource(e.target.value)}
-                      className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm font-semibold text-slate-900"
+                      className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     >
                       {activePreset.nodes.map((n) => (
                         <option key={n} value={n}>
@@ -870,7 +728,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                   <button
                     type="button"
                     onClick={() => setDijkstraStepIdx(0)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     Reset
@@ -879,7 +737,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                     type="button"
                     onClick={() => setDijkstraStepIdx((s) => Math.max(0, s - 1))}
                     disabled={dijkstraStepIdx === 0}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                     Prev
@@ -890,7 +748,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                       setDijkstraStepIdx((s) => Math.min(dijkstraRun.steps.length - 1, s + 1))
                     }
                     disabled={dijkstraStepIdx >= dijkstraRun.steps.length - 1}
-                    className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-40 dark:bg-blue-600 dark:hover:bg-blue-500"
                   >
                     Next Step
                     <ChevronRight className="h-3.5 w-3.5" />
@@ -898,7 +756,8 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              {/* Crisp light drafting plate so dark-ink Dijkstra weights/labels stay ultra-legible in Dark Mode */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-100">
                 <svg viewBox="0 0 600 250" className="mx-auto max-w-full">
                   {activePreset.directed && (
                     <defs>
@@ -926,7 +785,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                           y1={p1.y}
                           x2={p2.x}
                           y2={p2.y}
-                          stroke={inTree ? '#1d4ed8' : '#cbd5e1'}
+                          stroke={inTree ? '#1d4ed8' : '#94a3b8'}
                           strokeWidth={inTree ? 3.2 : 2}
                           markerEnd={
                             activePreset.directed
@@ -1000,28 +859,28 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                 </svg>
               </div>
 
-              <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-slate-800">
-                <span className="font-bold text-blue-900">
+              <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-slate-800 dark:border-blue-900/70 dark:bg-blue-950/40 dark:text-slate-200">
+                <span className="font-bold text-blue-900 dark:text-blue-300">
                   Step {activeDijkstraStep.step} — ACTUAL / OUT vertex {activeDijkstraStep.settledNode}:
                 </span>{' '}
                 {activeDijkstraStep.relaxations}
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                 <table className="w-full border-collapse text-center font-mono text-xs tabular-nums sm:text-sm">
-                  <thead className="bg-slate-100 text-slate-900">
+                  <thead className="bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100">
                     <tr>
-                      <th className="border-b border-slate-200 px-3 py-2">Vertex</th>
+                      <th className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">Vertex</th>
                       {activePreset.nodes.map((n) => (
-                        <th key={n} className="border-b border-slate-200 px-3 py-2">
+                        <th key={n} className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">
                           {n}
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 bg-white">
+                  <tbody className="divide-y divide-slate-200 bg-white dark:divide-slate-700 dark:bg-slate-900 dark:text-slate-300">
                     <tr>
-                      <td className="px-3 py-2 font-semibold text-slate-700">λ(v)</td>
+                      <td className="px-3 py-2 font-semibold text-slate-700 dark:text-slate-200">λ(v)</td>
                       {activePreset.nodes.map((n) => {
                         const val = activeDijkstraStep.distances[n];
                         return (
@@ -1032,7 +891,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                       })}
                     </tr>
                     <tr>
-                      <td className="px-3 py-2 font-semibold text-slate-700">Predecessor</td>
+                      <td className="px-3 py-2 font-semibold text-slate-700 dark:text-slate-200">Predecessor</td>
                       {activePreset.nodes.map((n) => (
                         <td key={n} className="px-3 py-2">
                           {activeDijkstraStep.predecessors[n] ?? '—'}
@@ -1049,14 +908,14 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
             <>
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="flex w-full min-w-0 flex-col gap-1.5 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
-                  <label htmlFor="mst-algo" className="shrink-0 text-xs font-semibold text-slate-700">
+                  <label htmlFor="mst-algo" className="shrink-0 text-xs font-semibold text-slate-700 dark:text-slate-300">
                     MST Algorithm
                   </label>
                   <select
                     id="mst-algo"
                     value={mstAlgo}
                     onChange={(e) => setMstAlgo(e.target.value as 'kruskal' | 'reverseDelete')}
-                    className="w-full max-w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 sm:w-auto"
+                    className="w-full max-w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 sm:w-auto dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   >
                     <option value="kruskal">Kruskal’s Algorithm (Add Cheapest Acyclic)</option>
                     <option value="reverseDelete">Reverse-Delete Algorithm (Remove Heaviest Cycle Edge)</option>
@@ -1067,7 +926,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                   <button
                     type="button"
                     onClick={() => setMstStepIdx(0)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     Reset
@@ -1076,7 +935,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                     type="button"
                     onClick={() => setMstStepIdx((s) => Math.max(0, s - 1))}
                     disabled={mstStepIdx === 0}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                     Prev
@@ -1085,7 +944,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                     type="button"
                     onClick={() => setMstStepIdx((s) => Math.min(mstRun.steps.length - 1, s + 1))}
                     disabled={mstStepIdx >= mstRun.steps.length - 1}
-                    className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-40 dark:bg-blue-600 dark:hover:bg-blue-500"
                   >
                     Next Step
                     <ChevronRight className="h-3.5 w-3.5" />
@@ -1093,7 +952,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-100">
                 <svg viewBox="0 0 600 250" className="mx-auto max-w-full">
                   {MST_EDGES.map((e) => {
                     const p1 = MST_COORDS[e.u];
@@ -1117,8 +976,8 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                               : isSelected
                                 ? '#1d4ed8'
                                 : isRemoved
-                                  ? '#e2e8f0'
-                                  : '#94a3b8'
+                                  ? '#cbd5e1'
+                                  : '#64748b'
                           }
                           strokeWidth={isCurrent ? 4 : isSelected ? 3.2 : 1.8}
                           strokeDasharray={isRemoved ? '5,5' : undefined}
@@ -1138,7 +997,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                           textAnchor="middle"
                           fontSize="11"
                           fontWeight="700"
-                          fill={isCurrent ? '#b45309' : isSelected ? '#1d4ed8' : '#64748b'}
+                          fill={isCurrent ? '#b45309' : isSelected ? '#1d4ed8' : '#475569'}
                         >
                           {e.w}
                         </text>
@@ -1159,14 +1018,14 @@ export function InteractiveLabs({ initialLab = 'spatial3d' }: InteractiveLabsPro
                 </svg>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-teal-200 bg-teal-50 p-4 text-sm text-teal-950">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-teal-200 bg-teal-50 p-4 text-sm text-teal-950 dark:border-teal-900/70 dark:bg-teal-950/40 dark:text-teal-100">
                 <div>
                   <span className="font-bold">
                     Step {activeMstStep.step} / {mstRun.steps.length}:
                   </span>{' '}
                   {activeMstStep.explanation}
                 </div>
-                <div className="font-mono text-xs font-bold text-teal-900">
+                <div className="font-mono text-xs font-bold text-teal-900 dark:text-teal-300">
                   Active Weight = {activeMstStep.currentWeight} (Final MST = {mstRun.totalWeight})
                 </div>
               </div>

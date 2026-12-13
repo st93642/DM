@@ -4,8 +4,10 @@ import {
   ChevronRight,
   Download,
   Menu,
+  Moon,
   Printer,
   Search as SearchIcon,
+  Sun,
   X,
 } from 'lucide-react';
 import { DIAGRAMS, EXAM_TICKETS, type LabId, type QuestionKind } from './data/tickets';
@@ -19,9 +21,24 @@ import { InteractiveLabs } from './components/InteractiveLabs';
 
 type NavView = 'guide' | 'labs';
 type GuideMode = 'tickets' | 'practice';
+type ThemeMode = 'light' | 'dark';
 
 const STORAGE_KEY = 'dm_compendium_studied_v1';
 const PRACTICE_STORAGE_KEY = 'dm_compendium_practice_v1';
+const THEME_STORAGE_KEY = 'dm_compendium_theme_v1';
+
+function loadInitialTheme(): ThemeMode {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      return 'dark';
+    }
+  } catch {
+    // Ignore storage/media errors
+  }
+  return 'light';
+}
 
 function loadIdSet(key: string): Set<string> {
   try {
@@ -38,6 +55,7 @@ function loadIdSet(key: string): Set<string> {
 }
 
 export default function App() {
+  const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
   const [view, setView] = useState<NavView>('guide');
   const [guideMode, setGuideMode] = useState<GuideMode>('tickets');
   const [selectedTicketId, setSelectedTicketId] = useState<number>(1);
@@ -53,6 +71,16 @@ export default function App() {
 
   // Cross-tab context links
   const [activeLab, setActiveLab] = useState<LabId>('spatial3d');
+
+  useEffect(() => {
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [theme]);
 
   useEffect(() => {
     try {
@@ -151,6 +179,8 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const isDark = theme === 'dark';
+
   const currentIdxInFiltered = filteredTickets.findIndex((t) => t.id === activeTicket.id);
   const prevTicket =
     currentIdxInFiltered > 0 ? filteredTickets[currentIdxInFiltered - 1] : null;
@@ -167,14 +197,14 @@ export default function App() {
   const renderSidebarContent = () => (
     <div className="flex h-full flex-col gap-3.5">
       {/* Mode Switcher: 12 Exam Tickets vs 16 Practice Test Problems */}
-      <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
         <button
           type="button"
           onClick={() => setGuideMode('tickets')}
           className={`rounded-md py-1.5 text-xs font-semibold transition ${
             guideMode === 'tickets'
-              ? 'bg-white text-blue-700 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-white text-blue-700 shadow-xs dark:bg-slate-800 dark:text-blue-400'
+              : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
           }`}
         >
           Tickets (12)
@@ -184,8 +214,8 @@ export default function App() {
           onClick={() => setGuideMode('practice')}
           className={`rounded-md py-1.5 text-xs font-semibold transition ${
             guideMode === 'practice'
-              ? 'bg-white text-blue-700 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-white text-blue-700 shadow-xs dark:bg-slate-800 dark:text-blue-400'
+              : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
           }`}
         >
           Practice Bank ({PRACTICE_PROBLEMS.length})
@@ -193,34 +223,36 @@ export default function App() {
       </div>
 
       {/* Progress Summary */}
-      <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+      <div className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
         {guideMode === 'tickets' ? (
           <>
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-400">
               <span>Exam Readiness</span>
-              <span className="font-mono text-slate-900">{studiedIds.size} / {totalAnswers} studied</span>
+              <span className="font-mono text-slate-900 dark:text-slate-100">
+                {studiedIds.size} / {totalAnswers} studied
+              </span>
             </div>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
               <div
-                className="h-full bg-teal-600 transition-all duration-300"
+                className="h-full bg-teal-600 transition-all duration-300 dark:bg-teal-500"
                 style={{ width: `${Math.round((studiedIds.size / totalAnswers) * 100)}%` }}
               />
             </div>
-            <div className="mt-2 text-[11px] text-slate-500">
+            <div className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
               {EXAM_TICKETS.length} tickets · {totalAnswers} answers · ~{totalPagesAll} handwritten pages
             </div>
           </>
         ) : (
           <>
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-400">
               <span>Practice Progress</span>
-              <span className="font-mono text-slate-900">
+              <span className="font-mono text-slate-900 dark:text-slate-100">
                 {solvedPracticeIds.size} / {PRACTICE_PROBLEMS.length} solved
               </span>
             </div>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
               <div
-                className="h-full bg-teal-600 transition-all duration-300"
+                className="h-full bg-teal-600 transition-all duration-300 dark:bg-teal-500"
                 style={{
                   width: `${Math.round(
                     (solvedPracticeIds.size / PRACTICE_PROBLEMS.length) * 100
@@ -228,7 +260,7 @@ export default function App() {
                 }}
               />
             </div>
-            <div className="mt-2 text-[11px] text-slate-500">
+            <div className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
               Official course test sheet · 16 verified problems
             </div>
           </>
@@ -238,7 +270,7 @@ export default function App() {
       {/* Search & Filter */}
       <div className="space-y-2.5">
         <div className="relative">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
           <input
             type="search"
             value={searchQuery}
@@ -251,13 +283,13 @@ export default function App() {
             aria-label={
               guideMode === 'tickets' ? 'Search exam tickets' : 'Search practice test problems'
             }
-            className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+            className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
           />
         </div>
 
         {guideMode === 'tickets' ? (
           <>
-            <div className="grid grid-cols-3 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1">
+            <div className="grid grid-cols-3 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
               {(['all', 'theory', 'practical'] as const).map((kind) => (
                 <button
                   key={kind}
@@ -265,8 +297,8 @@ export default function App() {
                   onClick={() => setKindFilter(kind)}
                   className={`rounded-md py-1.5 text-xs font-semibold capitalize transition ${
                     kindFilter === kind
-                      ? 'bg-white text-blue-700 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white text-blue-700 shadow-xs dark:bg-slate-800 dark:text-blue-400'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                   }`}
                 >
                   {kind}
@@ -280,8 +312,8 @@ export default function App() {
                 onClick={() => setShowAllTickets((v) => !v)}
                 className={`flex-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
                   showAllTickets
-                    ? 'border-blue-600 bg-blue-50 text-blue-800'
-                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                    ? 'border-blue-600 bg-blue-50 text-blue-800 dark:border-blue-500 dark:bg-blue-950/60 dark:text-blue-300'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
                 }`}
               >
                 {showAllTickets ? 'Viewing All 12' : 'Show All 12'}
@@ -289,7 +321,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 <Printer className="h-3.5 w-3.5" />
                 Print
@@ -297,7 +329,7 @@ export default function App() {
             </div>
           </>
         ) : (
-          <div className="grid grid-cols-4 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1">
+          <div className="grid grid-cols-4 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
             {(['all', 'logic', 'sets', 'graphs'] as const).map((cat) => (
               <button
                 key={cat}
@@ -305,8 +337,8 @@ export default function App() {
                 onClick={() => setPracticeCategory(cat)}
                 className={`rounded-md py-1.5 text-xs font-semibold capitalize transition ${
                   practiceCategory === cat
-                    ? 'bg-white text-blue-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-blue-700 shadow-xs dark:bg-slate-800 dark:text-blue-400'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                 }`}
               >
                 {cat}
@@ -320,7 +352,7 @@ export default function App() {
       {guideMode === 'tickets' ? (
         <nav aria-label="Exam Tickets" className="flex-1 space-y-1 overflow-y-auto pr-1">
           {filteredTickets.length === 0 ? (
-            <p className="rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-500">
+            <p className="rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
               No tickets match &ldquo;{searchQuery}&rdquo;.
             </p>
           ) : (
@@ -340,23 +372,25 @@ export default function App() {
                   }}
                   className={`w-full rounded-lg border px-3 py-2.5 text-left transition ${
                     isSelected
-                      ? 'border-blue-600 bg-blue-50 text-blue-950'
-                      : 'border-transparent bg-transparent text-slate-700 hover:border-slate-200 hover:bg-white'
+                      ? 'border-blue-600 bg-blue-50 text-blue-950 dark:border-blue-500 dark:bg-blue-950/60 dark:text-blue-100'
+                      : 'border-transparent bg-transparent text-slate-700 hover:border-slate-200 hover:bg-white dark:text-slate-300 dark:hover:border-slate-800 dark:hover:bg-slate-900'
                   }`}
                 >
                   <div className="flex items-center justify-between font-mono text-[11px]">
                     <span
                       className={
-                        isSelected ? 'font-bold text-blue-700' : 'font-semibold text-slate-500'
+                        isSelected
+                          ? 'font-bold text-blue-700 dark:text-blue-300'
+                          : 'font-semibold text-slate-500 dark:text-slate-400'
                       }
                     >
                       {ticket.code}
                     </span>
-                    <span className="text-slate-500">
+                    <span className="text-slate-500 dark:text-slate-400">
                       ~{pages} pp · {doneCount}/3
                     </span>
                   </div>
-                  <div className="mt-0.5 line-clamp-2 text-xs font-semibold leading-snug text-slate-900">
+                  <div className="mt-0.5 line-clamp-2 text-xs font-semibold leading-snug text-slate-900 dark:text-slate-100">
                     {ticket.shortTitle}
                   </div>
                 </button>
@@ -373,17 +407,23 @@ export default function App() {
                 key={p.id}
                 href={`#${p.id}`}
                 onClick={() => setMobileMenuOpen(false)}
-                className="block rounded-lg border border-transparent px-3 py-2 text-left text-slate-700 transition hover:border-slate-200 hover:bg-white"
+                className="block rounded-lg border border-transparent px-3 py-2 text-left text-slate-700 transition hover:border-slate-200 hover:bg-white dark:text-slate-300 dark:hover:border-slate-800 dark:hover:bg-slate-900"
               >
                 <div className="flex items-center justify-between font-mono text-[11px]">
-                  <span className="font-semibold text-blue-700">
+                  <span className="font-semibold text-blue-700 dark:text-blue-400">
                     Problem {String(p.number).padStart(2, '0')}
                   </span>
-                  <span className={done ? 'font-semibold text-teal-700' : 'text-slate-400'}>
+                  <span
+                    className={
+                      done
+                        ? 'font-semibold text-teal-700 dark:text-teal-400'
+                        : 'text-slate-400 dark:text-slate-500'
+                    }
+                  >
                     {done ? 'Solved' : p.category}
                   </span>
                 </div>
-                <div className="mt-0.5 line-clamp-1 text-xs font-medium text-slate-900">
+                <div className="mt-0.5 line-clamp-1 text-xs font-medium text-slate-900 dark:text-slate-100">
                   {p.title}
                 </div>
               </a>
@@ -395,9 +435,9 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Strict 3-Zone Top Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs print:hidden">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs print:hidden dark:border-slate-800 dark:bg-slate-900/95">
         <div className="mx-auto flex h-14 max-w-[1400px] items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6">
           {/* Zone 1: Brand Wordmark */}
           <div className="flex min-w-0 items-center gap-2">
@@ -406,7 +446,7 @@ export default function App() {
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Open tickets navigation"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 lg:hidden"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 lg:hidden dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 <Menu className="h-4 w-4" />
               </button>
@@ -414,13 +454,13 @@ export default function App() {
             <button
               type="button"
               onClick={() => setView('guide')}
-              className="truncate font-serif text-base font-bold tracking-tight text-slate-900 hover:text-blue-700 sm:text-lg"
+              className="truncate font-serif text-base font-bold tracking-tight text-slate-900 hover:text-blue-700 sm:text-lg dark:text-slate-50 dark:hover:text-blue-400"
             >
               Discrete Math Compendium
             </button>
           </div>
 
-          {/* Zone 2: Primary Navigation (4 concise single-line links) */}
+          {/* Zone 2: Primary Navigation */}
           <nav
             aria-label="Primary sections"
             className="hidden items-center gap-1 md:flex"
@@ -434,8 +474,8 @@ export default function App() {
                   onClick={() => setView(item.id)}
                   className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition ${
                     active
-                      ? 'bg-blue-50 text-blue-700'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -444,21 +484,34 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Single Primary Action */}
-          <button
-            type="button"
-            onClick={handleDownloadHtml}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-700 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-800 sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
-          >
-            <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            <span>Download .HTML</span>
-          </button>
+          {/* Zone 3: Theme Toggle + Primary Export Action */}
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-pressed={isDark}
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 sm:h-9 sm:w-9 dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700"
+            >
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDownloadHtml}
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-700 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-800 sm:gap-2 sm:px-4 sm:py-2 sm:text-sm dark:bg-blue-600 dark:hover:bg-blue-500"
+            >
+              <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span>Download .HTML</span>
+            </button>
+          </div>
         </div>
 
         {/* Compact Mobile Section Switcher */}
         <nav
           aria-label="Mobile sections"
-          className="flex items-center gap-1 overflow-x-auto border-t border-slate-100 px-3 py-1.5 md:hidden"
+          className="flex items-center gap-1 overflow-x-auto border-t border-slate-100 px-3 py-1.5 md:hidden dark:border-slate-800"
         >
           {navItems.map((item) => {
             const active = view === item.id;
@@ -468,7 +521,9 @@ export default function App() {
                 type="button"
                 onClick={() => setView(item.id)}
                 className={`whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                  active ? 'bg-blue-50 text-blue-700' : 'text-slate-600'
+                  active
+                    ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300'
+                    : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
                 {item.label}
@@ -482,19 +537,19 @@ export default function App() {
       {mobileMenuOpen && view === 'guide' && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/40"
+            className="fixed inset-0 bg-slate-900/50 dark:bg-black/65"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col bg-[#f8fafc] p-4 shadow-xl">
+          <div className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col bg-[#f8fafc] p-4 shadow-xl dark:bg-slate-950">
             <div className="mb-3 flex items-center justify-between">
-              <span className="font-serif text-base font-bold text-slate-900">
+              <span className="font-serif text-base font-bold text-slate-900 dark:text-slate-100">
                 Exam Tickets (01–12)
               </span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close tickets drawer"
-                className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-200"
+                className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -527,9 +582,9 @@ export default function App() {
               ) : (
                 <>
                   {!showAllTickets && filteredTickets.length > 0 && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 print:hidden">
-                      <div className="text-xs font-medium text-slate-600">
-                        Showing <span className="font-semibold text-slate-900">{activeTicket.code}</span> of{' '}
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 print:hidden dark:border-slate-800 dark:bg-slate-900">
+                      <div className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                        Showing <span className="font-semibold text-slate-900 dark:text-slate-100">{activeTicket.code}</span> of{' '}
                         {filteredTickets.length} matching ticket{filteredTickets.length === 1 ? '' : 's'} · Complete
                         expanded exam answers (4.5–5.5 handwritten pages per ticket)
                       </div>
@@ -543,7 +598,7 @@ export default function App() {
                               window.scrollTo({ top: 0, behavior: 'smooth' });
                             }
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                         >
                           <ChevronLeft className="h-3.5 w-3.5" />
                           Prev Ticket
@@ -557,7 +612,7 @@ export default function App() {
                               window.scrollTo({ top: 0, behavior: 'smooth' });
                             }
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                         >
                           Next Ticket
                           <ChevronRight className="h-3.5 w-3.5" />
@@ -567,11 +622,11 @@ export default function App() {
                   )}
 
                   {filteredTickets.length === 0 ? (
-                    <div className="rounded-xl border border-slate-200 bg-white p-10 text-center">
-                      <h2 className="font-serif text-xl font-bold text-slate-900">
+                    <div className="rounded-xl border border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900">
+                      <h2 className="font-serif text-xl font-bold text-slate-900 dark:text-slate-100">
                         No matching exam tickets
                       </h2>
-                      <p className="mt-2 text-sm text-slate-600">
+                      <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                         Try clearing your search term or switching the question filter back to All.
                       </p>
                       <button
@@ -580,7 +635,7 @@ export default function App() {
                           setSearchQuery('');
                           setKindFilter('all');
                         }}
-                        className="mt-4 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+                        className="mt-4 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
                       >
                         Reset Filters
                       </button>
@@ -611,7 +666,7 @@ export default function App() {
                       />
 
                       {/* Bottom Ticket Pagination */}
-                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4 sm:px-5 print:hidden">
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4 sm:px-5 print:hidden dark:border-slate-800 dark:bg-slate-900">
                         <button
                           type="button"
                           disabled={!prevTicket}
@@ -621,7 +676,7 @@ export default function App() {
                               window.scrollTo({ top: 0, behavior: 'smooth' });
                             }
                           }}
-                          className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40"
+                          className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                         >
                           <ChevronLeft className="h-4 w-4 shrink-0" />
                           <span className="truncate">
@@ -637,7 +692,7 @@ export default function App() {
                               window.scrollTo({ top: 0, behavior: 'smooth' });
                             }
                           }}
-                          className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40"
+                          className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                         >
                           <span className="truncate">
                             {nextTicket ? `${nextTicket.code}: ${nextTicket.shortTitle}` : 'End of Compendium'}
@@ -653,7 +708,7 @@ export default function App() {
           </div>
         )}
 
-        {view === 'labs' && <InteractiveLabs initialLab={activeLab} />}
+        {view === 'labs' && <InteractiveLabs initialLab={activeLab} isDark={isDark} />}
       </main>
     </div>
   );

@@ -418,6 +418,21 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             ],
             finalAnswer: 'Both official Ticket 6 machines are ready to test interactively in the Automata Lab.',
           },
+          {
+            type: 'example',
+            title: 'Worked Construction 3 — Five Classic Bit-String DFAs & the Complement Trick (Course Supplement)',
+            setup:
+              'From the FSM-with-NO-output lecture, compare how 5 closely related bit-string specifications over I = {0, 1} map to minimal 3- or 4-state DFAs:',
+            steps: [
+              '(a) Begins with "00" (4 states): s₀ —0→ s₁ —0→ s₂ (accept, self-loop 0,1); any "1" from s₀ or s₁ sends the machine to dead trap s₃ (self-loop 0,1).',
+              '(b) Contains "00" (3 states): s₀ —0→ s₁ —0→ s₂ (accept, self-loop 0,1), with "1" resetting s₀ and s₁ back to s₀.',
+              '(c) Does NOT contain "00" (Complement Trick!): Keep the EXACT same 3 states and transitions as (b), and simply flip accepting states F = {s₂} to its complement S \\ F = {s₀, s₁}!',
+              '(d) Ends with "00" (3 states): s₀ —0→ s₁ —0→ s₂ (accept, 0-loop on s₂); reading "1" from ANY state resets back to s₀.',
+              '(e) Contains at least two 0s (3 states): s₀ —0→ s₁ —0→ s₂ (accept, self-loop 0,1), with "1" looping on s₀ and s₁. Trace w = 10101: s₀ —1→ s₀ —0→ s₁ —1→ s₁ —0→ s₂ —1→ s₂ ∈ F ⇒ ACCEPTED ✓.',
+            ],
+            conclusion:
+              'For ANY complete DFA M = (S, I, f, s₀, F), swapping F with S \\ F immediately yields a DFA for the complement language I* \\ L(M)!',
+          },
         ],
       },
       {
@@ -581,6 +596,19 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             ],
             conclusion:
               'Try stepping through Kruskal’s and Reverse-Delete algorithms on this exact 6-vertex graph in the Dijkstra & MST Lab!',
+          },
+          {
+            type: 'example',
+            title: 'Worked Example 3 — Trees as Scientific & Algorithmic Models (Alkane Isomers & Sorting Decision Tree)',
+            setup:
+              'Examine two classic applications from the course Trees lecture: (a) enumerating structural isomers of C₄H₁₀ (Butane vs. Isobutane) and (b) bounding comparisons for sorting 3 distinct elements (a, b, c).',
+            steps: [
+              'Chemical Isomers of C₄H₁₀ (14 atoms, 13 covalent bonds = 14 − 1): Every carbon atom has degree d(C) = 4 and every hydrogen leaf has degree d(H) = 1. Looking only at the 4-carbon tree skeleton, there are exactly TWO non-isomorphic trees on 4 vertices: Path P₄ (Butane, carbon degrees 2,2,1,1) and Star K_{1,3} (Isobutane, carbon degrees 3,1,1,1)!',
+              'Sorting Decision Tree for 3 Distinct Elements {a, b, c}: Each internal vertex tests a comparison (e.g., "a < b?") with 2 outgoing branches (Yes / No), and each leaf outputs one of the 3! = 6 possible sorted permutations.',
+              'Information-Theoretic Lower Bound: A binary tree of height h has at most 2ʰ leaves. To distinguish all 6 permutations we require 2ʰ ≥ 6 ⇒ h ≥ ⌈log₂ 6⌉ = 3 comparisons in the worst case (in general, sorting n items requires Ω(n log n) comparisons because log₂(n!) = Θ(n log n)).',
+            ],
+            conclusion:
+              'Explore a 15-node radial 3D Binary Decision Tree (height 3, |V| = 15, |E| = 14) interactively in the 3D Spatial Lab!',
           },
           {
             type: 'callout',
@@ -787,19 +815,39 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
         number: 1,
         title: 'Logical networks. Examples.',
         kind: 'theory',
-        estimatedPages: 1.7,
+        estimatedPages: 2.2,
         summary:
-          'Formal DAG model of combinational logical networks, complexity metrics (gate size, circuit depth/propagation delay, fan-in/fan-out), combinational vs. sequential circuits, Half-Adder, Full-Adder, and 2-to-1 Multiplexer examples.',
+          'Formal DAG model of combinational logical networks, complete 7-gate IEEE/ANSI catalog (NOT, AND, OR, NAND, NOR, XOR, XNOR), complexity metrics (gate size, depth/delay, fan-in/fan-out), universal NAND/NOR synthesis, Half-Adder & Full-Adder truth table, 2-to-1 MUX, 2-to-4 Decoder, 3-Input Majority Voter, 2-Bit Equality Comparator, and combinational vs. NOR SR-Latch sequential networks.',
+        labLink: 'circuit',
         sections: [
           {
             type: 'definition',
             title: 'Combinational Logical Network (Boolean Circuit)',
-            body: 'A combinational logical network is a Directed Acyclic Graph (DAG) whose source nodes are primary inputs (x₁, …, x_n and constants 0, 1), whose internal nodes are logic gates from a basis Ω (such as {AND, OR, NOT} or {NAND}), and whose designated output nodes compute target Boolean functions.',
+            body: 'A combinational logical network is a Directed Acyclic Graph (DAG) whose source nodes are primary inputs (x₁, …, x_n and constants 0, 1), whose internal nodes are logic gates from a basis Ω (such as {AND, OR, NOT}, {NAND}, or {NOR}), and whose designated output nodes compute target Boolean functions.',
             bullets: [
               'Acyclicity guarantees memoryless behavior: output depends strictly on present inputs after finite gate propagation delay.',
               'Circuit Size S(C): Total number of logic gates (determines silicon area and power consumption).',
               'Circuit Depth D(C): Length of the longest directed path from any primary input to any output (critical path determining maximum clock frequency).',
-              'Sequential Networks add feedback loops and clocked storage elements (SR-latches, D flip-flops), implementing Finite-State Machines in hardware.',
+              'Fan-in & Fan-out: Fan-in is the number of inputs entering a single gate; fan-out is the number of downstream gate inputs driven by one wire.',
+              'Sequential Networks add feedback loops and clocked storage elements (NOR/NAND SR-latches, D flip-flops), implementing Finite-State Machines in hardware.',
+            ],
+          },
+          {
+            type: 'diagram',
+            diagramId: 't8-gates-catalog',
+          },
+          {
+            type: 'table',
+            caption: 'Complete Reference Table of All 7 Standard Logic Gates & Universal Syntheses',
+            headers: ['Gate', 'Formula', 'Truth Vector (00,01,10,11)', 'Universal NAND (↑)', 'Universal NOR (↓)'],
+            rows: [
+              ['NOT', '¬x (x̄)', '(1, 0) on (0, 1)', 'x ↑ x (1 gate)', 'x ↓ x (1 gate)'],
+              ['AND', 'x ∧ y', '(0, 0, 0, 1)', '(x ↑ y) ↑ (x ↑ y) (2)', '(x ↓ x) ↓ (y ↓ y) (3)'],
+              ['OR', 'x ∨ y', '(0, 1, 1, 1)', '(x ↑ x) ↑ (y ↑ y) (3)', '(x ↓ y) ↓ (x ↓ y) (2)'],
+              ['NAND ★', 'x ↑ y = ¬(x∧y)', '(1, 1, 1, 0)', 'x ↑ y (1 gate)', '((x↓x)↓(y↓y))↓((x↓x)↓(y↓y)) (4)'],
+              ['NOR ★', 'x ↓ y = ¬(x∨y)', '(1, 0, 0, 0)', '((x↑x)↑(y↑y))↑((x↑x)↑(y↑y)) (4)', 'x ↓ y (1 gate)'],
+              ['XOR', 'x ⊕ y', '(0, 1, 1, 0)', 't=x↑y; (x↑t)↑(y↑t) (4)', '((x↓x)↓(y↓y))↓(x↓y) (5)'],
+              ['XNOR', 'x ↔ y', '(1, 0, 0, 1)', '((x↑x)↑(y↑y))↑(x↑y) (5)', 't=x↓y; (x↓t)↓(y↓t) (4)'],
             ],
           },
           {
@@ -810,27 +858,55 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             type: 'example',
             title: 'Worked Examples — Full-Adder and 2-to-1 Multiplexer (MUX)',
             setup:
-              'Beyond the Half-Adder (Figure 8.1), two universal building blocks power every CPU ALU:',
+              'Beyond the Half-Adder (Figure 8.1), two universal building blocks power every CPU ALU and FPGA:',
             steps: [
-              '1-Bit Full-Adder (inputs x, y, Carry-in c_in): Sum S = x ⊕ y ⊕ c_in; Carry-out C_out = (x ∧ y) ∨ (c_in ∧ (x ⊕ y)). Built by cascading 2 Half-Adders + 1 OR gate (5 gates total, depth 3). Chaining 64 Full-Adders yields a 64-bit Ripple-Carry Adder.',
-              '2-to-1 Multiplexer (data inputs d₀, d₁, selector bit s): Y = (¬s ∧ d₀) ∨ (s ∧ d₁). When s=0, Y routes d₀; when s=1, Y routes d₁. By Shannon’s Expansion Theorem, a tree of MUX gates can implement ANY Boolean function (this is how FPGA Look-Up Tables work!).',
+              '1-Bit Full-Adder (inputs x, y, Carry-in c_in): Sum S = x ⊕ y ⊕ c_in; Carry-out C_out = (x ∧ y) ∨ (c_in ∧ (x ⊕ y)). Built by cascading 2 Half-Adders + 1 OR gate (5 gates total, depth 3). Notice 2·C_out + S = x + y + c_in for every row! Chaining 64 Full-Adders yields a 64-bit Ripple-Carry Adder.',
+              '2-to-1 Multiplexer (data inputs d₀, d₁, selector bit s): Y = (¬s ∧ d₀) ∨ (s ∧ d₁) (4 gates: 1 NOT, 2 AND, 1 OR; depth 3). When s=0, Y routes d₀; when s=1, Y routes d₁. By Shannon’s Expansion Theorem, a tree of MUX gates can implement ANY Boolean function (this is how FPGA Look-Up Tables work!).',
             ],
             conclusion:
-              'Combinational logical networks bridge abstract Boolean algebra directly to physical VLSI processors.',
+              'Explore both circuits live with glowing wires and clickable input pins in the Logic Gates & Circuits Lab.',
+          },
+          {
+            type: 'table',
+            caption: '1-Bit Full-Adder Truth Table (2·C_out + S = x + y + c_in)',
+            headers: ['x', 'y', 'c_in', 'h₁ = x⊕y', 'c₁ = x∧y', 'c₂ = c_in∧h₁', 'Sum S = h₁⊕c_in', 'Carry C_out = c₁∨c₂'],
+            rows: [
+              ['0', '0', '0', '0', '0', '0', '0', '0'],
+              ['0', '0', '1', '0', '0', '0', '1', '0'],
+              ['0', '1', '0', '1', '0', '0', '1', '0'],
+              ['0', '1', '1', '1', '0', '1', '0', '1'],
+              ['1', '0', '0', '1', '0', '0', '1', '0'],
+              ['1', '0', '1', '1', '0', '1', '0', '1'],
+              ['1', '1', '0', '0', '1', '0', '0', '1'],
+              ['1', '1', '1', '0', '1', '0', '1', '1'],
+            ],
           },
           {
             type: 'example',
-            title: 'Worked Example 2 — Universal NAND-Only Gate Synthesis',
+            title: 'Worked Example 2 — Universal NAND-Only & NOR-Only Gate Synthesis',
             setup:
-              'Realize the Official Ticket 8 function G(p, q, r) = (p ∧ ¬q) ∨ ¬r using ONLY 2-input NAND (↑) gates (as done in CMOS standard-cell ASIC libraries).',
+              'Because {↑} and {↓} are each functionally complete by Post’s Theorem (Ticket 11), every combinational network can be built using a single gate type:',
             steps: [
-              'Apply double negation and De Morgan’s Law to the outer OR: G = ¬(¬(p ∧ ¬q) ∧ ¬(¬r)) = (p ∧ ¬q) ↑ r? Careful: ¬(¬(p ∧ ¬q) ∧ r) = ¬(p ∧ ¬q) ↑ r!',
-              'Step 1 — Invert q using a tied-input NAND: w₁ = q ↑ q = ¬q.',
-              'Step 2 — Compute ¬(p ∧ ¬q) directly with one NAND gate: w₂ = p ↑ w₁ = ¬(p ∧ ¬q).',
-              'Step 3 — Final NAND with r: G = w₂ ↑ r = ¬(¬(p ∧ ¬q) ∧ r) = (p ∧ ¬q) ∨ ¬r ✓!',
+              'NAND-Only Ticket 8 Exam Function G(p, q, r) = (p ∧ ¬q) ∨ ¬r: Apply De Morgan’s Law: G = ¬(¬(p ∧ ¬q) ∧ r) = ¬(p ∧ ¬q) ↑ r. Compute w₁ = q ↑ q = ¬q, w₂ = p ↑ w₁ = ¬(p ∧ ¬q), and G = w₂ ↑ r. Total: 3 NAND gates (depth 3) instead of 4 mixed gates!',
+              'NAND-Only XOR (4 gates, depth 3): Let t = x ↑ y. Then (x ↑ t) ↑ (y ↑ t) = ¬(¬(x∧¬(x∧y)) ∧ ¬(y∧¬(x∧y))) = (x ∧ ¬y) ∨ (¬x ∧ y) = x ⊕ y.',
+              'NOR-Only Basic Primitives: ¬x = x ↓ x (1 NOR); x ∨ y = (x ↓ y) ↓ (x ↓ y) (2 NORs); x ∧ y = (x ↓ x) ↓ (y ↓ y) (3 NORs, directly from De Morgan’s Law ¬(¬x ∨ ¬y) = x ∧ y).',
             ],
             conclusion:
-              'Only 3 NAND gates (depth 3) implement the entire 4-gate mixed circuit — explaining why NAND is the preferred universal gate in silicon.',
+              'Uniform NAND or NOR cell arrays drastically simplify semiconductor fabrication while preserving full Boolean expressiveness.',
+          },
+          {
+            type: 'example',
+            title: 'Worked Example 3 — Decoder, Majority Voter, Comparator & Sequential SR-Latch Contrast',
+            setup:
+              'Four additional exam-ready circuits illustrate routing, fault tolerance, comparison, and why acyclicity matters:',
+            steps: [
+              '2-to-4 Line Decoder (inputs a₁, a₀; 4 one-hot outputs): y₀ = ¬a₁ ∧ ¬a₀, y₁ = ¬a₁ ∧ a₀, y₂ = a₁ ∧ ¬a₀, y₃ = a₁ ∧ a₀ (2 NOT + 4 AND gates). Exactly one output is 1, selecting one RAM word or instruction opcode.',
+              '3-Input Majority Voter (Triple Modular Redundancy): Maj(x, y, z) = (x ∧ y) ∨ (x ∧ z) ∨ (y ∧ z) (3 AND + 2 OR = 5 gates). Outputs 1 iff at least 2 of 3 redundant sensors agree, masking any single hardware fault.',
+              '2-Bit Equality Comparator (comparing A = a₁a₀ and B = b₁b₀): Eq(A, B) = (a₁ ↔ b₁) ∧ (a₀ ↔ b₀) (2 XNOR gates + 1 AND gate = 3 gates, depth 2). Outputs 1 iff both bit positions match.',
+              'Combinational DAG vs. Cross-Coupled NOR SR-Latch (Feedback): Connecting Q = ¬(R ∨ Q̄) and Q̄ = ¬(S ∨ Q) creates a directed cycle! When S=0, R=0, the outputs (Q, Q̄) hold their previous state (1-bit memory) — proving why feedback breaks combinational memorylessness and transitions into sequential logic.',
+            ],
+            conclusion:
+              'Together, Adders, MUXes, Decoders, Comparators, Majority Voters, and Latches form the complete foundation of digital computer architecture.',
           },
         ],
       },
@@ -839,9 +915,9 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
         number: 2,
         title: 'Compute output of a given logical network.',
         kind: 'practical',
-        estimatedPages: 1.9,
+        estimatedPages: 2.1,
         summary:
-          'Level-by-level topological gate analysis of the 6-gate circuit in Figure 8.2, symbolic formula derivation, full 8-row wire-by-wire trace table, algebraic simplification of the whole network to 2 gates (Y = (A ∨ B) ⊕ C), and interactive simulator link.',
+          'Level-by-level topological gate analysis of the 6-gate circuit in Figure 8.2, symbolic formula derivation, full 8-row wire-by-wire trace table, algebraic simplification to 2 gates (Y = (A ∨ B) ⊕ C), Official Exam & Test #4 De Morgan bubble-pushing reductions, and interactive simulator link.',
         labLink: 'circuit',
         sections: [
           {
@@ -903,7 +979,23 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
               { label: 'Step 1 — Trace internal wires', detail: 'Inverter 1 outputs ¬q; Inverter 2 outputs ¬r; AND gate outputs p ∧ ¬q; final OR gate yields (p ∧ ¬q) ∨ ¬r.' },
               { label: 'Step 2 — Find all falsifying inputs', detail: 'An OR gate outputs 0 ONLY when both inputs are 0: ¬r = 0 (so r = 1) AND (p ∧ ¬q) = 0 (so either p = 0 or q = 1).', math: 'G(p, q, r) = 0  iff  (p, q, r) ∈ {(0,0,1), (0,1,1), (1,1,1)}' },
             ],
-            finalAnswer: 'Truth vector across (000..111) is (1, 0, 1, 0, 1, 1, 1, 0) — interactive preset available in the Logic Circuit Lab.',
+            finalAnswer: 'Truth vector across (000..111) is (1, 0, 1, 0, 1, 1, 1, 0) — interactive preset available in the Logic Gates & Circuits Lab.',
+          },
+          {
+            type: 'diagram',
+            diagramId: 'sup-test4-circuits',
+          },
+          {
+            type: 'example',
+            title: 'Worked Example — Bubble-Pushing (De Morgan Gate Transformation) on Test Problem #4',
+            setup:
+              'In digital design, "bubble-pushing" applies De Morgan’s Laws visually: pushing inversion bubbles through an OR gate turns it into an AND gate with an output bubble (NAND), and pushing a bubble backward through an OR gate produces an inverted-input AND (NOR):',
+            steps: [
+              'Test #4(a) (Figure P4.1 left): Inverters on p and q feed an OR gate: ¬p ∨ ¬q. By De Morgan’s Law, ¬p ∨ ¬q ≡ ¬(p ∧ q) = p ↑ q. Three gates (2 NOT + 1 OR, depth 2) collapse to a single NAND gate (1 gate, depth 1)!',
+              'Test #4(b) (Figure P4.1 right): The upper branch feeds p and the lower branch feeds ¬p ∧ q into an OR gate followed by an inverter: ¬(p ∨ (¬p ∧ q)). By distributivity, p ∨ (¬p ∧ q) = (p ∨ ¬p) ∧ (p ∨ q) = 1 ∧ (p ∨ q) = p ∨ q. Negating yields ¬(p ∨ q) ≡ ¬p ∧ ¬q = p ↓ q. Four gates (depth 4) collapse to a single NOR gate (1 gate, depth 1)!',
+            ],
+            conclusion:
+              'Test both #4(a) and #4(b) interactively in the Logic Gates & Circuits Lab and verify their equivalence directly in the Circuit Builder Sandbox.',
           },
           {
             type: 'example',

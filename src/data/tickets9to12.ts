@@ -86,6 +86,20 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             conclusion:
               'Because no two of {λ, 0, 01} can share a DFA state without misclassifying a suffix, EVERY DFA for L must have ≥ 3 states (proving our 3-state DFA in Ticket 6 is uniquely minimal!).',
           },
+          {
+            type: 'example',
+            title: 'Worked Example 3 — Course Lecture Recognition Languages (M₁, M₂, M₃) & Partition Minimization',
+            setup:
+              'Determine L(M) for the three benchmark automata in the FSM-with-NO-output lecture, and verify state-equivalence minimization on the 5-state DFA for L = {0ⁿ1 | n ≥ 0}.',
+            steps: [
+              'M₁ (2 states, F = {s₀}): f(s₀, 1)=s₀, f(s₀, 0)=s₁ (trap). Accepts only zero or more 1s ⇒ L(M₁) = {1ⁿ | n = 0, 1, 2, …} = 1*.',
+              'M₂ (4 states, F = {s₂}): s₀ —0→ s₁ —1→ s₂ and s₀ —1→ s₂; any further symbol goes to trap s₃. Accepts exactly two finite words ⇒ L(M₂) = {1, 01}.',
+              'M₃ (4 states, F = {s₀, s₃}): s₀ loops on 0; s₀ —1→ s₁; s₁ —0→ s₃ (accepting sink looping on 0,1), whereas s₁ —1→ s₂ (rejecting trap). Hence L(M₃) = {0ⁿ, 0ⁿ10x | n ≥ 0, x ∈ {0,1}*}.',
+              'Hopcroft Partition Minimization of Figure S9.1 (5 states {S0..S4}, F = {S1, S4}): Start with P₀ = { {S1, S4}, {S0, S2, S3} }. Split {S0, S2, S3} on input 1: S0 and S2 transition into {S1, S4} whereas trap S3 stays in {S0, S2, S3} ⇒ P₁ = { {S1, S4}, {S0, S2}, {S3} }. No further split occurs, so merging S0≡S2 and S1≡S4 yields the unique minimal 3-state DFA!',
+            ],
+            conclusion:
+              'Partition refinement starts by separating accepting states F from non-accepting states S \\ F, then splits any group whose states transition into different groups on some input symbol.',
+          },
         ],
       },
       {
@@ -325,6 +339,29 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             ],
             conclusion:
               'Resulting 3-state Moore machine {s_{0,0}/0, s₁/0, s_{0,1}/1} produces the exact same output stream (shifted by initial g(s_{0,0})=0) without needing input-dependent combinational output logic.',
+          },
+          {
+            type: 'table',
+            caption: 'Unit-Delay Mealy Machine State Table (FSM-with-output Lecture Fig 4: X₁…X_k ↦ 0 X₁…X_{k−1})',
+            headers: ['State s', 'f(s, 0)', 'f(s, 1)', 'g(s, 0)', 'g(s, 1)', 'Meaning'],
+            rows: [
+              ['s₀ (Start)', 's₂', 's₁', '0', '0', 'Initial state (emits leading 0)'],
+              ['s₁', 's₂', 's₁', '1', '1', 'Previous input bit was 1'],
+              ['s₂', 's₂', 's₁', '0', '0', 'Previous input bit was 0'],
+            ],
+          },
+          {
+            type: 'example',
+            title: 'Worked Example 2 — 30-Cent Juice Vending Machine Protocol (FSM-with-output Lecture)',
+            setup:
+              'In the 7-state vending machine S = {s₀(0¢), s₁(5¢), s₂(10¢), s₃(15¢), s₄(20¢), s₅(25¢), s₆(≥30¢)} over I = {5, 10, 25, O (Orange), R (Apple)} and O_out = {n (none), 5, 10, 15, 20, 25, OJ, AJ}, trace two customer transactions.',
+            steps: [
+              'Transaction 1 — Insert 5¢, 10¢, 25¢, then press Orange (O): s₀ —(5 / n)→ s₁ —(10 / n)→ s₃ —(25 / 10¢ change)→ s₆ —(O / OJ)→ s₀. (Total inserted 40¢ = 30¢ juice + 10¢ returned!)',
+              'Transaction 2 — Insert 25¢, 25¢, then press Red/Apple (R): s₀ —(25 / n)→ s₅ —(25 / 20¢ change)→ s₆ —(R / AJ)→ s₀. (Total inserted 50¢ = 30¢ juice + 20¢ returned!)',
+              'Button Pressed Too Early: Pressing O or R in any state s₀…s₅ emits "n" (nothing) and stays in the same credit state without losing coins.',
+            ],
+            conclusion:
+              'Every state s_k stores the exact bounded credit balance (0¢ to 30¢), and immediate change-refund transitions make the machine a textbook Mealy transducer.',
           },
         ],
       },

@@ -195,16 +195,26 @@ export function buildStandaloneExamHtml(
 <title>Discrete Mathematics Exam Study Guide — ${tickets.length} Tickets &amp; ${practiceProblems.length} Practice Problems (Offline)</title>
 <style>
   :root {
-    --bg: #f8fafc; --surface: #ffffff; --ink: #0f172a; --muted: #475569;
-    --line: #e2e8f0; --accent: #1d4ed8; --accent-soft: #eff6ff;
-    --teal: #0f766e; --teal-soft: #f0fdfa; --amber: #92400e; --amber-soft: #fffbeb;
+    --bg: #f8fafc; --surface: #ffffff; --surface-alt: #fcfcfd; --ink: #0f172a; --muted: #475569;
+    --line: #e2e8f0; --border-strong: #cbd5e1; --accent: #1d4ed8; --accent-soft: #eff6ff;
+    --accent-border: #bfdbfe; --thm-bg: #f8fafc; --table-head: #f1f5f9;
+    --teal: #0f766e; --teal-soft: #f0fdfa; --teal-border: #99f6e4;
+    --amber: #92400e; --amber-soft: #fffbeb; --amber-border: #fde68a;
+  }
+  [data-theme="dark"] {
+    --bg: #020617; --surface: #0f172a; --surface-alt: #131c31; --ink: #f1f5f9; --muted: #94a3b8;
+    --line: #1e293b; --border-strong: #334155; --accent: #60a5fa; --accent-soft: #172554;
+    --accent-border: #1e3a8a; --thm-bg: #0b1220; --table-head: #1e293b;
+    --teal: #2dd4bf; --teal-soft: #042f2e; --teal-border: #115e59;
+    --amber: #fbbf24; --amber-soft: #271b08; --amber-border: #78350f;
   }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.68; display: flex; }
   nav.sidebar { width: 290px; height: 100vh; position: sticky; top: 0; overflow-y: auto; background: #0f172a; color: #f8fafc; padding: 24px 16px; flex-shrink: 0; border-right: 1px solid #1e293b; }
   nav.sidebar h1 { font-family: Georgia, "Times New Roman", serif; font-size: 1.15rem; margin: 0 0 6px; color: #ffffff; }
-  nav.sidebar .meta { font-size: 0.78rem; color: #94a3b8; margin: 0 0 16px; }
-  nav.sidebar .print-btn { width: 100%; padding: 9px 12px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; border-radius: 8px; font-weight: 600; cursor: pointer; margin-bottom: 16px; }
+  nav.sidebar .meta { font-size: 0.78rem; color: #94a3b8; margin: 0 0 14px; }
+  nav.sidebar .btn-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  nav.sidebar .print-btn { flex: 1; padding: 8px 10px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; border-radius: 8px; font-weight: 600; font-size: 0.78rem; cursor: pointer; }
   nav.sidebar .print-btn:hover { background: #334155; }
   nav.sidebar a { display: block; color: #cbd5e1; text-decoration: none; padding: 7px 10px; border-radius: 6px; font-size: 0.82rem; margin-bottom: 4px; line-height: 1.35; }
   nav.sidebar a:hover { background: #1e293b; color: #ffffff; }
@@ -226,35 +236,39 @@ export function buildStandaloneExamHtml(
   p { margin: 0 0 10px; }
   ul, ol { margin: 0 0 12px; padding-left: 22px; }
   li { margin-bottom: 5px; }
-  .panel { border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin: 14px 0; background: #fcfcfd; }
-  .panel-def { background: var(--accent-soft); border-color: #bfdbfe; }
-  .panel-thm { background: #f8fafc; border-color: #cbd5e1; }
-  .panel-sol { background: var(--amber-soft); border-color: #fde68a; }
-  .panel-note { background: var(--teal-soft); border-color: #99f6e4; }
+  .panel { border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin: 14px 0; background: var(--surface-alt); }
+  .panel-def { background: var(--accent-soft); border-color: var(--accent-border); }
+  .panel-thm { background: var(--thm-bg); border-color: var(--border-strong); }
+  .panel-sol { background: var(--amber-soft); border-color: var(--amber-border); }
+  .panel-note { background: var(--teal-soft); border-color: var(--teal-border); }
   .panel-title { font-weight: 700; font-size: 0.96rem; margin-bottom: 8px; color: var(--ink); }
   .proof-head { font-weight: 700; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 10px 0 6px; }
-  .formula { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; background: #ffffff; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; margin: 8px 0; font-size: 0.88rem; overflow-x: auto; }
-  .final-ans, .conclusion { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #cbd5e1; }
+  .formula { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; margin: 8px 0; font-size: 0.88rem; overflow-x: auto; color: var(--ink); }
+  .final-ans, .conclusion { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border-strong); }
   .table-wrap { margin: 16px 0; overflow-x: auto; }
   .table-wrap figcaption { font-size: 0.84rem; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
   table { border-collapse: collapse; width: 100%; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
   table.matrix { width: auto; min-width: 60%; margin: 0 auto; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
-  th, td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: center; }
-  th { background: #f1f5f9; font-weight: 700; }
-  tr.summary-row td { background: #eff6ff; font-weight: 700; }
-  .fig-wrap { border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 16px 0; background: #ffffff; text-align: center; }
-  .fig-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 10px; }
+  th, td { border: 1px solid var(--border-strong); padding: 7px 10px; text-align: center; }
+  th { background: var(--table-head); font-weight: 700; color: var(--ink); }
+  tr.summary-row td { background: var(--accent-soft); font-weight: 700; }
+  .fig-wrap { border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 16px 0; background: var(--surface); text-align: center; }
+  .fig-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 10px; color: var(--ink); }
+  .svg-box { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; display: inline-block; max-width: 100%; overflow-x: auto; }
   .svg-box svg { max-width: 100%; height: auto; }
   .fig-wrap figcaption { font-size: 0.82rem; color: var(--muted); margin-top: 8px; text-align: left; }
   @media (max-width: 900px) { body { flex-direction: column; } nav.sidebar { width: 100%; height: auto; position: static; } main { padding: 20px; } }
-  @media print { nav.sidebar { display: none !important; } main { max-width: 100%; padding: 0; } section.ticket { break-after: page; border: none; padding: 0; } .panel, .fig-wrap { break-inside: avoid; } }
+  @media print { :root, [data-theme="dark"] { --bg: #ffffff; --surface: #ffffff; --surface-alt: #fcfcfd; --ink: #0f172a; --muted: #475569; --line: #cbd5e1; --border-strong: #cbd5e1; } nav.sidebar { display: none !important; } main { max-width: 100%; padding: 0; } section.ticket { break-after: page; border: none; padding: 0; } .panel, .fig-wrap { break-inside: avoid; } }
 </style>
 </head>
 <body>
   <nav class="sidebar">
     <h1>Discrete Math Study Guide</h1>
     <p class="meta">Offline Document &middot; ${tickets.length} Tickets &middot; ${totalAnswers} Answers${practiceProblems.length ? ` &middot; ${practiceProblems.length} Practice Problems` : ''} &middot; ~${totalPages} Pages</p>
-    <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+    <div class="btn-row">
+      <button class="print-btn" onclick="window.print()">Print / PDF</button>
+      <button class="print-btn" id="theme-toggle" onclick="toggleTheme()">Dark Mode</button>
+    </div>
     ${navLinks}
   </nav>
   <main>
@@ -265,6 +279,15 @@ export function buildStandaloneExamHtml(
     ${ticketSections}
     ${practiceSection}
   </main>
+  <script>
+    function toggleTheme() {
+      var el = document.documentElement;
+      var next = el.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      el.setAttribute('data-theme', next);
+      var btn = document.getElementById('theme-toggle');
+      if (btn) btn.textContent = next === 'dark' ? 'Light Mode' : 'Dark Mode';
+    }
+  </script>
 </body>
 </html>`;
 }

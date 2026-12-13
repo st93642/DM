@@ -26,22 +26,22 @@ function renderBlock(
       return (
         <div
           key={idx}
-          className="rounded-xl border border-blue-200 bg-blue-50/60 p-5"
+          className="rounded-xl border border-blue-200 bg-blue-50/60 p-5 dark:border-blue-900/70 dark:bg-blue-950/35"
         >
-          <div className="mb-1 text-[11px] font-bold tracking-wider text-blue-800 uppercase">
+          <div className="mb-1 text-[11px] font-bold tracking-wider text-blue-800 uppercase dark:text-blue-400">
             Key Definition
           </div>
-          <h4 className="font-serif text-base font-bold text-slate-900">
+          <h4 className="font-serif text-base font-bold text-slate-900 dark:text-slate-100">
             {block.title}
           </h4>
-          <p className="mt-2 text-sm leading-7 text-slate-700">{block.body}</p>
+          <p className="mt-2 text-sm leading-7 text-slate-700 dark:text-slate-300">{block.body}</p>
           {block.formula && (
-            <div className="mt-3 overflow-x-auto rounded-lg border border-blue-200 bg-white px-3.5 py-2.5 font-mono text-xs text-slate-900 sm:text-[13px]">
+            <div className="mt-3 overflow-x-auto rounded-lg border border-blue-200 bg-white px-3.5 py-2.5 font-mono text-xs text-slate-900 sm:text-[13px] dark:border-blue-900/70 dark:bg-slate-950 dark:text-slate-100">
               {block.formula}
             </div>
           )}
           {block.bullets && block.bullets.length > 0 && (
-            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-700">
+            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
               {block.bullets.map((b, i) => (
                 <li key={i}>{b}</li>
               ))}
@@ -54,17 +54,17 @@ function renderBlock(
       return (
         <div key={idx} className="space-y-2.5">
           {block.heading && (
-            <h4 className="font-serif text-base font-bold text-slate-900">
+            <h4 className="font-serif text-base font-bold text-slate-900 dark:text-slate-100">
               {block.heading}
             </h4>
           )}
           {block.paragraphs.map((p, i) => (
-            <p key={i} className="text-sm leading-7 text-slate-700">
+            <p key={i} className="text-sm leading-7 text-slate-700 dark:text-slate-300">
               {p}
             </p>
           ))}
           {block.bullets && block.bullets.length > 0 && (
-            <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-700">
+            <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
               {block.bullets.map((b, i) => (
                 <li key={i}>{b}</li>
               ))}
@@ -77,23 +77,23 @@ function renderBlock(
       return (
         <div
           key={idx}
-          className="rounded-xl border border-slate-300 bg-slate-50/80 p-5"
+          className="rounded-xl border border-slate-300 bg-slate-50/80 p-5 dark:border-slate-700 dark:bg-slate-950/60"
         >
-          <div className="mb-1 text-[11px] font-bold tracking-wider text-slate-600 uppercase">
+          <div className="mb-1 text-[11px] font-bold tracking-wider text-slate-600 uppercase dark:text-slate-400">
             Key Rule &amp; Proof
           </div>
-          <h4 className="font-serif text-base font-bold text-slate-900">
+          <h4 className="font-serif text-base font-bold text-slate-900 dark:text-slate-100">
             {block.title}
           </h4>
-          <p className="mt-2 text-sm leading-7 text-slate-800">
-            <span className="font-semibold text-slate-900">Rule: </span>
+          <p className="mt-2 text-sm leading-7 text-slate-800 dark:text-slate-200">
+            <span className="font-semibold text-slate-900 dark:text-white">Rule: </span>
             {block.statement}
           </p>
-          <div className="mt-4 border-t border-slate-200 pt-3">
-            <div className="mb-2 text-xs font-bold tracking-wide text-slate-600 uppercase">
+          <div className="mt-4 border-t border-slate-200 pt-3 dark:border-slate-800">
+            <div className="mb-2 text-xs font-bold tracking-wide text-slate-600 uppercase dark:text-slate-400">
               Why It Works (Step-by-Step)
             </div>
-            <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-slate-700">
+            <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
               {block.proof.map((step, i) => (
                 <li key={i}>{step}</li>
               ))}
@@ -106,25 +106,25 @@ function renderBlock(
       return (
         <div
           key={idx}
-          className="rounded-xl border border-slate-200 bg-white p-5"
+          className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/80 dark:bg-slate-950/40"
         >
-          <div className="mb-1 text-[11px] font-bold tracking-wider text-teal-800 uppercase">
+          <div className="mb-1 text-[11px] font-bold tracking-wider text-teal-800 uppercase dark:text-teal-400">
             Worked Example
           </div>
-          <h4 className="font-serif text-base font-bold text-slate-900">
+          <h4 className="font-serif text-base font-bold text-slate-900 dark:text-slate-100">
             {block.title}
           </h4>
-          <p className="mt-2 text-sm leading-relaxed text-slate-700">
-            <span className="font-semibold text-slate-900">Setup: </span>
+          <p className="mt-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+            <span className="font-semibold text-slate-900 dark:text-slate-100">Setup: </span>
             {block.setup}
           </p>
-          <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-slate-700">
+          <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
             {block.steps.map((s, i) => (
               <li key={i}>{s}</li>
             ))}
           </ol>
-          <p className="mt-3 border-t border-dashed border-slate-200 pt-3 text-sm font-medium text-slate-800">
-            <span className="font-bold text-teal-800">Conclusion: </span>
+          <p className="mt-3 border-t border-dashed border-slate-200 pt-3 text-sm font-medium text-slate-800 dark:border-slate-700 dark:text-slate-200">
+            <span className="font-bold text-teal-800 dark:text-teal-400">Conclusion: </span>
             {block.conclusion}
           </p>
         </div>
@@ -134,36 +134,36 @@ function renderBlock(
       return (
         <div
           key={idx}
-          className="rounded-xl border border-amber-200 bg-amber-50/50 p-5"
+          className="rounded-xl border border-amber-200 bg-amber-50/50 p-5 dark:border-amber-900/60 dark:bg-amber-950/25"
         >
-          <div className="mb-1 text-[11px] font-bold tracking-wider text-amber-800 uppercase">
+          <div className="mb-1 text-[11px] font-bold tracking-wider text-amber-800 uppercase dark:text-amber-400">
             Step-by-Step Practical Solution
           </div>
-          <h4 className="font-serif text-base font-bold text-slate-900">
+          <h4 className="font-serif text-base font-bold text-slate-900 dark:text-slate-100">
             {block.title}
           </h4>
-          <p className="mt-2 text-sm leading-relaxed text-slate-800">
-            <span className="font-semibold text-slate-900">Problem: </span>
+          <p className="mt-2 text-sm leading-relaxed text-slate-800 dark:text-slate-200">
+            <span className="font-semibold text-slate-900 dark:text-white">Problem: </span>
             {block.problem}
           </p>
           <ol className="mt-4 space-y-3">
             {block.steps.map((step, i) => (
               <li
                 key={i}
-                className="rounded-lg border border-amber-200/80 bg-white p-3.5 text-sm"
+                className="rounded-lg border border-amber-200/80 bg-white p-3.5 text-sm dark:border-amber-900/50 dark:bg-slate-900"
               >
-                <div className="font-semibold text-slate-900">{step.label}</div>
-                <p className="mt-1 leading-relaxed text-slate-700">{step.detail}</p>
+                <div className="font-semibold text-slate-900 dark:text-slate-100">{step.label}</div>
+                <p className="mt-1 leading-relaxed text-slate-700 dark:text-slate-300">{step.detail}</p>
                 {step.math && (
-                  <div className="mt-2 overflow-x-auto rounded border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-900">
+                  <div className="mt-2 overflow-x-auto rounded border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100">
                     {step.math}
                   </div>
                 )}
               </li>
             ))}
           </ol>
-          <div className="mt-4 rounded-lg border border-amber-300 bg-white px-4 py-3 text-sm text-slate-900">
-            <span className="font-bold text-amber-900">Final Answer: </span>
+          <div className="mt-4 rounded-lg border border-amber-300 bg-white px-4 py-3 text-sm text-slate-900 dark:border-amber-800/70 dark:bg-slate-900 dark:text-slate-100">
+            <span className="font-bold text-amber-900 dark:text-amber-300">Final Answer: </span>
             {block.finalAnswer}
           </div>
         </div>
@@ -172,40 +172,44 @@ function renderBlock(
     case 'table':
       return (
         <figure key={idx} className="my-2">
-          <figcaption className="mb-2 text-xs font-semibold text-slate-600">
+          <figcaption className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
             {block.caption}
           </figcaption>
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
             <table
               className={`w-full border-collapse text-center text-xs tabular-nums sm:text-sm ${
                 block.variant === 'matrix' ? 'font-mono' : ''
               }`}
             >
-              <thead className="bg-slate-100 text-slate-900">
+              <thead className="bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100">
                 <tr>
                   {block.headers.map((h, i) => (
                     <th
                       key={i}
-                      className="border-b border-r border-slate-200 px-3 py-2 font-semibold last:border-r-0"
+                      className="border-b border-r border-slate-200 px-3 py-2 font-semibold last:border-r-0 dark:border-slate-700"
                     >
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
                 {block.rows.map((row, rIdx) => {
                   const isSummary =
                     block.highlightLastRow && rIdx === block.rows.length - 1;
                   return (
                     <tr
                       key={rIdx}
-                      className={isSummary ? 'bg-blue-50 font-semibold text-slate-900' : 'bg-white text-slate-700'}
+                      className={
+                        isSummary
+                          ? 'bg-blue-50 font-semibold text-slate-900 dark:bg-blue-950/60 dark:text-blue-100'
+                          : 'bg-white text-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                      }
                     >
                       {row.map((cell, cIdx) => (
                         <td
                           key={cIdx}
-                          className="border-r border-slate-200 px-3 py-2 last:border-r-0"
+                          className="border-r border-slate-200 px-3 py-2 last:border-r-0 dark:border-slate-700"
                         >
                           {cell}
                         </td>
@@ -225,19 +229,22 @@ function renderBlock(
       return (
         <figure
           key={idx}
-          className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+          className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900"
         >
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-2">
-            <span className="font-mono text-xs font-semibold text-blue-700">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-2 dark:border-slate-800">
+            <span className="font-mono text-xs font-semibold text-blue-700 dark:text-blue-400">
               {asset.figureNumber}
             </span>
-            <span className="text-sm font-semibold text-slate-900">{asset.title}</span>
+            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              {asset.title}
+            </span>
           </div>
+          {/* Crisp light drafting plate preserves exact dark-ink mathematical SVG legibility in Dark Mode */}
           <div
-            className="flex justify-center overflow-x-auto py-1 [&_svg]:h-auto [&_svg]:max-w-full"
+            className="flex justify-center overflow-x-auto rounded-lg border border-slate-100 bg-white p-2.5 [&_svg]:h-auto [&_svg]:max-w-full dark:border-slate-700 dark:bg-slate-100"
             dangerouslySetInnerHTML={{ __html: asset.svg }}
           />
-          <figcaption className="mt-3 border-t border-slate-100 pt-2.5 text-xs leading-relaxed text-slate-600">
+          <figcaption className="mt-3 border-t border-slate-100 pt-2.5 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-400">
             {asset.caption}
           </figcaption>
         </figure>
@@ -248,12 +255,12 @@ function renderBlock(
       return (
         <div
           key={idx}
-          className="rounded-xl border border-teal-200 bg-teal-50/60 p-5"
+          className="rounded-xl border border-teal-200 bg-teal-50/60 p-5 dark:border-teal-900/70 dark:bg-teal-950/35"
         >
-          <div className="mb-2 text-[11px] font-bold tracking-wider text-teal-800 uppercase">
+          <div className="mb-2 text-[11px] font-bold tracking-wider text-teal-800 uppercase dark:text-teal-400">
             {block.label}
           </div>
-          <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-700">
+          <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
             {block.items.map((item, i) => (
               <li key={i}>{item}</li>
             ))}
@@ -282,47 +289,47 @@ export function TicketView({
   return (
     <article
       id={`ticket-${ticket.id}`}
-      className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8 print:border-none print:p-0"
+      className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8 print:border-none print:p-0 dark:border-slate-800 dark:bg-slate-900"
     >
       {/* Ticket Header */}
-      <header className="border-b border-slate-200 pb-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-500">
+      <header className="border-b border-slate-200 pb-5 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
           <span>
-            <span className="font-mono text-blue-700">{ticket.code}</span>
+            <span className="font-mono text-blue-700 dark:text-blue-400">{ticket.code}</span>
             {' · '}
             {ticket.domainTags.join(' / ')}
             {' · '}
             ~{totalPages} handwritten pages
           </span>
-          <span className="font-mono text-slate-600">
+          <span className="font-mono text-slate-600 dark:text-slate-400">
             {studiedInTicket} / 3 questions studied
           </span>
         </div>
 
-        <h2 className="mt-2 font-serif text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+        <h2 className="mt-2 font-serif text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-50">
           {ticket.shortTitle}
         </h2>
       </header>
 
       {/* Questions */}
-      <div className="divide-y divide-slate-200">
+      <div className="divide-y divide-slate-200 dark:divide-slate-800">
         {visibleQuestions.map((question) => {
           const isStudied = studiedIds.has(question.id);
           return (
             <section key={question.id} id={question.id} className="py-8 first:pt-7 last:pb-2">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="max-w-3xl">
-                  <div className="text-xs font-semibold text-blue-700">
+                  <div className="text-xs font-semibold text-blue-700 dark:text-blue-400">
                     Question {question.number}
                     {' · '}
                     {question.kind === 'theory' ? 'Theoretical' : 'Practical Worked Solution'}
                     {' · '}
                     ~{question.estimatedPages} handwritten pages
                   </div>
-                  <h3 className="mt-1.5 font-serif text-xl font-bold text-slate-900">
+                  <h3 className="mt-1.5 font-serif text-xl font-bold text-slate-900 dark:text-slate-100">
                     {question.number}. {question.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                     {question.summary}
                   </p>
                 </div>
@@ -332,7 +339,7 @@ export function TicketView({
                     <button
                       type="button"
                       onClick={() => onOpenLab(question.labLink!)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 transition hover:bg-blue-100"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 transition hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300 dark:hover:bg-blue-900/60"
                     >
                       <FlaskConical className="h-3.5 w-3.5" />
                       {question.labLink === 'spatial3d'
@@ -350,18 +357,18 @@ export function TicketView({
                     aria-pressed={isStudied}
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                       isStudied
-                        ? 'border-teal-300 bg-teal-50 text-teal-900 hover:bg-teal-100'
-                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                        ? 'border-teal-300 bg-teal-50 text-teal-900 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/60'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
                     {isStudied ? (
                       <>
-                        <CheckCircle2 className="h-3.5 w-3.5 text-teal-700" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
                         Studied
                       </>
                     ) : (
                       <>
-                        <Circle className="h-3.5 w-3.5 text-slate-400" />
+                        <Circle className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
                         Mark Studied
                       </>
                     )}

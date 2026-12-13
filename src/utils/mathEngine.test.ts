@@ -30,6 +30,19 @@ import {
   runHavelHakimi,
   validateColoring,
 } from './labAlgorithms';
+import {
+  BUILDER_TEMPLATES,
+  CIRCUIT_PRESET_ORDER,
+  EQUIVALENCE_TARGETS,
+  GATE_ORDER,
+  analyzeCustomCircuit,
+  checkCircuitEquivalence,
+  evalGate,
+  evalNandSynthesis,
+  evalNorSynthesis,
+  getSchematicTruthTable,
+  getSingleGateTruthTable,
+} from './logicGateEngine';
 
 test('compendium contains all 12 tickets, 36 questions, >= 4.5 handwritten pages per ticket, and valid diagram IDs', () => {
   assert.equal(EXAM_TICKETS.length, 12);
@@ -180,7 +193,7 @@ test('Logic circuit evaluator matches algebraic simplifications for Ticket 8 Fig
   );
 });
 
-test('Dijkstra presets (Compendium=13, Ticket 2 Exam DAG=11, Test #16=6) and MST algorithms (=24) compute exact optima', () => {
+test('All 5 Dijkstra presets and MST algorithms (=24) compute exact optima', () => {
   const rMain = runDijkstra('A', 'compendium');
   assert.equal(rMain.finalDistances.F, 13);
   assert.deepEqual(rMain.shortestPathTo('F'), ['A', 'C', 'B', 'D', 'E', 'F']);
@@ -192,6 +205,17 @@ test('Dijkstra presets (Compendium=13, Ticket 2 Exam DAG=11, Test #16=6) and MST
   const rTest16 = runDijkstra('a', 'test16');
   assert.equal(rTest16.finalDistances.z, 6);
   assert.deepEqual(rTest16.shortestPathTo('z'), ['a', 'd', 'e', 'z']);
+
+  // Course Lecture 6-vertex undirected graph (More_shortest_path)
+  const rLec6 = runDijkstra('A', 'courseLecture6');
+  assert.equal(rLec6.finalDistances.D, 20);
+  assert.equal(rLec6.finalDistances.E, 20);
+  assert.deepEqual(rLec6.shortestPathTo('E'), ['A', 'C', 'F', 'E']);
+
+  // Course Lecture 8-vertex directed graph (More_shortest_path)
+  const rLec8 = runDijkstra('A', 'courseLecture8');
+  assert.equal(rLec8.finalDistances.H, 7);
+  assert.deepEqual(rLec8.shortestPathTo('H'), ['A', 'D', 'G', 'H']);
 
   const mstK = runMst('kruskal');
   assert.equal(mstK.finalEdgeIds.length, 5);
@@ -212,7 +236,7 @@ test('filterTickets narrows results by search query and question kind', () => {
   assert.ok(turingMatches.some((t) => t.id === 11));
 });
 
-test('buildStandaloneExamHtml exports complete offline HTML with course symbols, all 12 tickets, Practice Appendix, and embedded SVGs', () => {
+test('buildStandaloneExamHtml exports complete offline HTML with Dark Mode, course symbols, all 12 tickets, Practice Appendix, and embedded SVGs', () => {
   const html = buildStandaloneExamHtml(EXAM_TICKETS, DIAGRAMS, PRACTICE_PROBLEMS);
   assert.ok(html.startsWith('<!DOCTYPE html>'));
   assert.ok(html.includes('id="ticket-1"'));
@@ -220,6 +244,9 @@ test('buildStandaloneExamHtml exports complete offline HTML with course symbols,
   assert.ok(html.includes('id="practice-appendix"'));
   assert.ok(html.includes('id="tp-16"'));
   assert.ok(html.includes('Kuratowski'));
+  assert.ok(html.includes('Petersen'));
+  assert.ok(html.includes('[data-theme="dark"]'));
+  assert.ok(html.includes('toggleTheme()'));
   assert.ok(html.includes('<svg viewBox='));
   assert.ok(html.length > 75000, `Expected substantial expanded HTML output (got ${html.length} bytes)`);
 
@@ -312,12 +339,21 @@ test('Graph metrics, coloring validation, and Havel-Hakimi algorithm match all c
   assert.equal(runHavelHakimi([3, 3, 3, 3, 3, 3, 3]).graphical, false);
 });
 
-test('All 7 3D Spatial Graph models satisfy Euler formula, proper colorings, Hamiltonian cycles, and Max-Flow conservation', () => {
-  for (const model of Object.values(SPATIAL_GRAPH_MODELS)) {
+test('All 10 3D Spatial Graph models satisfy Euler formula, proper colorings, Dual G*, Eulerian circuits, Hamiltonian cycles/paths, and Max-Flow conservation', () => {
+  const allModels = Object.values(SPATIAL_GRAPH_MODELS);
+  assert.equal(allModels.length, 10);
+
+  for (const model of allModels) {
     const vIds = new Set(model.vertices.map((v) => v.id));
     assert.equal(vIds.size, model.vertices.length, `Duplicate vertex id in ${model.id}`);
 
-    // Euler's formula on planar polyhedra
+    const edgeLookup = new Set<string>();
+    for (const e of model.edges) {
+      edgeLookup.add(`${e.u}::${e.v}`);
+      edgeLookup.add(`${e.v}::${e.u}`);
+    }
+
+    // Euler's formula on planar polyhedra & tree
     if (model.planar && model.eulerFaces) {
       assert.equal(
         model.vertices.length - model.edges.length + model.eulerFaces,
@@ -349,11 +385,6 @@ test('All 7 3D Spatial Graph models satisfy Euler formula, proper colorings, Ham
       assert.equal(cyc[0], cyc[cyc.length - 1], `Cycle must close in ${model.id}`);
       const uniqueVisited = new Set(cyc.slice(0, -1));
       assert.equal(uniqueVisited.size, model.vertices.length, `Cycle must visit all vertices in ${model.id}`);
-      const edgeLookup = new Set<string>();
-      for (const e of model.edges) {
-        edgeLookup.add(`${e.u}::${e.v}`);
-        edgeLookup.add(`${e.v}::${e.u}`);
-      }
       for (let i = 0; i < cyc.length - 1; i++) {
         assert.ok(
           edgeLookup.has(`${cyc[i]}::${cyc[i + 1]}`),
@@ -361,18 +392,72 @@ test('All 7 3D Spatial Graph models satisfy Euler formula, proper colorings, Ham
         );
       }
     }
+
+    // Hamiltonian path verification (for traceable non-Hamiltonian graphs like Petersen)
+    if (model.hamiltonianPath) {
+      const p = model.hamiltonianPath;
+      assert.equal(p.length, model.vertices.length, `Hamiltonian path length mismatch in ${model.id}`);
+      assert.equal(new Set(p).size, model.vertices.length, `Hamiltonian path must visit all unique vertices in ${model.id}`);
+      for (let i = 0; i < p.length - 1; i++) {
+        assert.ok(
+          edgeLookup.has(`${p[i]}::${p[i + 1]}`),
+          `Invalid Hamiltonian path edge ${p[i]}-${p[i + 1]} in ${model.id}`
+        );
+      }
+    }
+
+    // Eulerian circuit verification: closed trail visiting every undirected edge exactly once
+    if (model.eulerianCircuit) {
+      const ec = model.eulerianCircuit;
+      assert.equal(ec[0], ec[ec.length - 1], `Eulerian circuit must close in ${model.id}`);
+      assert.equal(ec.length, model.edges.length + 1, `Eulerian circuit must traverse every edge once in ${model.id}`);
+      const usedUndirected = new Set<string>();
+      for (let i = 0; i < ec.length - 1; i++) {
+        const a = ec[i];
+        const b = ec[i + 1];
+        assert.ok(edgeLookup.has(`${a}::${b}`), `Invalid Eulerian edge ${a}-${b} in ${model.id}`);
+        const canon = a < b ? `${a}::${b}` : `${b}::${a}`;
+        assert.ok(!usedUndirected.has(canon), `Repeated edge ${canon} in Eulerian circuit of ${model.id}`);
+        usedUndirected.add(canon);
+      }
+      assert.equal(usedUndirected.size, model.edges.length);
+    }
   }
 
-  // Specific Dodecahedron verification: 20 vertices, 30 edges, 3-regular
+  // Dual polyhedra edge counts: dual always has same number of edges as primal (|E*| = |E|) and |V*| = r
+  assert.equal(SPATIAL_GRAPH_MODELS.q3.faces?.length, 6);
+  assert.equal(SPATIAL_GRAPH_MODELS.q3.dualEdges?.length, 12); // Octahedron
+  assert.equal(SPATIAL_GRAPH_MODELS.octahedron.faces?.length, 8);
+  assert.equal(SPATIAL_GRAPH_MODELS.octahedron.dualEdges?.length, 12); // Cube Q3
+  assert.equal(SPATIAL_GRAPH_MODELS.k4.faces?.length, 4);
+  assert.equal(SPATIAL_GRAPH_MODELS.k4.dualEdges?.length, 6); // Self-dual K4
+  assert.equal(SPATIAL_GRAPH_MODELS.w5.faces?.length, 6);
+  assert.equal(SPATIAL_GRAPH_MODELS.w5.dualEdges?.length, 10); // Self-dual W5
+  assert.equal(SPATIAL_GRAPH_MODELS.dodecahedron.faces?.length, 12);
+  assert.equal(SPATIAL_GRAPH_MODELS.dodecahedron.dualEdges?.length, 30); // Icosahedron!
+
+  // Dodecahedron: 20V, 30E, 3-regular
   const dodec = SPATIAL_GRAPH_MODELS.dodecahedron;
-  assert.equal(dodec.vertices.length, 20);
-  assert.equal(dodec.edges.length, 30);
-  const dodecMetrics = computeGraphMetrics(
-    dodec.vertices.map((v) => v.id),
-    dodec.edges
-  );
+  const dodecMetrics = computeGraphMetrics(dodec.vertices.map((v) => v.id), dodec.edges);
   assert.equal(dodecMetrics.minDegree, 3);
   assert.equal(dodecMetrics.maxDegree, 3);
+
+  // Petersen Graph: 10V, 15E, 3-regular, rad = diam = 2
+  const pet = SPATIAL_GRAPH_MODELS.petersen;
+  assert.equal(pet.vertices.length, 10);
+  assert.equal(pet.edges.length, 15);
+  const petMetrics = computeGraphMetrics(pet.vertices.map((v) => v.id), pet.edges);
+  assert.equal(petMetrics.minDegree, 3);
+  assert.equal(petMetrics.maxDegree, 3);
+  assert.equal(petMetrics.radius, 2);
+  assert.equal(petMetrics.diameter, 2);
+
+  // 3D Binary Decision Tree: 15V, 14E, connected, BFS depth from root = 3
+  const tree = SPATIAL_GRAPH_MODELS.decisionTree3d;
+  assert.equal(tree.vertices.length, 15);
+  assert.equal(tree.edges.length, 14);
+  const treeBfs = computeBfsFromVertex(tree, 'n1');
+  assert.equal(treeBfs.eccentricity, 3);
 
   // Q3 BFS check
   const bfsQ3 = computeBfsFromVertex(SPATIAL_GRAPH_MODELS.q3, 'A');
@@ -399,4 +484,105 @@ test('All 7 3D Spatial Graph models satisfy Euler formula, proper colorings, Ham
   }
   assert.equal(minCutCap, 19);
 });
+
+test('Logic Gate Studio engine verifies all 7 single gates (NAND/NOR syntheses), 8 schematic circuits, and Custom Builder equivalence checks', () => {
+  // 1. All 7 standard single gates & universal NAND/NOR syntheses
+  assert.equal(GATE_ORDER.length, 7);
+  for (const gate of GATE_ORDER) {
+    const rows = getSingleGateTruthTable(gate);
+    assert.equal(rows.length, gate === 'NOT' ? 2 : 4);
+    for (const row of rows) {
+      const expected = evalGate(gate, row.p, row.q);
+      assert.equal(row.out, expected, `Gate ${gate} truth table mismatch`);
+      assert.equal(
+        evalNandSynthesis(gate, row.p, row.q),
+        expected,
+        `NAND-only synthesis mismatch for ${gate} at (${row.p},${row.q})`
+      );
+      assert.equal(
+        evalNorSynthesis(gate, row.p, row.q),
+        expected,
+        `NOR-only synthesis mismatch for ${gate} at (${row.p},${row.q})`
+      );
+    }
+  }
+
+  // 2. All 8 combinational schematic circuit presets
+  assert.equal(CIRCUIT_PRESET_ORDER.length, 8);
+  assert.deepEqual(
+    getSchematicTruthTable('ticket8Fig').map((r) => r.outputs[0].value),
+    [0, 1, 1, 0, 1, 0, 1, 0]
+  );
+  assert.deepEqual(
+    getSchematicTruthTable('ticket8Exam').map((r) => r.outputs[0].value),
+    [1, 0, 1, 0, 1, 1, 1, 0]
+  );
+  assert.deepEqual(
+    getSchematicTruthTable('test3').map((r) => r.outputs[0].value),
+    [1, 0, 1, 0, 1, 0, 1, 1]
+  );
+  assert.deepEqual(
+    getSchematicTruthTable('test4a').map((r) => r.outputs[0].value),
+    [1, 1, 1, 0]
+  );
+  assert.deepEqual(
+    getSchematicTruthTable('test4b').map((r) => r.outputs[0].value),
+    [1, 0, 0, 0]
+  );
+
+  // Full-Adder arithmetic invariant: 2*C_out + S === x + y + c_in
+  const faTable = getSchematicTruthTable('fullAdder');
+  assert.equal(faTable.length, 8);
+  for (const row of faTable) {
+    const [x, y, cin] = row.inputs;
+    const sum = row.outputs[0].value;
+    const cout = row.outputs[1].value;
+    assert.equal(2 * cout + sum, x + y + cin, `Full-Adder invariant failed at (${x},${y},${cin})`);
+  }
+
+  // 2-to-1 MUX: Y === (s ? d1 : d0)
+  const muxTable = getSchematicTruthTable('mux2to1');
+  assert.equal(muxTable.length, 8);
+  for (const row of muxTable) {
+    const [d0, d1, s] = row.inputs;
+    assert.equal(row.outputs[0].value, s === 1 ? d1 : d0, `MUX mismatch at (${d0},${d1},${s})`);
+  }
+
+  // 3-Input Majority Voter: 1 iff x+y+z >= 2
+  const majTable = getSchematicTruthTable('majority3');
+  assert.equal(majTable.length, 8);
+  for (const row of majTable) {
+    const [x, y, z] = row.inputs;
+    assert.equal(row.outputs[0].value, x + y + z >= 2 ? 1 : 0);
+  }
+
+  // 3. Custom Builder starter templates vs. Equivalence Targets
+  const targetById = Object.fromEntries(EQUIVALENCE_TARGETS.map((t) => [t.id, t]));
+  const templateToTarget: Record<string, string> = {
+    mux: 'mux',
+    parity3: 'parityOdd',
+    allEqual: 'allEqual',
+    ticket8Nand: 'ticket8Exam',
+    xorFromNand: 'xor2',
+    test3Min: 'test3',
+  };
+  for (const tpl of BUILDER_TEMPLATES) {
+    const target = targetById[templateToTarget[tpl.id]];
+    assert.ok(target, `Missing target for template ${tpl.id}`);
+    const analysis = analyzeCustomCircuit(tpl.config);
+    const report = checkCircuitEquivalence(analysis.vector, target.vector);
+    assert.equal(report.equivalent, true, `Builder template ${tpl.id} should match target ${target.id}`);
+    assert.equal(report.matchedRows, 8);
+    assert.equal(report.firstCounterexample, null);
+
+    // Flipping output inverter must break equivalence on all 8 rows and yield a valid counterexample
+    const inverted = analyzeCustomCircuit({ ...tpl.config, invertOut: !tpl.config.invertOut });
+    const badReport = checkCircuitEquivalence(inverted.vector, target.vector);
+    assert.equal(badReport.equivalent, false);
+    assert.equal(badReport.matchedRows, 0);
+    assert.ok(badReport.firstCounterexample);
+    assert.notEqual(badReport.firstCounterexample.actual, badReport.firstCounterexample.expected);
+  }
+});
+
 

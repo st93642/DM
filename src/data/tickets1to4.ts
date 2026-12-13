@@ -422,6 +422,20 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
               'Flow reaches |f| = 2 = c({s}, {x, y, t}). Backward residual arcs mathematically encode "changing your mind" to undo earlier greedy routing choices.',
           },
           {
+            type: 'example',
+            title: 'Worked Example 3 — Course Lecture Notation (ω(f), div(u) = 0) & Transportation LP on K₃,₃',
+            setup:
+              'In the course Extremal Problems lecture, arc labels are written m(n) meaning capacity m and current flow n, total flow value is ω(f) = ∑ f(s, v_i), and internal conservation is written div(u) = ∑ f_in − ∑ f_out = 0.',
+            steps: [
+              '7-Vertex Augmentation Demo (s, v₁..v₅, t): Starting from a valid initial flow ω(f) = 5 (sending 3 along top arcs and 2 along bottom arcs), scanning saturated vs. unsaturated paths finds augmenting paths that redistribute internal arcs while keeping div(vᵢ) = 0 at all 5 internal vertices, raising flow to the maximum ω(f) = 10.',
+              'Transportation Problem on Bipartite Graph K₃,₃: Connect 3 suppliers A₁, A₂, A₃ (supplies a₁, a₂, a₃) to 3 consumers B₁, B₂, B₃ (demands b₁, b₂, b₃) with 9 shipment variables X₁…X₉ and unit shipping costs p₁…p₉.',
+              'Linear Programming Objective & Constraints: Minimize total cost F(X₁…X₉) = ∑_{i=1}^{9} pᵢXᵢ subject to supply/demand equations (∑_{j} X_{ij} = aᵢ, ∑_{i} X_{ij} = bⱼ) and non-negativity Xᵢ ≥ 0.',
+              '2-Variable LP Geometric Preview: Minimize f = 2x₁ + x₂ subject to 5x₁ + 2x₂ ≥ 10, 2x₁ + 5x₂ ≥ 10, x₁, x₂ ≥ 0 — the optimum always occurs at a corner (extreme point) of the feasible polygon!',
+            ],
+            conclusion:
+              'Max-Flow and Minimum-Cost Transportation are special cases of Linear Programming where integer capacities guarantee integer optimal flows.',
+          },
+          {
             type: 'callout',
             label: 'Engineering Application',
             items: [
@@ -567,6 +581,19 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             ],
             conclusion:
               'True shortest distances are λ(s)=0, λ(b)=5, λ(a)=2 (via s→b→a), λ(c)=4 (via s→b→a→c). Dijkstra would have permanently settled a at λ(a)=4 on Step 2 and returned the wrong answer λ(c)=6.',
+          },
+          {
+            type: 'example',
+            title: 'Worked Example 2 — Course Lecture 6-Vertex Undirected Graph (A..F) & 8-Vertex Directed Variant (A..H)',
+            setup:
+              'Verify two additional Dijkstra networks from the course Extremal Problems lecture: (a) Undirected {A..F} with {A,B}=7, {A,C}=9, {A,F}=14, {B,C}=10, {B,D}=15, {C,D}=11, {C,F}=2, {D,E}=6, {E,F}=9; (b) Directed {A..H} with A→B(1), A→C(1), A→D(1), B→E(2), C→E(3), C→G(4), D→G(2), E→F(6), E→H(8), F→G(7), G→H(4).',
+            steps: [
+              'Part (a) Undirected A..F: Step 1 (A ACTUAL): B=7, C=9, F=14. Step 2 (B ACTUAL, λ=7): D=7+15=22. Step 3 (C ACTUAL, λ=9): F improves 14→9+2=11; D improves 22→9+11=20! Step 4 (F ACTUAL, λ=11): E=11+9=20.',
+              'Part (a) Result: λ(A)=0, λ(B)=7, λ(C)=9, λ(F)=11, λ(D)=20 (A→C→D), λ(E)=20 (A→C→F→E). Try stepping through this exact graph in the Dijkstra Lab!',
+              'Part (b) Directed A..H: A→B(1), C(1), D(1); then B sets λ(E)=3, C sets λ(G)=5, D improves λ(G) from 5→3; E sets λ(F)=9 and λ(H)=11; finally G (λ=3) relaxes G→H(4) to improve λ(H) from 11 down to 3 + 4 = 7!',
+            ],
+            conclusion:
+              'Notice the sensitivity to a single arc weight: changing the final arc weight from 9 (Ticket 2 Exam, λ=11 via 0→1→4→7) to 4 (Lecture A..H) flips the shortest path to A → D → G → H with total weight λ(H) = 7.',
           },
           {
             type: 'callout',
@@ -767,6 +794,20 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             ],
             conclusion:
               'Every convex 3D polyhedron (tetrahedron K₄, cube Q₃, octahedron, dodecahedron, icosahedron) projects to a planar graph obeying v − e + r = 2. Explore these interactively in the 3D Spatial Lab!',
+          },
+          {
+            type: 'example',
+            title: 'Worked Example 4 — Petersen Graph Non-Planarity, Dual Polyhedra & Chromatic Jump (χ=3 → χ=4)',
+            setup:
+              'Analyze three flagship examples from the course Planar Graphs & Coloring lecture: (a) the 10-vertex Petersen Graph, (b) Dual Polyhedra (Cube Q₃ ↔ Octahedron), and (c) adding a single chord to raise χ from 3 to 4.',
+            steps: [
+              'Petersen Graph (|V|=10, |E|=15, 3-regular, girth 5): Notice e = 15 ≤ 3(10) − 6 = 24 and 15 ≤ 2(10) − 4 = 16, so Euler’s simple inequalities do NOT rule out planarity! Instead, Kuratowski’s Theorem proves non-planarity: deleting one vertex and its 3 edges leaves a 9-vertex subgraph homeomorphic to K₃,₃ (via elementary subdivisions).',
+              'Dual Polyhedron Rule (G*): Place one dual vertex at the center of each face of a planar polyhedron and join dual vertices whose faces share an edge. Cube Q₃ (v=8, e=12, r=6) has dual Octahedron (v*=6, e*=12, r*=8); Tetrahedron K₄ (v=4, e=6, r=4) is SELF-DUAL! Toggle "Show Dual G*" in the 3D Spatial Lab to inspect both live.',
+              'Chromatic Sensitivity (Course Lecture G vs. H): A 7-vertex graph G with outer 6-cycle and central hub-like chords can be 3-colored (χ(G) = 3), yet adding ONE chord {a, g} that completes a K₄-like bottleneck immediately forces χ(H) = 4.',
+              'Mohammed’s Scimitars (Course Eulerian Puzzle): All 11 vertices have even degrees (eight of degree 2, three of degree 4, 18 edges total), yielding the single closed stroke a→b→d→g→h→j→i→h→k→g→f→d→c→b→e→i→f→e→a.',
+            ],
+            conclusion:
+              'Always remember: Euler’s inequalities (e ≤ 3v−6, e ≤ 2v−4) are NECESSARY for planarity, NOT sufficient — the Petersen graph passes both inequalities yet is still nonplanar by Kuratowski’s Theorem!',
           },
           {
             type: 'callout',

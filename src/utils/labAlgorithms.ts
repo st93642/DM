@@ -700,14 +700,24 @@ export function runHavelHakimi(rawSeq: readonly number[]): HavelHakimiResult {
 // 3. 3D SPATIAL POLYHEDRA & COURSE GRAPH PRESETS (Three.js Spatial Lab)
 // ============================================================================
 
-export type SpatialGraphId = 'q3' | 'k4' | 'dodecahedron' | 'w5' | 'k5' | 'k33' | 'flowNet';
+export type SpatialGraphId =
+  | 'q3'
+  | 'octahedron'
+  | 'k4'
+  | 'dodecahedron'
+  | 'w5'
+  | 'petersen'
+  | 'k5'
+  | 'k33'
+  | 'decisionTree3d'
+  | 'flowNet';
 
 export interface SpatialVertex {
   id: string;
   label: string;
   pos3d: [number, number, number];
   pos2d: [number, number, number];
-  colorGroup: number; // Proper coloring index (0..3)
+  colorGroup: number; // Proper coloring index (0..4)
   cutSide?: 'S' | 'T'; // For Flow Network Min-Cut
 }
 
@@ -732,8 +742,41 @@ export interface SpatialGraphModel {
   isFlowNetwork?: boolean;
   vertices: SpatialVertex[];
   edges: SpatialEdge[];
+  faces?: string[][]; // Ordered polygon cycles for 3D polyhedral faces & dual G*
+  dualName?: string; // Name of dual polyhedron G*
+  dualEdges?: Array<[number, number]>; // Pairs of face indices sharing an edge
   hamiltonianCycle?: string[];
+  hamiltonianPath?: string[]; // For non-Hamiltonian traceable graphs (e.g., Petersen)
+  eulerianCircuit?: string[]; // Closed trail visiting every edge exactly once
   notes: string;
+}
+
+export function computeDualEdges(faces: string[][]): Array<[number, number]> {
+  const edgeToFaces = new Map<string, number[]>();
+  faces.forEach((face, fIdx) => {
+    for (let i = 0; i < face.length; i++) {
+      const a = face[i];
+      const b = face[(i + 1) % face.length];
+      const key = a < b ? `${a}::${b}` : `${b}::${a}`;
+      const list = edgeToFaces.get(key) ?? [];
+      list.push(fIdx);
+      edgeToFaces.set(key, list);
+    }
+  });
+  const pairSet = new Set<string>();
+  const dualEdges: Array<[number, number]> = [];
+  for (const list of edgeToFaces.values()) {
+    if (list.length === 2) {
+      const a = Math.min(list[0], list[1]);
+      const b = Math.max(list[0], list[1]);
+      const key = `${a}::${b}`;
+      if (!pairSet.has(key)) {
+        pairSet.add(key);
+        dualEdges.push([a, b]);
+      }
+    }
+  }
+  return dualEdges;
 }
 
 function buildDodecahedronModel(): SpatialGraphModel {
@@ -786,6 +829,59 @@ function buildDodecahedronModel(): SpatialGraphModel {
     }
   }
 
+  // Compute exact 12 pentagonal faces using the 12 dual icosahedron face normals matching rawCoords
+  const icoNormals: Array<[number, number, number]> = [
+    [0, phi, 1],
+    [0, phi, -1],
+    [0, -phi, 1],
+    [0, -phi, -1],
+    [phi, 1, 0],
+    [phi, -1, 0],
+    [-phi, 1, 0],
+    [-phi, -1, 0],
+    [1, 0, phi],
+    [-1, 0, phi],
+    [1, 0, -phi],
+    [-1, 0, -phi],
+  ];
+
+  const faces: string[][] = icoNormals.map((normal) => {
+    const nLen = Math.hypot(normal[0], normal[1], normal[2]);
+    const nx = normal[0] / nLen;
+    const ny = normal[1] / nLen;
+    const nz = normal[2] / nLen;
+
+    // Pick 5 vertices with largest projection onto normal
+    const scored = rawCoords
+      .map((p, idx) => ({ idx, dot: p[0] * nx + p[1] * ny + p[2] * nz }))
+      .sort((a, b) => b.dot - a.dot)
+      .slice(0, 5);
+
+    // Orthonormal tangent basis (tx, ty) perpendicular to normal
+    const ref: [number, number, number] = Math.abs(ny) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    let tx = ref[1] * nz - ref[2] * ny;
+    let ty = ref[2] * nx - ref[0] * nz;
+    let tz = ref[0] * ny - ref[1] * nx;
+    const tLen = Math.hypot(tx, ty, tz);
+    tx /= tLen;
+    ty /= tLen;
+    tz /= tLen;
+    const bx = ny * tz - nz * ty;
+    const by = nz * tx - nx * tz;
+    const bz = nx * ty - ny * tx;
+
+    const ordered = scored
+      .map((item) => {
+        const p = rawCoords[item.idx];
+        const u = p[0] * tx + p[1] * ty + p[2] * tz;
+        const v = p[0] * bx + p[1] * by + p[2] * bz;
+        return { idx: item.idx, angle: Math.atan2(v, u) };
+      })
+      .sort((a, b) => a.angle - b.angle);
+
+    return ordered.map((o) => `v${o.idx + 1}`);
+  });
+
   // Deterministic backtracking to find a valid 20-vertex Hamiltonian cycle
   const visited = new Array<boolean>(20).fill(false);
   const path: number[] = [0];
@@ -828,17 +924,12 @@ function buildDodecahedronModel(): SpatialGraphModel {
   };
   dfsColor(0);
 
-  // Stereographic projection from a face normal (0, 1/φ, φ) normalized -> crossing-free planar Schlegel
-  // Compute pole = normalized centroid of face containing vertex 8 (0, inv, phi) and 10 (0, -inv, phi)
-  // Better: pole at (0, 0, R_pole) — wait, check if any vertex lies on +z axis: none do!
-  // Let's use face normal pointing through the center of the pentagon containing vertices 0, 8, 10, 2, 16:
-  // Their centroid is ((1+0+0+1+phi)/5, (1+inv-inv-1+0)/5, (1+phi+phi+1+inv)/5) = ((2+phi)/5, 0, (2+2phi+inv)/5)
+  // Stereographic projection from face normal through vertices {0, 8, 10, 2, 16}
   const fx = (2 + phi) / 5;
   const fz = (2 + 2 * phi + inv) / 5;
   const fnLen = Math.hypot(fx, fz);
   const nx = fx / fnLen;
   const nz = fz / fnLen;
-  // Build orthonormal basis (uAxis, vAxis, nAxis) where nAxis = (nx, 0, nz), uAxis = (nz, 0, -nx), vAxis = (0, 1, 0)
   const vertices: SpatialVertex[] = rawCoords.map((p, i) => {
     const px = p[0] * scale;
     const py = p[1] * scale;
@@ -847,7 +938,6 @@ function buildDodecahedronModel(): SpatialGraphModel {
     const ux = (p[0] * nz - p[2] * nx) / r;
     const vy = p[1] / r;
     const wn = (p[0] * nx + p[2] * nz) / r;
-    // Stereographic projection from +nAxis pole (wn = 1)
     const denom = Math.max(0.28, 1.05 - wn);
     const sx = (ux / denom) * 1.45;
     const sy = (vy / denom) * 1.45;
@@ -871,11 +961,185 @@ function buildDodecahedronModel(): SpatialGraphModel {
     chromaticNumber: 3,
     vertices,
     edges,
+    faces,
+    dualName: 'Icosahedron (12V, 30E)',
+    dualEdges: computeDualEdges(faces),
     hamiltonianCycle: foundCycle.map((i) => `v${i + 1}`),
     notes:
-      '3-regular planar graph where Dirac’s test fails (d = 3 < 20/2 = 10), yet Hamilton’s famous Icosian Cycle visits all 20 cities once!',
+      '3-regular planar graph where Dirac’s test fails (d = 3 < 20/2 = 10), yet Hamilton’s Icosian Cycle visits all 20 cities once! Toggle "Dual G*" to reveal the inscribed 12-vertex Icosahedron.',
   };
 }
+
+function buildPetersenModel(): SpatialGraphModel {
+  const outerR3d = 2.1;
+  const innerR3d = 1.12;
+  const outerR2d = 2.2;
+  const innerR2d = 1.08;
+  const outerColors = [0, 1, 0, 1, 2];
+  const innerColors = [1, 0, 2, 2, 1];
+
+  const vertices: SpatialVertex[] = [];
+  for (let k = 0; k < 5; k++) {
+    const theta = -Math.PI / 2 + (k * 2 * Math.PI) / 5;
+    const cos = Math.cos(theta);
+    const sin = Math.sin(theta);
+    vertices.push({
+      id: `o${k + 1}`,
+      label: `o${k + 1}`,
+      pos3d: [cos * outerR3d, 0.72, sin * outerR3d],
+      pos2d: [cos * outerR2d, 0, sin * outerR2d],
+      colorGroup: outerColors[k],
+    });
+  }
+  for (let k = 0; k < 5; k++) {
+    const theta = -Math.PI / 2 + (k * 2 * Math.PI) / 5;
+    const cos = Math.cos(theta);
+    const sin = Math.sin(theta);
+    vertices.push({
+      id: `i${k + 1}`,
+      label: `i${k + 1}`,
+      pos3d: [cos * innerR3d, -0.82, sin * innerR3d],
+      pos2d: [cos * innerR2d, 0, sin * innerR2d],
+      colorGroup: innerColors[k],
+    });
+  }
+
+  const edges: SpatialEdge[] = [];
+  for (let k = 0; k < 5; k++) {
+    // Outer 5-cycle
+    edges.push({ u: `o${k + 1}`, v: `o${((k + 1) % 5) + 1}` });
+    // Spokes
+    edges.push({ u: `o${k + 1}`, v: `i${k + 1}` });
+    // Inner pentagram {5/2}
+    edges.push({ u: `i${k + 1}`, v: `i${((k + 2) % 5) + 1}` });
+  }
+
+  return {
+    id: 'petersen',
+    name: 'Petersen Graph (Non-Planar & Non-Hamiltonian)',
+    shortLabel: 'Petersen Graph',
+    ticketRef: 'Ticket 3 Q1 & Ticket 12 Q1',
+    subtitle: '10 vertices, 15 edges, 3-regular, girth = 5, χ = 3, rad = diam = 2',
+    planar: false,
+    chromaticNumber: 3,
+    vertices,
+    edges,
+    hamiltonianPath: ['o1', 'o2', 'o3', 'o4', 'o5', 'i5', 'i3', 'i1', 'i4', 'i2'],
+    notes:
+      'Course lecture classic! Passes e ≤ 2v − 4 (15 ≤ 16) yet is STILL non-planar (contains a K₃,₃ subdivision). Also a famous counterexample: has a 9-edge Hamiltonian Path visiting all 10 vertices, but ZERO closed Hamiltonian cycles!',
+  };
+}
+
+function buildDecisionTree3DModel(): SpatialGraphModel {
+  const vertices: SpatialVertex[] = [];
+  const edges: SpatialEdge[] = [];
+
+  // Level 0: Root (1)
+  vertices.push({
+    id: 'n1',
+    label: 'root',
+    pos3d: [0, 1.85, 0],
+    pos2d: [0, 0, -1.95],
+    colorGroup: 0,
+  });
+
+  // Level 1: 2 children (n2, n3)
+  const lvl1Angles = [0, Math.PI];
+  lvl1Angles.forEach((ang, idx) => {
+    const id = `n${idx + 2}`;
+    vertices.push({
+      id,
+      label: idx === 0 ? 'L' : 'R',
+      pos3d: [Math.cos(ang) * 1.15, 0.78, Math.sin(ang) * 0.65],
+      pos2d: [idx === 0 ? -1.45 : 1.45, 0, -0.65],
+      colorGroup: 1,
+    });
+    edges.push({ u: 'n1', v: id });
+  });
+
+  // Level 2: 4 nodes (n4..n7)
+  const lvl2X2d = [-2.15, -0.75, 0.75, 2.15];
+  for (let i = 0; i < 4; i++) {
+    const id = `n${i + 4}`;
+    const parentId = `n${Math.floor(i / 2) + 2}`;
+    const theta = -Math.PI / 4 + (i * Math.PI) / 2;
+    vertices.push({
+      id,
+      label: ['LL', 'LR', 'RL', 'RR'][i],
+      pos3d: [Math.cos(theta) * 1.85, -0.32, Math.sin(theta) * 1.35],
+      pos2d: [lvl2X2d[i], 0, 0.65],
+      colorGroup: 0,
+    });
+    edges.push({ u: parentId, v: id });
+  }
+
+  // Level 3: 8 leaves (n8..n15)
+  const lvl3X2d = [-2.55, -1.82, -1.09, -0.36, 0.36, 1.09, 1.82, 2.55];
+  for (let i = 0; i < 8; i++) {
+    const id = `n${i + 8}`;
+    const parentId = `n${Math.floor(i / 2) + 4}`;
+    const theta = -Math.PI / 4 - Math.PI / 8 + (i * Math.PI) / 4;
+    vertices.push({
+      id,
+      label: `L${i + 1}`,
+      pos3d: [Math.cos(theta) * 2.55, -1.42, Math.sin(theta) * 2.05],
+      pos2d: [lvl3X2d[i], 0, 1.95],
+      colorGroup: 1,
+    });
+    edges.push({ u: parentId, v: id });
+  }
+
+  return {
+    id: 'decisionTree3d',
+    name: '3D Full Binary Decision Tree (Height h = 3)',
+    shortLabel: 'Binary Tree 3D',
+    ticketRef: 'Ticket 7 Q1 (Trees & Decision Bounds)',
+    subtitle: '15 vertices, 14 edges (|E| = |V| − 1), 8 leaves (2³), bipartite χ = 2, r = 1',
+    planar: true,
+    eulerFaces: 1,
+    chromaticNumber: 2,
+    vertices,
+    edges,
+    notes:
+      'Every tree is acyclic, planar (r = 1 exterior face: 15 − 14 + 1 = 2), and 2-colorable by alternating depth parity! Click "root" to see exact BFS depth levels 0, 1, 2, 3, or flatten to 2D for a classic sorting decision tree.',
+  };
+}
+
+const Q3_FACES: string[][] = [
+  ['A', 'B', 'C', 'D'], // Front (+z)
+  ['a', 'd', 'c', 'b'], // Back (-z)
+  ['A', 'a', 'b', 'B'], // Top (+y)
+  ['D', 'C', 'c', 'd'], // Bottom (-y)
+  ['B', 'b', 'c', 'C'], // Right (+x)
+  ['A', 'D', 'd', 'a'], // Left (-x)
+];
+
+const OCT_FACES: string[][] = [
+  ['T', 'N', 'E'],
+  ['T', 'E', 'S'],
+  ['T', 'S', 'W'],
+  ['T', 'W', 'N'],
+  ['B', 'E', 'N'],
+  ['B', 'S', 'E'],
+  ['B', 'W', 'S'],
+  ['B', 'N', 'W'],
+];
+
+const K4_FACES: string[][] = [
+  ['a', 'b', 'c'],
+  ['a', 'c', 'd'],
+  ['a', 'd', 'b'],
+  ['b', 'd', 'c'],
+];
+
+const W5_FACES: string[][] = [
+  ['h', 'v1', 'v2'],
+  ['h', 'v2', 'v3'],
+  ['h', 'v3', 'v4'],
+  ['h', 'v4', 'v5'],
+  ['h', 'v5', 'v1'],
+  ['v1', 'v5', 'v4', 'v3', 'v2'],
+];
 
 export const SPATIAL_GRAPH_MODELS: Record<SpatialGraphId, SpatialGraphModel> = {
   q3: {
@@ -911,13 +1175,55 @@ export const SPATIAL_GRAPH_MODELS: Record<SpatialGraphId, SpatialGraphModel> = {
       { u: 'C', v: 'c' },
       { u: 'D', v: 'd' },
     ],
+    faces: Q3_FACES,
+    dualName: 'Octahedron (6V, 12E)',
+    dualEdges: computeDualEdges(Q3_FACES),
     hamiltonianCycle: ['A', 'B', 'C', 'c', 'b', 'a', 'd', 'D', 'A'],
     notes:
-      'Matches Figure 12.1 right! Slide the Planar Projection bar to see Q₃ flatten cleanly into its 6-face Schlegel diagram (r = 12 − 8 + 2 = 6).',
+      'Matches Figure 12.1 right! Toggle "Polyhedron Faces" and "Dual G*" to see the inscribed 6-vertex Octahedron connecting all 6 face centroids (v=8, e=12, r=6).',
+  },
+  octahedron: {
+    id: 'octahedron',
+    name: 'Octahedron (Eulerian & Hamiltonian, Dual of Q₃)',
+    shortLabel: 'Octahedron',
+    ticketRef: 'Ticket 3 Q1 (Eulerian & Dual Polyhedra)',
+    subtitle: '6 vertices, 12 edges, 4-regular (all even d=4), 8 faces, χ = 3',
+    planar: true,
+    eulerFaces: 8,
+    chromaticNumber: 3,
+    vertices: [
+      { id: 'T', label: 'T (Top)', pos3d: [0, 2.05, 0], pos2d: [0, 0, -2.2], colorGroup: 0 },
+      { id: 'B', label: 'B (Bot)', pos3d: [0, -2.05, 0], pos2d: [0, 0, 0.72], colorGroup: 0 },
+      { id: 'N', label: 'N', pos3d: [0, 0, -2.05], pos2d: [-1.92, 0, 1.1], colorGroup: 1 },
+      { id: 'S', label: 'S', pos3d: [0, 0, 2.05], pos2d: [0.64, 0, -0.35], colorGroup: 1 },
+      { id: 'E', label: 'E', pos3d: [2.05, 0, 0], pos2d: [1.92, 0, 1.1], colorGroup: 2 },
+      { id: 'W', label: 'W', pos3d: [-2.05, 0, 0], pos2d: [-0.64, 0, -0.35], colorGroup: 2 },
+    ],
+    edges: [
+      { u: 'T', v: 'N' },
+      { u: 'T', v: 'E' },
+      { u: 'T', v: 'S' },
+      { u: 'T', v: 'W' },
+      { u: 'B', v: 'N' },
+      { u: 'B', v: 'E' },
+      { u: 'B', v: 'S' },
+      { u: 'B', v: 'W' },
+      { u: 'N', v: 'E' },
+      { u: 'E', v: 'S' },
+      { u: 'S', v: 'W' },
+      { u: 'W', v: 'N' },
+    ],
+    faces: OCT_FACES,
+    dualName: 'Cube Q₃ (8V, 12E)',
+    dualEdges: computeDualEdges(OCT_FACES),
+    hamiltonianCycle: ['T', 'N', 'E', 'B', 'S', 'W', 'T'],
+    eulerianCircuit: ['T', 'N', 'E', 'T', 'S', 'E', 'B', 'S', 'W', 'B', 'N', 'W', 'T'],
+    notes:
+      'Every vertex has even degree d(v) = 4, making the Octahedron BOTH Eulerian (12-edge closed trail!) AND Hamiltonian (6-vertex cycle)! Toggle "Dual G*" to see Cube Q₃ inscribed inside its 8 triangular faces.',
   },
   k4: {
     id: 'k4',
-    name: 'Tetrahedron K₄ (Planar Projection & 4-Coloring)',
+    name: 'Tetrahedron K₄ (Self-Dual Planar & 4-Coloring)',
     shortLabel: 'Tetrahedron K₄',
     ticketRef: 'Ticket 3 Q1 (Fig S3.1)',
     subtitle: '4 vertices, 6 edges, 4 faces (r = 6 − 4 + 2 = 4), χ(K₄) = 4',
@@ -938,14 +1244,17 @@ export const SPATIAL_GRAPH_MODELS: Record<SpatialGraphId, SpatialGraphModel> = {
       { u: 'b', v: 'd' },
       { u: 'c', v: 'd' },
     ],
+    faces: K4_FACES,
+    dualName: 'Self-Dual K₄ (4V, 6E)',
+    dualEdges: computeDualEdges(K4_FACES),
     hamiltonianCycle: ['a', 'b', 'c', 'd', 'a'],
     notes:
-      'Morph K₄ from 3D tetrahedron into 2D planar Figure S3.1 — zero edge crossings and r = 4 triangular faces (3 bounded + 1 unbounded).',
+      'Morph K₄ from 3D tetrahedron into 2D planar Figure S3.1 — zero crossings and r = 4 triangular faces. Toggle "Dual G*" to see K₄ is SELF-DUAL (its face centroids form an inverted tetrahedron)!',
   },
   dodecahedron: buildDodecahedronModel(),
   w5: {
     id: 'w5',
-    name: 'Wheel Pyramid W₅ (χ = 4 Chromatic Example)',
+    name: 'Wheel Pyramid W₅ (Self-Dual & χ = 4 Example)',
     shortLabel: 'Wheel W₅',
     ticketRef: 'Ticket 3 Q1 (Fig 3.1)',
     subtitle: '6 vertices (5 rim + 1 hub), 10 edges, 6 faces (r = 10 − 6 + 2 = 6), χ(W₅) = 4',
@@ -972,16 +1281,20 @@ export const SPATIAL_GRAPH_MODELS: Record<SpatialGraphId, SpatialGraphModel> = {
       { u: 'h', v: 'v4' },
       { u: 'h', v: 'v5' },
     ],
+    faces: W5_FACES,
+    dualName: 'Self-Dual W₅ (6V, 10E)',
+    dualEdges: computeDualEdges(W5_FACES),
     hamiltonianCycle: ['h', 'v1', 'v2', 'v3', 'v4', 'v5', 'h'],
     notes:
-      'The odd outer 5-cycle C₅ forces 3 rim colors, and the central apex hub h connects to all 5 rim vertices, forcing a 4th color (χ(W₅) = 4).',
+      'The odd outer 5-cycle C₅ forces 3 rim colors, and the apex hub h connects to all 5 rim vertices, forcing a 4th color (χ(W₅) = 4). Every wheel W_n is also self-dual!',
   },
+  petersen: buildPetersenModel(),
   k5: {
     id: 'k5',
     name: 'Non-Planar K₅ (Kuratowski Obstruction #1)',
     shortLabel: 'Non-Planar K₅',
     ticketRef: 'Ticket 3 Q1 (Kuratowski)',
-    subtitle: '5 vertices, 10 edges > 3v − 6 = 9 — crossing-free in 3D, ALWAYS crosses in 2D!',
+    subtitle: '5 vertices, 10 edges > 3v − 6 = 9 — Eulerian (d = 4), crossing-free in 3D only!',
     planar: false,
     chromaticNumber: 5,
     vertices: [
@@ -1004,8 +1317,9 @@ export const SPATIAL_GRAPH_MODELS: Record<SpatialGraphId, SpatialGraphModel> = {
       { u: 'v4', v: 'v5' },
     ],
     hamiltonianCycle: ['v1', 'v2', 'v3', 'v4', 'v5', 'v1'],
+    eulerianCircuit: ['v1', 'v2', 'v3', 'v4', 'v5', 'v1', 'v3', 'v5', 'v2', 'v4', 'v1'],
     notes:
-      'Every finite graph embeds without crossings in ℝ³! Drag the Planar Projection slider toward 2D to watch interior star chords unavoidably collide (e = 10 > 3(5) − 6 = 9).',
+      'Every finite graph embeds without crossings in ℝ³! Drag the Planar Projection slider toward 2D to watch interior star chords unavoidably collide (e = 10 > 3(5) − 6 = 9). Also Eulerian (every d(v) = 4)!',
   },
   k33: {
     id: 'k33',
@@ -1038,6 +1352,7 @@ export const SPATIAL_GRAPH_MODELS: Record<SpatialGraphId, SpatialGraphModel> = {
     notes:
       'In 3D space the 9 utility pipes pass cleanly over and under one another. Flattening to 2D makes crossings mathematically unavoidable because e = 9 > 2(6) − 4 = 8.',
   },
+  decisionTree3d: buildDecisionTree3DModel(),
   flowNet: {
     id: 'flowNet',
     name: '3D Max-Flow / Min-Cut Network (|f| = 19)',
