@@ -1407,6 +1407,432 @@ export const PLANE_PRESETS: Record<PlanePresetId, PlanePreset> = {
 };
 
 // ============================================================================
+// 2D. HAMILTONIAN WALKS, CUT VERTICES, DIRAC & ORE (Tickets 3, 4 & 12)
+// ============================================================================
+
+export type HamiltonPresetId = 'dodeca' | 'petersen' | 'q3' | 'bowtie' | 'k5' | 'k33';
+
+export interface HamiltonPreset {
+  id: HamiltonPresetId;
+  name: string;
+  ticketRef: string;
+  note: string;
+  nodes: string[];
+  edges: Array<{ u: string; v: string }>;
+  coords: Record<string, PlanePoint>;
+  display: Record<string, string>;
+}
+
+const polar = (cx: number, cy: number, deg: number, r: number): PlanePoint => {
+  const a = (deg * Math.PI) / 180;
+  return { x: Math.round(cx + r * Math.cos(a)), y: Math.round(cy - r * Math.sin(a)) };
+};
+
+const SUBS = '₀₁₂₃₄₅₆₇₈₉';
+const sub = (k: number): string =>
+  String(k)
+    .split('')
+    .map((c) => SUBS[Number(c)])
+    .join('');
+
+/** Adjacency with loops and parallel edges ignored, so the tests read off a simple graph. */
+const hamiltonAdjacency = (
+  nodes: string[],
+  edges: Array<{ u: string; v: string }>
+): Record<string, string[]> => {
+  const adj: Record<string, string[]> = {};
+  for (const n of nodes) adj[n] = [];
+  for (const e of edges) {
+    if (e.u === e.v) continue;
+    if (!adj[e.u]?.includes(e.v)) adj[e.u]?.push(e.v);
+    if (!adj[e.v]?.includes(e.u)) adj[e.v]?.push(e.u);
+  }
+  return adj;
+};
+
+const reachableWithin = (
+  adj: Record<string, string[]>,
+  verts: string[],
+  from: string
+): Set<string> => {
+  const pool = new Set(verts);
+  const seen = new Set<string>([from]);
+  const queue = [from];
+  while (queue.length > 0) {
+    const cur = queue.shift() as string;
+    for (const nxt of adj[cur] ?? []) {
+      if (!pool.has(nxt) || seen.has(nxt)) continue;
+      seen.add(nxt);
+      queue.push(nxt);
+    }
+  }
+  return seen;
+};
+
+/** Vertices whose removal disconnects the graph; a Hamiltonian graph has none. */
+export function listCutVertices(nodes: string[], edges: Array<{ u: string; v: string }>): string[] {
+  if (nodes.length <= 2) return [];
+  const adj = hamiltonAdjacency(nodes, edges);
+  if (reachableWithin(adj, nodes, nodes[0]).size !== nodes.length) return [];
+  return nodes.filter((n) => reachableWithin(adj, nodes.filter((x) => x !== n), nodes.find((x) => x !== n) as string).size !== nodes.length - 1);
+}
+
+export interface DiracOreReport {
+  n: number;
+  degrees: Record<string, number>;
+  minDegree: number;
+  connected: boolean;
+  cutVertices: string[];
+  diracThreshold: number;
+  diracOk: boolean;
+  oreOk: boolean;
+  worstPair: { u: string; v: string; sum: number } | null;
+  verdict: string;
+}
+
+/** The two sufficient tests, reported honestly as passing, failing or inapplicable. */
+export function analyzeDiracOre(
+  nodes: string[],
+  edges: Array<{ u: string; v: string }>
+): DiracOreReport {
+  const adj = hamiltonAdjacency(nodes, edges);
+  const n = nodes.length;
+  const degrees: Record<string, number> = {};
+  for (const v of nodes) degrees[v] = (adj[v] ?? []).length;
+  const minDegree = n === 0 ? 0 : Math.min(...nodes.map((v) => degrees[v]));
+
+  let worstPair: { u: string; v: string; sum: number } | null = null;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const u = nodes[i];
+      const v = nodes[j];
+      if ((adj[u] ?? []).includes(v)) continue;
+      const sum = degrees[u] + degrees[v];
+      if (!worstPair || sum < worstPair.sum) worstPair = { u, v, sum };
+    }
+  }
+
+  const connected = n > 0 && reachableWithin(adj, nodes, nodes[0]).size === n;
+  const cutVertices = listCutVertices(nodes, edges);
+  const diracThreshold = n / 2;
+  const diracOk = n >= 3 && minDegree >= diracThreshold;
+  const oreOk = n >= 3 && (worstPair === null || worstPair.sum >= n);
+
+  let verdict: string;
+  if (!connected) {
+    verdict = `The graph is disconnected, so no walk can cover every vertex — both tests assume a connected graph.`;
+  } else if (cutVertices.length > 0) {
+    verdict = `A cut vertex (${cutVertices.join(', ')}) kills any Hamiltonian cycle outright: leaving it means never returning to it, staying means never leaving.`;
+  } else if (diracOk) {
+    verdict = `Dirac decides it: d_min = ${minDegree} ≥ n / 2 = ${diracThreshold}, so a Hamiltonian cycle is GUARANTEED.`;
+  } else if (oreOk) {
+    verdict = `Dirac fails (d_min = ${minDegree} < n / 2 = ${diracThreshold}) but Ore decides it: even the weakest non-adjacent pair sums to ${worstPair?.sum} ≥ n = ${n}.`;
+  } else {
+    verdict = `Neither test decides it: d_min = ${minDegree} < n / 2 = ${diracThreshold}, and ${worstPair ? `even the weakest non-adjacent pair sums to ${worstPair.sum} < n = ${n}` : 'there is no non-adjacent pair'}. The walk itself has to settle the question.`;
+  }
+
+  return {
+    n,
+    degrees,
+    minDegree,
+    connected,
+    cutVertices,
+    diracThreshold,
+    diracOk,
+    oreOk,
+    worstPair,
+    verdict,
+  };
+}
+
+export interface HamiltonSearch {
+  found: boolean;
+  /** Cycle as a vertex list with the start repeated at the end, or null. */
+  cycle: string[] | null;
+  /** Partial walks examined, which is what makes a failed search a proof. */
+  explored: number;
+  degrees: Record<string, number>;
+  hint: string;
+}
+
+/** Exact backtracking search; on these course-sized graphs it always finishes in milliseconds. */
+export function findHamiltonCycle(
+  nodes: string[],
+  edges: Array<{ u: string; v: string }>
+): HamiltonSearch {
+  const adj = hamiltonAdjacency(nodes, edges);
+  const degrees: Record<string, number> = {};
+  for (const v of nodes) degrees[v] = (adj[v] ?? []).length;
+
+  const start = nodes[0];
+  const path: string[] = [];
+  const onPath = new Set<string>();
+  let explored = 0;
+  let cycle: string[] | null = null;
+
+  const search = (): boolean => {
+    explored++;
+    if (path.length === nodes.length) {
+      const last = path[path.length - 1];
+      if (!(adj[last] ?? []).includes(start)) return false;
+      cycle = [...path, start];
+      return true;
+    }
+    const last = path[path.length - 1];
+    for (const nxt of adj[last] ?? []) {
+      if (onPath.has(nxt)) continue;
+      path.push(nxt);
+      onPath.add(nxt);
+      const rest = nodes.filter((v) => !onPath.has(v));
+      // The unvisited vertices must still form one chain, so their induced subgraph must be connected.
+      const feasible =
+        rest.length === 0 || rest.length === reachableWithin(adj, rest, rest[0]).size;
+      if (feasible && search()) return true;
+      onPath.delete(nxt);
+      path.pop();
+    }
+    return false;
+  };
+
+  if (nodes.length >= 3) {
+    path.push(start);
+    onPath.add(start);
+    search();
+  }
+
+  const cutVertices = listCutVertices(nodes, edges);
+  const report = analyzeDiracOre(nodes, edges);
+  const hint = cycle
+    ? `Found after ${explored} partial walks.`
+    : cutVertices.length > 0
+      ? `Proved impossible: ${cutVertices[0]} is a cut vertex.`
+      : `Exhaustive: ${explored} partial walks examined, none closes over all ${nodes.length} vertices — ${report.diracOk || report.oreOk ? 'which is remarkable since a sufficient test applies.' : 'and neither sufficient test applies either.'}`;
+
+  return { found: Boolean(cycle), cycle, explored, degrees, hint };
+}
+
+export interface HamiltonWalkGrade {
+  steps: number;
+  covered: number;
+  total: number;
+  breakAt: number | null;
+  repeats: string[];
+  closed: boolean;
+  hamiltonian: boolean;
+  pathOnly: boolean;
+  verdict: string;
+}
+
+export function gradeHamiltonWalk(
+  nodes: string[],
+  edges: Array<{ u: string; v: string }>,
+  seq: string[],
+  labels?: Record<string, string>
+): HamiltonWalkGrade {
+  const adj = hamiltonAdjacency(nodes, edges);
+  const L = (v: string) => labels?.[v] ?? v;
+  const total = nodes.length;
+  let breakAt: number | null = null;
+  for (let i = 0; i + 1 < seq.length; i++) {
+    if (!(adj[seq[i]] ?? []).includes(seq[i + 1])) {
+      breakAt = i + 1;
+      break;
+    }
+  }
+  // Clicking the start again is how a student closes the loop, so it is not a repeat.
+  const closing = seq.length >= 3 && seq[seq.length - 1] === seq[0];
+  const body = closing ? seq.slice(0, -1) : seq;
+  const counts: Record<string, number> = {};
+  for (const v of body) counts[v] = (counts[v] ?? 0) + 1;
+  const repeats = Object.keys(counts).filter((v) => counts[v] > 1);
+  const covered = Object.keys(counts).length;
+  const closed = closing && breakAt === null;
+  const hamiltonian = breakAt === null && repeats.length === 0 && covered === total && closed;
+
+  let verdict: string;
+  if (seq.length === 0) {
+    verdict = 'Click a vertex to start the walk, then click its neighbours in order.';
+  } else if (breakAt !== null) {
+    verdict = `Illegal step ${breakAt}: ${L(seq[breakAt - 1])} → ${L(seq[breakAt])} is not an edge of this graph.`;
+  } else if (repeats.length > 0) {
+    verdict = `${repeats.map(L).join(', ')} is visited twice — a Hamiltonian cycle passes every vertex exactly once.`;
+  } else if (covered === total && closed) {
+    verdict = `Hamiltonian cycle: ${total} vertices, ${total} edges, back to ${L(seq[0])}.`;
+  } else if (covered === total) {
+    verdict = `All ${total} vertices once, but ${L(seq[seq.length - 1])} is not adjacent to ${L(seq[0])} — that is a Hamiltonian PATH, not a cycle.`;
+  } else {
+    verdict = `${covered} of ${total} vertices covered${closed ? ', loop already closed' : ''} — keep going, or undo the step that trapped you.`;
+  }
+
+  return {
+    steps: Math.max(0, seq.length - 1),
+    covered,
+    total,
+    breakAt,
+    repeats,
+    closed,
+    hamiltonian,
+    pathOnly: covered === total && !closed && breakAt === null && repeats.length === 0,
+    verdict,
+  };
+}
+
+const cycleEdges = (ring: number[], name: (i: number) => string) =>
+  ring.map((_, i) => ({ u: name(ring[i]), v: name(ring[(i + 1) % ring.length]) }));
+
+/** Uniform shrink plus a nudge so every node disc stays inside the 640×420 plate. */
+const plateFit = (p: PlanePoint): PlanePoint => ({
+  x: Math.round(320 + (p.x - 320) * 0.93),
+  y: Math.round(210 + (p.y - 215) * 0.93),
+});
+
+const dodecaName = (i: number) => (i < 5 ? `a${i + 1}` : i < 15 ? `b${i - 4}` : `c${i - 14}`);
+const dodecaNodes = Array.from({ length: 20 }, (_, i) => dodecaName(i));
+const dodecaCoords: Record<string, PlanePoint> = Object.fromEntries(
+  dodecaNodes.map((_, i) => {
+    const p =
+      i < 5
+        ? polar(320, 215, -90 + 72 * i, 200)
+        : i < 15
+          ? polar(320, 215, -90 + 36 * (i - 5), (i - 5) % 2 === 0 ? 150 : 118)
+          : polar(320, 215, -54 + 72 * (i - 15), 72);
+    return [dodecaName(i), plateFit(p)];
+  })
+);
+const dodecaEdges = [
+  ...cycleEdges([0, 1, 2, 3, 4], dodecaName),
+  ...[0, 1, 2, 3, 4].map((i) => ({ u: dodecaName(i), v: dodecaName(5 + 2 * i) })),
+  ...cycleEdges([5, 6, 7, 8, 9, 10, 11, 12, 13, 14], dodecaName),
+  ...[0, 1, 2, 3, 4].map((i) => ({ u: dodecaName(5 + 2 * i + 1), v: dodecaName(15 + i) })),
+  ...cycleEdges([15, 16, 17, 18, 19], dodecaName),
+];
+
+const peteName = (i: number) => (i < 5 ? `u${i + 1}` : `w${i - 4}`);
+const peteNodes = Array.from({ length: 10 }, (_, i) => peteName(i));
+const peteCoords: Record<string, PlanePoint> = Object.fromEntries(
+  peteNodes.map((_, i) => [
+    peteName(i),
+    plateFit(polar(320, 215, -90 + 72 * (i < 5 ? i : i - 5), i < 5 ? 195 : 108)),
+  ])
+);
+const peteEdges = [
+  ...cycleEdges([0, 1, 2, 3, 4], peteName),
+  ...[0, 1, 2, 3, 4].map((i) => ({ u: peteName(i), v: peteName(5 + i) })),
+  ...[0, 1, 2, 3, 4].map((i) => ({ u: peteName(5 + i), v: peteName(5 + ((i + 2) % 5)) })),
+];
+
+/** v10 → v₁₀ so the plate reads in the course's subscript style. */
+const plainLabels = (nodes: string[]): Record<string, string> =>
+  Object.fromEntries(nodes.map((v) => [v, v.replace(/\d+/g, (m) => sub(Number(m)))]));
+
+/** The walk plate needs more room than the sandbox drawings: up to 20 discs plus step tokens. */
+export const HAMILTON_PLATE = { w: 640, h: 420, nodeR: 17, badgeR: 9.5, badgeRing: 25 };
+
+/**
+ * Where each step token sits: the roomiest of eight slots on its node's rim, so badges never
+ * cover a neighbour's label and never run off the plate.
+ */
+export function hamiltonBadgeSpots(
+  nodes: string[],
+  coords: Record<string, PlanePoint>
+): Record<string, PlanePoint> {
+  const { w, h, nodeR, badgeR, badgeRing } = HAMILTON_PLATE;
+  const spots: Record<string, PlanePoint> = {};
+  for (const n of nodes) {
+    const pt = coords[n];
+    let best = { x: pt.x, y: pt.y - badgeRing, score: -Infinity };
+    for (let k = 0; k < 8; k++) {
+      const a = (Math.PI / 4) * k - Math.PI / 2;
+      const x = pt.x + badgeRing * Math.cos(a);
+      const y = pt.y + badgeRing * Math.sin(a);
+      const gap = Math.min(
+        ...nodes
+          .filter((o) => o !== n)
+          .map((o) => Math.hypot(x - coords[o].x, y - coords[o].y) - nodeR - badgeR),
+        x - badgeR,
+        w - x - badgeR,
+        y - badgeR,
+        h - y - badgeR
+      );
+      if (gap > best.score) best = { x, y, score: gap };
+    }
+    spots[n] = { x: Math.round(best.x), y: Math.round(best.y) };
+  }
+  return spots;
+}
+
+const hamiltonFromPlane = (
+  id: HamiltonPresetId,
+  name: string,
+  ticketRef: string,
+  note: string,
+  source: PlanePresetId
+): HamiltonPreset => {
+  const p = PLANE_PRESETS[source];
+  return {
+    id,
+    name,
+    ticketRef,
+    note,
+    nodes: [...p.nodes],
+    edges: p.edges.map((e) => ({ ...e })),
+    coords: { ...p.coords },
+    display: plainLabels(p.nodes),
+  };
+};
+
+export const HAMILTON_PRESETS: Record<HamiltonPresetId, HamiltonPreset> = {
+  dodeca: {
+    id: 'dodeca',
+    name: 'Hamilton’s dodecahedron (20 vertices, 30 edges)',
+    ticketRef: 'Ticket 12 Q1 · Hamilton graphs',
+    note: '3-regular with n = 20, so d = 3 fails Dirac (which needs 10) and every non-adjacent pair sums to 6, failing Ore — yet the cycle exists. This is the game Hamilton sold in 1857.',
+    nodes: dodecaNodes,
+    edges: dodecaEdges,
+    coords: dodecaCoords,
+    display: plainLabels(dodecaNodes),
+  },
+  petersen: {
+    id: 'petersen',
+    name: 'Petersen graph (10 vertices, 15 edges)',
+    ticketRef: 'Ticket 12 Q1 · the standard counterexample',
+    note: '3-regular, connected, no cut vertex, and every non-adjacent pair sums to 6 < 10 — so neither test applies. Only the exhaustive search shows there is no cycle here.',
+    nodes: peteNodes,
+    edges: peteEdges,
+    coords: peteCoords,
+    display: plainLabels(peteNodes),
+  },
+  q3: hamiltonFromPlane(
+    'q3',
+    'Cube graph Q₃ (8 vertices, 12 edges)',
+    'Ticket 12 Q1 · the cube drawn in Figure 12.2',
+    '3-regular with n = 8: Dirac wants d ≥ 4 and Ore wants a pair sum of 8, so both fail — but the ticket traces this cycle, and it is here.',
+    'cube'
+  ),
+  bowtie: hamiltonFromPlane(
+    'bowtie',
+    'Bowtie graph (5 vertices, 6 edges)',
+    'Ticket 3 Q1 · cut vertices',
+    'The shared middle vertex is a cut vertex, which alone rules out a Hamiltonian cycle — no degree arithmetic required.',
+    'bowtie'
+  ),
+  k5: hamiltonFromPlane(
+    'k5',
+    'Complete graph K₅ (5 vertices, 10 edges)',
+    'Ticket 12 Q1 · Dirac’s test',
+    'd_min = 4 ≥ n / 2 = 2.5, so Dirac guarantees a cycle before you look. The five crossings in the pentagram drawing say nothing about Hamiltonicity.',
+    'k5'
+  ),
+  k33: hamiltonFromPlane(
+    'k33',
+    'Complete bipartite K₃,₃ (6 vertices, 9 edges)',
+    'Ticket 3 Q1 · three utilities',
+    'Exactly on the Dirac boundary: d_min = 3 = n / 2. A cycle in a bipartite graph must alternate between the two sides, so it closes only at even length.',
+    'k33'
+  ),
+};
+
+// ============================================================================
 // 3. 3D SPATIAL POLYHEDRA & COURSE GRAPH PRESETS (Three.js Spatial Lab)
 // ============================================================================
 

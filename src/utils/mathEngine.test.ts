@@ -40,17 +40,24 @@ import {
 import {
   BOOLEAN_PRESETS,
   GRAPH_SANDBOX_PRESETS,
+  HAMILTON_PRESETS,
   KMAP_COLS,
   PLANE_PRESETS,
   SPATIAL_GRAPH_MODELS,
   STANDARD_POST_FUNCTIONS,
   analyzeBoolean3,
+  analyzeDiracOre,
   analyzePlaneEmbedding,
   checkKMapCover,
   checkPostCompleteness,
   computeBfsFromVertex,
   computeGraphMetrics,
   evaluateAnfAt,
+  findHamiltonCycle,
+  gradeHamiltonWalk,
+  hamiltonBadgeSpots,
+  HAMILTON_PLATE,
+  listCutVertices,
   listKMapImplicants,
   runHavelHakimi,
   solveKMap,
@@ -1283,4 +1290,167 @@ test('Max-flow workbench replays all three course augmenting-path traces and cer
   assert.ok(!gradeSTCut(fig, ['s', 'a', 'b', 'c', 'd', 't']).valid, 'the sink cannot sit in S');
   const wider = gradeSTCut(fig, ['s', 'a', 'b', 'd']);
   assert.ok(wider.valid && !wider.isMinimum && wider.capacity === 20);
+});
+
+test('Hamilton bench finds the dodecahedral cycle, proves the Petersen graph has none, and grades every walk state', () => {
+  const isArc = (edges: Array<{ u: string; v: string }>, u: string, v: string) =>
+    edges.some((e) => (e.u === u && e.v === v) || (e.u === v && e.v === u));
+  const assertCycle = (id: string, preset: (typeof HAMILTON_PRESETS)['dodeca'], cycle: string[]) => {
+    assert.equal(cycle[0], cycle[cycle.length - 1], `${id} walk must close`);
+    assert.equal(cycle.length, preset.nodes.length + 1, `${id} visits every vertex once`);
+    assert.equal(new Set(cycle.slice(0, -1)).size, preset.nodes.length, `${id} has no repeat`);
+    for (let i = 0; i + 1 < cycle.length; i += 1) {
+      assert.ok(isArc(preset.edges, cycle[i], cycle[i + 1]), `${id} arc ${cycle[i]}–${cycle[i + 1]} is not an edge`);
+    }
+  };
+  const sorted = (xs: readonly number[]) => [...xs].sort((a, b) => a - b);
+
+  // Every node disc stays inside the plate, and so does each step token — clear of neighbours too.
+  const plate = HAMILTON_PLATE;
+  for (const id of Object.keys(HAMILTON_PRESETS) as (keyof typeof HAMILTON_PRESETS)[]) {
+    const g = HAMILTON_PRESETS[id];
+    const spots = hamiltonBadgeSpots(g.nodes, g.coords);
+    for (const n of g.nodes) {
+      const p = g.coords[n];
+      assert.ok(
+        p.x - plate.nodeR >= 0 && p.x + plate.nodeR <= plate.w,
+        `${id} ${n} disc spills left/right: x = ${p.x}`
+      );
+      assert.ok(
+        p.y - plate.nodeR >= 0 && p.y + plate.nodeR <= plate.h,
+        `${id} ${n} disc spills top/bottom: y = ${p.y}`
+      );
+      const s = spots[n];
+      assert.ok(
+        s.x - plate.badgeR >= 0 &&
+          s.x + plate.badgeR <= plate.w &&
+          s.y - plate.badgeR >= 0 &&
+          s.y + plate.badgeR <= plate.h,
+        `${id} badge of ${n} runs off the plate: ${s.x},${s.y}`
+      );
+      assert.ok(
+        Math.abs(Math.hypot(s.x - p.x, s.y - p.y) - plate.badgeRing) < 0.6,
+        `${id} badge of ${n} must ride its own rim`
+      );
+      for (const o of g.nodes) {
+        if (o === n) continue;
+        const d = Math.hypot(s.x - g.coords[o].x, s.y - g.coords[o].y);
+        assert.ok(
+          d >= plate.nodeR + plate.badgeR,
+          `${id} badge of ${n} sits on node ${o} (d = ${d.toFixed(1)})`
+        );
+      }
+    }
+  }
+
+  // Hamilton's 1857 dodecahedron: the teaching case where both tests fail and a cycle still exists.
+  const dodeca = HAMILTON_PRESETS.dodeca;
+  assert.equal(dodeca.nodes.length, 20);
+  assert.equal(dodeca.edges.length, 30);
+  const dodecaReport = analyzeDiracOre(dodeca.nodes, dodeca.edges);
+  assert.ok(dodecaReport.connected);
+  assert.deepEqual(sorted(Object.values(dodecaReport.degrees)), new Array(20).fill(3), '3-regular');
+  assert.equal(dodecaReport.diracThreshold, 10);
+  assert.equal(dodecaReport.diracOk, false, 'd = 3 < n / 2 = 10');
+  assert.equal(dodecaReport.oreOk, false, 'every non-adjacent pair sums to 6');
+  assert.equal(dodecaReport.cutVertices.length, 0);
+  const dodecaSearch = findHamiltonCycle(dodeca.nodes, dodeca.edges);
+  assert.ok(dodecaSearch.found, 'the dodecahedron is Hamiltonian');
+  assertCycle('dodeca', dodeca, dodecaSearch.cycle as string[]);
+
+  // The hand-built ring layout must really be a plane drawing of the dodecahedron, not just a
+  // pretty picture: 12 pentagonal regions and χ = 2 prove it embeds without crossings.
+  const dodecaPlate = analyzePlaneEmbedding(dodeca.nodes, dodeca.edges, dodeca.coords);
+  assert.equal(dodecaPlate.crossings.length, 0, 'layout is crossing-free');
+  assert.ok(dodecaPlate.crossingFree);
+  assert.equal(dodecaPlate.r, 12);
+  assert.deepEqual(sorted(dodecaPlate.faces.map((f) => f.boundary.length)), new Array(12).fill(5));
+  assert.equal(dodecaPlate.euler, 2);
+  assert.equal(dodecaPlate.faces.filter((f) => f.outer).length, 1);
+  assert.equal(dodeca.nodes.every((n) => dodeca.coords[n] && dodeca.display[n]), true);
+
+  // Petersen: connected, 3-regular, no cut vertex, both tests silent — only search disproves it.
+  const pete = HAMILTON_PRESETS.petersen;
+  assert.equal(pete.nodes.length, 10);
+  assert.equal(pete.edges.length, 15);
+  const peteReport = analyzeDiracOre(pete.nodes, pete.edges);
+  assert.ok(peteReport.connected);
+  assert.equal(peteReport.minDegree, 3);
+  assert.equal(peteReport.cutVertices.length, 0, 'no cut vertex, so that argument is unavailable');
+  assert.equal(peteReport.diracOk, false);
+  assert.equal(peteReport.oreOk, false);
+  const peteSearch = findHamiltonCycle(pete.nodes, pete.edges);
+  assert.equal(peteSearch.found, false);
+  assert.equal(peteSearch.cycle, null);
+  assert.equal(peteSearch.explored, 190, 'the exhaustive partial-walk count is the proof');
+  assert.match(peteSearch.hint, /none closes over all 10 vertices/);
+
+  // Q3 is the cycle the ticket itself traces; the bowtie dies on a cut vertex alone.
+  const q3 = HAMILTON_PRESETS.q3;
+  assert.equal(q3.nodes.length, 8);
+  assert.equal(q3.edges.length, 12);
+  const q3Search = findHamiltonCycle(q3.nodes, q3.edges);
+  assert.ok(q3Search.found);
+  assertCycle('q3', q3, q3Search.cycle as string[]);
+  assert.ok(analyzePlaneEmbedding(q3.nodes, q3.edges, q3.coords).crossingFree, 'cube plate stays planar');
+
+  const bowtie = HAMILTON_PRESETS.bowtie;
+  assert.deepEqual(listCutVertices(bowtie.nodes, bowtie.edges), ['c']);
+  const bowtieReport = analyzeDiracOre(bowtie.nodes, bowtie.edges);
+  assert.equal(bowtieReport.cutVertices.length, 1);
+  assert.match(bowtieReport.verdict, /cut vertex/);
+  assert.equal(findHamiltonCycle(bowtie.nodes, bowtie.edges).found, false);
+
+  // K5 and K3,3 clear Dirac, so the verdict must name the theorem rather than the search.
+  const k5 = analyzeDiracOre(HAMILTON_PRESETS.k5.nodes, HAMILTON_PRESETS.k5.edges);
+  assert.ok(k5.diracOk, 'd_min = 4 ≥ 2.5');
+  assert.match(k5.verdict, /Dirac/);
+  assert.ok(findHamiltonCycle(HAMILTON_PRESETS.k5.nodes, HAMILTON_PRESETS.k5.edges).found);
+  const k33 = analyzeDiracOre(HAMILTON_PRESETS.k33.nodes, HAMILTON_PRESETS.k33.edges);
+  assert.ok(k33.diracOk, 'd_min = 3 = n / 2 sits exactly on the boundary');
+  const k33Search = findHamiltonCycle(HAMILTON_PRESETS.k33.nodes, HAMILTON_PRESETS.k33.edges);
+  assert.ok(k33Search.found);
+  assertCycle('k33', HAMILTON_PRESETS.k33, k33Search.cycle as string[]);
+  // Bipartite: the found cycle must alternate sides, so it has even length.
+  const houses = new Set(['a', 'b', 'c']);  const sideOf = (v: string) => (houses.has(v) ? 'L' : 'R');
+  const k33Cycle = k33Search.cycle as string[];
+  for (let i = 0; i + 1 < k33Cycle.length; i += 1) {
+    assert.notEqual(sideOf(k33Cycle[i]), sideOf(k33Cycle[i + 1]), 'bipartite cycle alternates');
+  }
+
+  // The grader: every distinct verdict a student's clicked walk can produce.
+  const grade = (seq: string[]) => gradeHamiltonWalk(q3.nodes, q3.edges, seq);
+  assert.match(grade([]).verdict, /^Click a vertex to start/);
+  const illegal = grade(['A1', 'C1']);
+  assert.equal(illegal.hamiltonian, false);
+  assert.equal(illegal.breakAt, 1, 'A1–C1 is a face diagonal, not an edge of the cube plate');
+  assert.match(illegal.verdict, /Illegal step 1/);
+  assert.match(illegal.verdict, /A1 → C1/);
+  assert.match(
+    gradeHamiltonWalk(q3.nodes, q3.edges, ['A1', 'C1'], q3.display).verdict,
+    /A₁ → C₁/,
+    'the workbench grades in the plate’s subscript notation'
+  );
+  const cyc = (q3Search.cycle as string[]).slice(0, -1);
+  const open = grade(cyc);
+  assert.equal(open.hamiltonian, false);
+  assert.equal(open.closed, false);
+  assert.ok(open.pathOnly, 'a full lap that never returns is a Hamilton path');
+  assert.equal(open.steps, 7);
+  const roundTrip = grade(cyc.concat([cyc[0]]));
+  assert.ok(roundTrip.hamiltonian && roundTrip.closed, 'reclicking the start closes the loop, not a repeat');
+  assert.equal(roundTrip.steps, 8);
+  assert.equal(roundTrip.covered, 8);
+  assert.deepEqual(roundTrip.repeats, []);
+  assert.match(roundTrip.verdict, /Hamiltonian cycle: 8 vertices/);
+  const looped = grade([cyc[0], cyc[1], cyc[2], cyc[1]]);
+  assert.deepEqual(looped.repeats, [cyc[1]], 'revisiting a vertex mid-walk is reported');
+  assert.match(looped.verdict, /visited twice/);
+  // A closed triangle on K5 covers too little to be Hamiltonian.
+  const k5Preset = HAMILTON_PRESETS.k5;
+  const k5Cyc = (findHamiltonCycle(k5Preset.nodes, k5Preset.edges).cycle as string[]).slice(0, -1);
+  const shortLoop = gradeHamiltonWalk(k5Preset.nodes, k5Preset.edges, k5Cyc.slice(0, 4).concat([k5Cyc[0]]));
+  assert.ok(shortLoop.closed && !shortLoop.hamiltonian, 'a loop over part of the graph is not Hamiltonian');
+  assert.equal(shortLoop.covered, 4);
+  assert.equal(shortLoop.total, 5);
 });

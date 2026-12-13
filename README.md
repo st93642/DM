@@ -11,7 +11,9 @@ all content is static data in `src/data`, and every diagram is inline SVG.
 - **7 interactive labs**: 3D Polyhedra & Graphs, Boolean ANF & Post (truth vectors,
   Zhegalkin ANF, Post classes + an interactive Karnaugh map with prime-implicant loops and a
   minimality checker), Graph Metrics
-  (colouring, matrices, Havel–Hakimi, plane maps + the geometric dual `G*`), Turing Machine
+  (colouring, matrices, Havel–Hakimi, plane maps + the geometric dual `G*`, and a Hamilton-walk
+  bench that runs Dirac/Ore, grades your clicked cycle and proves the Petersen graph has none),
+  Turing Machine
   Tape, DFA & Mealy FSM (editable transition tables + Myhill–Nerode minimiser), Logic Gates
   & Circuits, Dijkstra, MST & Max-Flow (Edmonds–Karp trace on the three course networks,
   editable capacities, a min-cut certificate, and self-grading for your own flow and your own

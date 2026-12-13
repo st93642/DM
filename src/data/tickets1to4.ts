@@ -836,7 +836,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             type: 'callout',
             label: 'Exam Strategy',
             items: [
-              'Labs → “Graph Metrics, H–H & Plane Maps” → Plane Map & Dual Workbench: drag any vertex and the boundary walks, region count r and the Euler check recompute on every move.',
+              'Labs → “Graph Metrics, Plane Maps & Hamilton Walks” → Plane Map & Dual Workbench: drag any vertex and the boundary walks, region count r and the Euler check recompute on every move.',
               'Load Cube Q₃ and switch on the dual: 6 dual vertices (one per square face), 12 dual edges, and r* = 12 − 6 + 2 = 8 regions — the octahedron.',
               'Load K₅: the pentagram drawing shows 5 crossings. Dragging cannot clear them, and “this drawing is messy” is not the proof of non-planarity — the proof is Kuratowski (or the girth bound). A crossing-free drawing proves planarity; a crossing in one drawing proves nothing.',
               'Load Path P₄ for both degenerate rules at once: a tree has r = 1, so the face boundary walks each bridge twice (Σ d(face) = 6 = 2e), and every bridge becomes a self-loop on the single dual vertex.',

@@ -176,8 +176,8 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
     },
     {
       id: 'graphProps',
-      label: 'Graph Metrics, H–H & Plane Maps',
-      subtitle: 'Tickets 3, 4, 9 & 12',
+      label: 'Graph Metrics, Plane Maps & Hamilton Walks',
+      subtitle: 'Tickets 3, 4, 9 & 12 · Dirac–Ore tested live',
       icon: <Network className="h-4 w-4" />,
     },
     {
