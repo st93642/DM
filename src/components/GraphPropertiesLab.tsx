@@ -1,10 +1,14 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import {
+  analyzePlaneEmbedding,
   computeGraphMetrics,
   GRAPH_SANDBOX_PRESETS,
+  PLANE_PRESETS,
   runHavelHakimi,
   validateColoring,
+  type PlanePresetId,
+  type PlanePoint,
   type SandboxGraphId,
 } from '../utils/labAlgorithms';
 
@@ -24,8 +28,49 @@ const HH_PRESETS = [
 
 type MatrixTab = 'adj' | 'adj2' | 'inc' | 'dist';
 
+const PLATE_W = 640;
+const PLATE_H = 420;
+const PLANE_MARGIN = 28;
+
+const FACE_FILLS = [
+  '#dbeafe',
+  '#ccfbf1',
+  '#fef3c7',
+  '#fae8ff',
+  '#dcfce7',
+  '#ffe4e6',
+  '#e0e7ff',
+  '#cffafe',
+];
+
+const pairKey = (u: string, v: string) => (u < v ? `${u}|${v}` : `${v}|${u}`);
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+const LOOP_R = 14;
+
+const clampPlate = (p: PlanePoint): PlanePoint => ({
+  x: Math.round(Math.min(PLATE_W - PLANE_MARGIN, Math.max(PLANE_MARGIN, p.x))),
+  y: Math.round(Math.min(PLATE_H - PLANE_MARGIN, Math.max(PLANE_MARGIN, p.y))),
+});
+
+/** A bridge has one region on both sides, so its dual edge is a lollipop on that region's vertex. */
+const loopShape = (from: PlanePoint, mid: PlanePoint) => {
+  const dx = mid.x - from.x;
+  const dy = mid.y - from.y;
+  const len = Math.hypot(dx, dy) || 1;
+  return {
+    cx: mid.x,
+    cy: mid.y,
+    x1: from.x,
+    y1: from.y,
+    x2: mid.x - (dx / len) * LOOP_R,
+    y2: mid.y - (dy / len) * LOOP_R,
+  };
+};
+
 export function GraphPropertiesLab() {
-  const [mode, setMode] = useState<'sandbox' | 'havel'>('sandbox');
+  const [mode, setMode] = useState<'sandbox' | 'havel' | 'plane'>('sandbox');
   const [presetId, setPresetId] = useState<SandboxGraphId>('wheel5');
   const [interactionTool, setInteractionTool] = useState<'color' | 'bfs'>('color');
   const [activeColor, setActiveColor] = useState<number>(0);
@@ -34,6 +79,12 @@ export function GraphPropertiesLab() {
   const [matrixTab, setMatrixTab] = useState<MatrixTab>('dist');
 
   const [hhInput, setHhInput] = useState<string>('4, 3, 3, 2, 2, 2');
+
+  const [planeId, setPlaneId] = useState<PlanePresetId>('wheel5');
+  const [planeDrag, setPlaneDrag] = useState<Record<string, PlanePoint> | null>(null);
+  const [showDual, setShowDual] = useState(true);
+  const plateRef = useRef<SVGSVGElement | null>(null);
+  const dragIdRef = useRef<string | null>(null);
 
   const preset = GRAPH_SANDBOX_PRESETS[presetId];
   const metrics = useMemo(
@@ -105,6 +156,63 @@ export function GraphPropertiesLab() {
     return runHavelHakimi(nums);
   }, [hhInput]);
 
+  const planePreset = PLANE_PRESETS[planeId];
+  const planeCoords = useMemo<Record<string, PlanePoint>>(
+    () => (planeDrag ? { ...planePreset.coords, ...planeDrag } : planePreset.coords),
+    [planePreset, planeDrag]
+  );
+  const plane = useMemo(
+    () => analyzePlaneEmbedding(planePreset.nodes, planePreset.edges, planeCoords),
+    [planePreset, planeCoords]
+  );
+  const dualPoints = useMemo(
+    () => Object.fromEntries(plane.dualNodes.map((d) => [d.id, d.point])),
+    [plane]
+  );
+  const crossedEdges = useMemo(() => {
+    const set = new Set<string>();
+    for (const c of plane.crossings) {
+      set.add(pairKey(c.a[0], c.a[1]));
+      set.add(pairKey(c.b[0], c.b[1]));
+    }
+    return set;
+  }, [plane]);
+  const faceDegSum = plane.degrees.reduce((a, b) => a + b, 0);
+  const vertexDeg = useMemo(() => {
+    const m: Record<string, number> = {};
+    for (const n of planePreset.nodes) m[n] = 0;
+    for (const e of planePreset.edges) {
+      m[e.u] += 1;
+      m[e.v] += 1;
+    }
+    return m;
+  }, [planePreset]);
+
+  const platePoint = (ev: React.PointerEvent): PlanePoint | null => {
+    const el = plateRef.current;
+    const ctm = el?.getScreenCTM();
+    if (!el || !ctm) return null;
+    const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(ctm.inverse());
+    return clampPlate({ x: p.x, y: p.y });
+  };
+
+  const moveVertex = (id: string, point: PlanePoint) =>
+    setPlaneDrag((prev) => ({ ...prev, [id]: point }));
+
+  const nudgeVertex = (id: string, dx: number, dy: number) =>
+    setPlaneDrag((prev) => ({
+      ...prev,
+      [id]: clampPlate({
+        x: (prev?.[id] ?? planePreset.coords[id]).x + dx,
+        y: (prev?.[id] ?? planePreset.coords[id]).y + dy,
+      }),
+    }));
+
+  const handleSelectPlanePreset = (nextId: PlanePresetId) => {
+    setPlaneId(nextId);
+    setPlaneDrag(null);
+  };
+
   return (
     <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
@@ -131,9 +239,20 @@ export function GraphPropertiesLab() {
           >
             Havel–Hakimi Degree Tester
           </button>
+          <button
+            type="button"
+            onClick={() => setMode('plane')}
+            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+              mode === 'plane'
+                ? 'bg-white text-blue-700 shadow-xs dark:bg-slate-800 dark:text-blue-400'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+            }`}
+          >
+            Plane Map &amp; Dual Workbench
+          </button>
         </div>
         <span className="text-xs text-slate-500 dark:text-slate-400">
-          Tickets 1, 3, 4, 6 &amp; 12 · Live χ(G), e(v), rad(G), diam(G), A², B &amp; Graphicality
+          Tickets 1, 3, 4, 6 &amp; 12 · Live χ(G), e(v), rad(G), diam(G), A², B, Graphicality &amp; v − e + r
         </span>
       </div>
 
@@ -570,7 +689,7 @@ export function GraphPropertiesLab() {
             </div>
           </div>
         </>
-      ) : (
+      ) : mode === 'havel' ? (
         /* HAVEL-HAKIMI TESTER */
         <div className="space-y-4">
           <div>
@@ -642,6 +761,423 @@ export function GraphPropertiesLab() {
               </table>
             </div>
           )}
+        </div>
+      ) : (
+        /* PLANE MAP & DUAL WORKBENCH */
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="min-w-0 flex-1 sm:max-w-md">
+              <label htmlFor="plane-graph" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Select Course Drawing ({planePreset.ticketRef})
+              </label>
+              <select
+                id="plane-graph"
+                value={planeId}
+                onChange={(e) => handleSelectPlanePreset(e.target.value as PlanePresetId)}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              >
+                {(Object.keys(PLANE_PRESETS) as PlanePresetId[]).map((pid) => (
+                  <option key={pid} value={pid}>
+                    {PLANE_PRESETS[pid].name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowDual((prev) => !prev)}
+                disabled={!plane.crossingFree}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                  showDual && plane.crossingFree
+                    ? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                }`}
+              >
+                {showDual ? 'Hide dual G*' : 'Show dual G*'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPlaneDrag(null)}
+                disabled={!planeDrag}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Reset drawing
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[
+              { key: 'v', value: plane.v, label: 'vertices' },
+              { key: 'e', value: plane.e, label: 'edges' },
+              { key: 'r', value: plane.r, label: plane.crossingFree ? 'regions' : 'regions (undefined)' },
+              { key: 'c', value: plane.components, label: 'components' },
+            ].map((cell) => (
+              <div
+                key={cell.key}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-950/60"
+              >
+                <div className="font-mono text-lg font-bold text-slate-900 dark:text-slate-100">
+                  {cell.value}
+                </div>
+                <div className="text-[11px] text-slate-600 dark:text-slate-400">{cell.label}</div>
+              </div>
+            ))}
+          </div>
+
+          {plane.crossingFree ? (
+            <div className="space-y-1.5 rounded-lg border border-teal-300 bg-teal-50 p-4 text-sm dark:border-teal-800 dark:bg-teal-950/50">
+              <div className="font-mono font-semibold text-teal-900 dark:text-teal-200">
+                v − e + r = {plane.v} − {plane.e} + {plane.r} = {plane.euler} &nbsp;vs&nbsp; 1 + c ={' '}
+                {plane.eulerTarget}
+                {plane.eulerOk ? (
+                  <span className="ml-2 inline-flex items-center gap-1">
+                    <CheckCircle2 className="h-4 w-4 text-teal-700 dark:text-teal-400" />
+                    Euler’s formula holds
+                  </span>
+                ) : (
+                  <span className="ml-2 inline-flex items-center gap-1 text-amber-800 dark:text-amber-300">
+                    <XCircle className="h-4 w-4 text-amber-700 dark:text-amber-400" />
+                    mismatch — report this drawing
+                  </span>
+                )}
+              </div>
+              <div className="font-mono text-xs text-teal-800 dark:text-teal-300">
+                Σ d(face) = {faceDegSum} = 2e {faceDegSum === 2 * plane.e ? '✓' : '✗'} · every border is
+                counted once from each side, and a bridge is counted twice by the same region.
+              </div>
+              <div className="text-xs text-teal-900 dark:text-teal-200">
+                Crossing-free drawing of a {plane.connected ? 'connected' : 'disconnected'} map:{' '}
+                {plural(plane.faces.length, 'region', 'regions')} —{' '}
+                {plane.faces
+                  .map((f) => `${f.id}${f.outer ? ' (outer)' : ''}: ${f.degree}`)
+                  .join(', ')}
+                .
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-1 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950/50">
+              <div className="font-semibold text-amber-900 dark:text-amber-200">
+                {plane.crossings.length} edge pair{plane.crossings.length === 1 ? '' : 's'} cross in this
+                drawing, so it is not a plane map and regions are not defined yet.
+              </div>
+              <div className="text-xs text-amber-900 dark:text-amber-200">
+                Drag a vertex onto an × mark to clear that pair. A crossing only proves that this{' '}
+                <em>current drawing</em> is not a plane map.{' '}
+                {planePreset.verdict ||
+                  'To prove the graph planar, exhibit one crossing-free drawing; to prove it non-planar you need an argument about every drawing (Kuratowski, or an edge-count bound).'}
+              </div>
+            </div>
+          )}
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-100">
+            <svg
+              ref={plateRef}
+              viewBox={`0 0 ${PLATE_W} ${PLATE_H}`}
+              className="mx-auto max-w-full touch-none select-none"
+              onPointerMove={(ev) => {
+                const id = dragIdRef.current;
+                if (!id) return;
+                ev.preventDefault();
+                const p = platePoint(ev);
+                if (p) moveVertex(id, p);
+              }}
+              onPointerUp={() => {
+                dragIdRef.current = null;
+              }}
+              onPointerLeave={() => {
+                dragIdRef.current = null;
+              }}
+            >
+              {plane.crossingFree &&
+                plane.faces.map((f, i) =>
+                  f.outer ? null : (
+                    <polygon
+                      key={`region-${f.id}`}
+                      points={f.points.map((p) => `${p.x},${p.y}`).join(' ')}
+                      fill={FACE_FILLS[i % FACE_FILLS.length]}
+                      fillOpacity="0.75"
+                    />
+                  )
+                )}
+
+              {planePreset.edges.map((e) => {
+                const p1 = planeCoords[e.u];
+                const p2 = planeCoords[e.v];
+                const bad = crossedEdges.has(pairKey(e.u, e.v));
+                return (
+                  <line
+                    key={`edge-${e.u}-${e.v}`}
+                    x1={p1.x}
+                    y1={p1.y}
+                    x2={p2.x}
+                    y2={p2.y}
+                    stroke={bad ? '#dc2626' : '#475569'}
+                    strokeWidth={bad ? 3.4 : 2.6}
+                    strokeDasharray={bad ? '7,4' : undefined}
+                    strokeLinecap="round"
+                  />
+                );
+              })}
+
+              {showDual &&
+                plane.crossingFree &&
+                plane.dualEdges.map((d, i) => {
+                  const a = dualPoints[d.from];
+                  const b = dualPoints[d.to];
+                  if (!a || !b) return null;
+                  if (d.kind === 'loop') {
+                    const s = loopShape(a, d.mid);
+                    return (
+                      <g key={`dual-${i}`}>
+                        <line
+                          x1={s.x1}
+                          y1={s.y1}
+                          x2={s.x2}
+                          y2={s.y2}
+                          stroke="#b45309"
+                          strokeWidth="2"
+                          strokeDasharray="5,3"
+                        />
+                        <circle
+                          cx={s.cx}
+                          cy={s.cy}
+                          r={LOOP_R}
+                          fill="none"
+                          stroke="#b45309"
+                          strokeWidth="2"
+                          strokeDasharray="5,3"
+                        />
+                      </g>
+                    );
+                  }
+                  return (
+                    <polyline
+                      key={`dual-${i}`}
+                      points={`${a.x},${a.y} ${d.mid.x},${d.mid.y} ${b.x},${b.y}`}
+                      fill="none"
+                      stroke="#b45309"
+                      strokeWidth="2"
+                      strokeDasharray="5,3"
+                      strokeLinejoin="round"
+                    />
+                  );
+                })}
+
+              {!showDual &&
+                plane.crossingFree &&
+                plane.faces.map((f) => {
+                  const at = dualPoints[f.id];
+                  if (!at) return null;
+                  return (
+                    <text
+                      key={`rlabel-${f.id}`}
+                      x={at.x}
+                      y={at.y}
+                      textAnchor="middle"
+                      className="font-mono"
+                      fontSize="12"
+                      fontWeight="700"
+                      fill="#0f766e"
+                    >
+                      {f.id} · {f.degree}
+                    </text>
+                  );
+                })}
+
+              {plane.crossings.map((c, i) => (
+                <g key={`cross-${i}`}>
+                  <circle
+                    cx={c.at.x}
+                    cy={c.at.y}
+                    r="9"
+                    fill="#fef2f2"
+                    stroke="#dc2626"
+                    strokeWidth="2"
+                  />
+                  <text
+                    x={c.at.x}
+                    y={c.at.y + 4}
+                    textAnchor="middle"
+                    fontSize="12"
+                    fontWeight="700"
+                    fill="#b91c1c"
+                  >
+                    ×
+                  </text>
+                </g>
+              ))}
+
+              {showDual &&
+                plane.crossingFree &&
+                plane.dualNodes.map((d) => (
+                  <g key={`dual-node-${d.id}`}>
+                    <circle
+                      cx={d.point.x}
+                      cy={d.point.y}
+                      r="13"
+                      fill={d.outer ? '#fde68a' : '#fef3c7'}
+                      stroke="#b45309"
+                      strokeWidth="2"
+                    />
+                    <text
+                      x={d.point.x}
+                      y={d.point.y + 4}
+                      textAnchor="middle"
+                      className="font-mono"
+                      fontSize="11"
+                      fontWeight="700"
+                      fill="#78350f"
+                    >
+                      {d.id}
+                    </text>
+                  </g>
+                ))}
+
+              {planePreset.nodes.map((v) => {
+                const pt = planeCoords[v];
+                const dragging = dragIdRef.current === v;
+                return (
+                  <g
+                    key={v}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Vertex ${v} — drag it, or use the arrow keys`}
+                    className="cursor-grab focus:outline-none active:cursor-grabbing"
+                    onPointerDown={(ev) => {
+                      ev.preventDefault();
+                      dragIdRef.current = v;
+                      try {
+                        ev.currentTarget.setPointerCapture?.(ev.pointerId);
+                      } catch {
+                        // Touch pointers are captured implicitly; nothing to do.
+                      }
+                    }}
+                    onPointerUp={() => {
+                      dragIdRef.current = null;
+                    }}
+                    onKeyDown={(ev) => {
+                      const step = ev.shiftKey ? 24 : 8;
+                      const moves: Record<string, [number, number]> = {
+                        ArrowLeft: [-step, 0],
+                        ArrowRight: [step, 0],
+                        ArrowUp: [0, -step],
+                        ArrowDown: [0, step],
+                      };
+                      const mv = moves[ev.key];
+                      if (!mv) return;
+                      ev.preventDefault();
+                      nudgeVertex(v, mv[0], mv[1]);
+                    }}
+                  >
+                    <circle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r="16"
+                      fill={dragging ? '#bfdbfe' : '#ffffff'}
+                      stroke={dragging ? '#1d4ed8' : '#334155'}
+                      strokeWidth="2.4"
+                    />
+                    <text
+                      x={pt.x}
+                      y={pt.y + 4}
+                      textAnchor="middle"
+                      className="font-mono"
+                      fontSize="12"
+                      fontWeight="700"
+                      fill="#0f172a"
+                    >
+                      {v}
+                    </text>
+                    <text
+                      x={pt.x}
+                      y={pt.y + 30}
+                      textAnchor="middle"
+                      className="font-mono"
+                      fontSize="10"
+                      fill="#475569"
+                    >
+                      d={vertexDeg[v]}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+            <p className="mt-2 text-center text-[11px] text-slate-600 dark:text-slate-500">
+              Slate = the drawing you placed · filled regions = faces of this embedding · amber dashed =
+              the geometric dual G* (one vertex per region, one edge per shared border, one loop per
+              bridge)
+            </p>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+            {plane.crossingFree && (
+              <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
+                    <tr>
+                      <th className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">Region</th>
+                      <th className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">
+                        Boundary walk (rotation system)
+                      </th>
+                      <th className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">
+                        d(face)
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 bg-white dark:divide-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                    {plane.faces.map((f) => (
+                      <tr key={f.id}>
+                        <td className="px-3 py-2 font-mono font-bold text-blue-800 dark:text-blue-300">
+                          {f.id}
+                          {f.outer ? ' ∞' : ''}
+                        </td>
+                        <td className="px-3 py-2 font-mono text-slate-700 dark:text-slate-300">
+                          {[...f.boundary, f.boundary[0]].join(' → ')}
+                        </td>
+                        <td className="px-3 py-2 font-mono font-bold">{f.degree}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-300">
+                <div className="mb-1 font-semibold text-slate-900 dark:text-slate-100">
+                  Dual {planePreset.name.split('(')[0].trim()}
+                </div>
+                {plane.crossingFree ? (
+                  <p>
+                    G* has <b>{plane.dualNodes.length}</b>{' '}
+                    {plane.dualNodes.length === 1 ? 'vertex' : 'vertices'} and{' '}
+                    <b>{plane.dualEdges.length}</b>{' '}
+                    {plane.dualEdges.length === 1 ? 'edge' : 'edges'}
+                    {plane.loops > 0 ? (
+                      <>
+                        , of which <b>{plane.loops}</b>{' '}
+                        {plane.loops === 1 ? 'is a loop' : 'are loops'} from bridges
+                      </>
+                    ) : null}
+                    .{' '}
+                    {plane.loops === 0 && plane.dualNodes.length === plane.v && plane.dualEdges.length === plane.e
+                      ? 'Same counts as G, so this one is self-dual.'
+                      : 'Swap v ↔ r: G* trades the vertex count of G for its region count.'}
+                  </p>
+                ) : (
+                  <p>No dual yet — it is built from the regions, and this drawing has crossings.</p>
+                )}
+              </div>
+              {planePreset.note && (
+                <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-xs text-blue-900 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200">
+                  {planePreset.note}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </section>

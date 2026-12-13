@@ -347,7 +347,7 @@ export function TicketView({
                         : question.labLink === 'boolean'
                           ? 'Open Boolean / Post Lab'
                           : question.labLink === 'graphProps'
-                            ? 'Open Graph Metrics Lab'
+                            ? 'Open Graph Lab'
                             : 'Open Interactive Lab'}
                     </button>
                   )}

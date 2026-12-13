@@ -175,7 +175,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
     },
     {
       id: 'graphProps',
-      label: 'Graph Metrics & H–H',
+      label: 'Graph Metrics, H–H & Plane Maps',
       subtitle: 'Tickets 3, 4, 9 & 12',
       icon: <Network className="h-4 w-4" />,
     },
@@ -218,8 +218,9 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
           Explore 11 interactive 3D models (polyhedral faces, Dual G*, Eulerian circuits, Hamiltonian
           paths, Petersen Graph, binary decision tree, and max-flow cuts) in Three.js, simulate all
           7 logic gates, 8 combinational circuits, and a live circuit builder with equivalence
-          checks, compute Zhegalkin ANF polynomials and Post’s closed classes, verify graph metrics
-          and Havel–Hakimi sequences, or step through Turing machines, finite-state machines, 5
+          checks, compute Zhegalkin ANF polynomials and Post’s closed classes, verify graph metrics,
+          Havel–Hakimi sequences and Euler’s formula by dragging plane maps and their geometric duals,
+          or step through Turing machines, finite-state machines, 5
           Dijkstra graphs, and MST algorithms completely offline.
         </p>
 

@@ -232,7 +232,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
               },
             ],
             finalAnswer:
-              '(5,5,4,4,3,3,2,2) is graphical (8 vertices, 14 edges); (4,4,4,4,2) is NOT — the reduction reaches a negative degree at Step 3. Reproduce both traces in the Graph Metrics & H–H lab.',
+              '(5,5,4,4,3,3,2,2) is graphical (8 vertices, 14 edges); (4,4,4,4,2) is NOT — the reduction reaches a negative degree at Step 3. Reproduce both traces in the Graph Metrics, H–H & Plane Maps lab.',
           },
           {
             type: 'callout',

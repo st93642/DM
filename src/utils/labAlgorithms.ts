@@ -698,6 +698,468 @@ export function runHavelHakimi(rawSeq: readonly number[]): HavelHakimiResult {
 }
 
 // ============================================================================
+// 2B. PLANE EMBEDDINGS, FACE WALKS & GEOMETRIC DUALS (Tickets 3, 4)
+// ============================================================================
+
+export interface PlanePoint {
+  x: number;
+  y: number;
+}
+
+export interface PlaneCrossing {
+  a: [string, string];
+  b: [string, string];
+  at: PlanePoint;
+}
+
+export interface PlaneFace {
+  id: string;
+  boundary: string[];
+  points: PlanePoint[];
+  degree: number;
+  signedArea: number;
+  centroid: PlanePoint;
+  outer: boolean;
+}
+
+export interface PlaneDualEdge {
+  from: string;
+  to: string;
+  kind: 'edge' | 'loop';
+  through: [string, string];
+  mid: PlanePoint;
+}
+
+export interface PlaneAnalysis {
+  v: number;
+  e: number;
+  components: number;
+  connected: boolean;
+  crossings: PlaneCrossing[];
+  crossingFree: boolean;
+  faces: PlaneFace[];
+  r: number;
+  euler: number;
+  eulerTarget: number;
+  eulerOk: boolean;
+  degrees: number[];
+  dualNodes: Array<{ id: string; point: PlanePoint; outer: boolean }>;
+  dualEdges: PlaneDualEdge[];
+  loops: number;
+  faceOf: Record<string, string>;
+}
+
+const orientOf = (p: PlanePoint, q: PlanePoint, r: PlanePoint) =>
+  (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+
+/** Proper crossing of two segments; edges that meet on a shared endpoint are not crossing. */
+function segmentCrossing(p1: PlanePoint, p2: PlanePoint, q1: PlanePoint, q2: PlanePoint): PlanePoint | null {
+  const d1 = orientOf(q1, q2, p1);
+  const d2 = orientOf(q1, q2, p2);
+  const d3 = orientOf(p1, p2, q1);
+  const d4 = orientOf(p1, p2, q2);
+  const straddles = (x: number, y: number) => (x > 0 && y < 0) || (x < 0 && y > 0);
+  if (straddles(d1, d2) && straddles(d3, d4)) {
+    const t = d1 / (d1 - d2);
+    return { x: p1.x + t * (p2.x - p1.x), y: p1.y + t * (p2.y - p1.y) };
+  }
+  return null;
+}
+
+const signedAreaOf = (pts: readonly PlanePoint[]) => {
+  let acc = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    acc += a.x * b.y - b.x * a.y;
+  }
+  return acc / 2;
+};
+
+const centroidOf = (pts: readonly PlanePoint[]): PlanePoint => {
+  const area = signedAreaOf(pts);
+  if (Math.abs(area) < 1e-6) {
+    return {
+      x: pts.reduce((acc, p) => acc + p.x, 0) / pts.length,
+      y: pts.reduce((acc, p) => acc + p.y, 0) / pts.length,
+    };
+  }
+  let cx = 0;
+  let cy = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    const q = pts[(i + 1) % pts.length];
+    const f = p.x * q.y - q.x * p.y;
+    cx += (p.x + q.x) * f;
+    cy += (p.y + q.y) * f;
+  }
+  return { x: cx / (6 * area), y: cy / (6 * area) };
+};
+
+/**
+ * Read a straight-line drawing as a plane map: count the crossings, walk every
+ * face from the rotation system, check Euler's formula, and build the geometric
+ * dual (one vertex per region, one edge per shared border, a loop per bridge).
+ */
+export function analyzePlaneEmbedding(
+  nodes: readonly string[],
+  edges: ReadonlyArray<{ u: string; v: string }>,
+  coords: Record<string, PlanePoint>
+): PlaneAnalysis {
+  const nbrs = new Map<string, string[]>();
+  for (const n of nodes) nbrs.set(n, []);
+  for (const e of edges) {
+    nbrs.get(e.u)?.push(e.v);
+    nbrs.get(e.v)?.push(e.u);
+  }
+  for (const [n, list] of nbrs) {
+    list.sort((p, q) => {
+      const ap = Math.atan2(coords[p].y - coords[n].y, coords[p].x - coords[n].x);
+      const aq = Math.atan2(coords[q].y - coords[n].y, coords[q].x - coords[n].x);
+      return ap - aq;
+    });
+  }
+
+  const crossings: PlaneCrossing[] = [];
+  for (let i = 0; i < edges.length; i++) {
+    for (let j = i + 1; j < edges.length; j++) {
+      const A = edges[i];
+      const B = edges[j];
+      if (A.u === B.u || A.u === B.v || A.v === B.u || A.v === B.v) continue;
+      const hit = segmentCrossing(coords[A.u], coords[A.v], coords[B.u], coords[B.v]);
+      if (hit) crossings.push({ a: [A.u, A.v], b: [B.u, B.v], at: hit });
+    }
+  }
+
+  const compSeen = new Set<string>();
+  let components = 0;
+  for (const n of nodes) {
+    if (compSeen.has(n)) continue;
+    components += 1;
+    const stack = [n];
+    compSeen.add(n);
+    while (stack.length > 0) {
+      const cur = stack.pop() as string;
+      for (const w of nbrs.get(cur) ?? []) {
+        if (!compSeen.has(w)) {
+          compSeen.add(w);
+          stack.push(w);
+        }
+      }
+    }
+  }
+
+  const walks: Array<{ halfs: string[]; points: PlanePoint[]; area: number }> = [];
+  const faceOf: Record<string, string> = {};
+  if (crossings.length === 0) {
+    const used = new Set<string>();
+    const budget = edges.length * 2 + 4;
+    for (const e of edges) {
+      for (const seed of [
+        [e.u, e.v],
+        [e.v, e.u],
+      ] as Array<[string, string]>) {
+        if (used.has(`${seed[0]}>${seed[1]}`)) continue;
+        const halfs: string[] = [];
+        const points: PlanePoint[] = [];
+        let u = seed[0];
+        let v = seed[1];
+        for (let guard = 0; guard < budget; guard++) {
+          const key = `${u}>${v}`;
+          if (used.has(key)) break;
+          used.add(key);
+          halfs.push(key);
+          points.push(coords[u]);
+          const ring = nbrs.get(v) ?? [];
+          const next = ring[(ring.indexOf(u) + 1) % ring.length];
+          u = v;
+          v = next;
+        }
+        walks.push({ halfs, points, area: signedAreaOf(points) });
+      }
+    }
+  }
+
+  let outerIdx = -1;
+  let biggest = -1;
+  walks.forEach((w, i) => {
+    if (Math.abs(w.area) > biggest) {
+      biggest = Math.abs(w.area);
+      outerIdx = i;
+    }
+  });
+
+  const xs = nodes.map((n) => coords[n].x);
+  const ys = nodes.map((n) => coords[n].y);
+  const box = {
+    minX: Math.min(...xs),
+    maxX: Math.max(...xs),
+    minY: Math.min(...ys),
+    maxY: Math.max(...ys),
+  };
+
+  const faces: PlaneFace[] = walks.map((w, i) => ({
+    id: `F${i + 1}`,
+    boundary: w.halfs.map((h) => h.split('>')[0]),
+    points: w.points,
+    degree: w.halfs.length,
+    signedArea: w.area,
+    centroid: centroidOf(w.points),
+    outer: i === outerIdx,
+  }));
+  walks.forEach((w, i) => {
+    for (const h of w.halfs) faceOf[h] = faces[i].id;
+  });
+
+  // The dual vertex of the outer region sits outside every inner region's dot.
+  const corners: PlanePoint[] = [
+    { x: box.minX - 56, y: box.minY - 44 },
+    { x: box.maxX + 56, y: box.minY - 44 },
+    { x: box.minX - 56, y: box.maxY + 44 },
+    { x: box.maxX + 56, y: box.maxY + 44 },
+  ];
+  const innerCentres = faces.filter((f) => !f.outer).map((f) => f.centroid);
+  const clamp = (p: PlanePoint): PlanePoint => ({
+    x: Math.min(624, Math.max(16, p.x)),
+    y: Math.min(404, Math.max(16, p.y)),
+  });
+  let outerSpot: PlanePoint = clamp({ x: (box.minX + box.maxX) / 2, y: box.minY - 44 });
+  if (innerCentres.length > 0) {
+    let best = -1;
+    for (const c of corners) {
+      const cc = clamp(c);
+      const nearest = Math.min(
+        ...innerCentres.map((p) => Math.hypot(cc.x - p.x, cc.y - p.y))
+      );
+      if (nearest > best) {
+        best = nearest;
+        outerSpot = cc;
+      }
+    }
+  }
+
+  const dualNodes = faces.map((f) => ({
+    id: f.id,
+    point: f.outer ? outerSpot : clamp(f.centroid),
+    outer: f.outer,
+  }));
+
+  const dualEdges: PlaneDualEdge[] = [];
+  if (crossings.length === 0) {
+    for (const e of edges) {
+      const left = faceOf[`${e.u}>${e.v}`];
+      const right = faceOf[`${e.v}>${e.u}`];
+      if (!left || !right) continue;
+      dualEdges.push({
+        from: left,
+        to: right,
+        kind: left === right ? 'loop' : 'edge',
+        through: [e.u, e.v],
+        mid: {
+          x: (coords[e.u].x + coords[e.v].x) / 2,
+          y: (coords[e.u].y + coords[e.v].y) / 2,
+        },
+      });
+    }
+  }
+
+  const r = faces.length;
+  return {
+    v: nodes.length,
+    e: edges.length,
+    components,
+    connected: components === 1,
+    crossings,
+    crossingFree: crossings.length === 0,
+    faces,
+    r,
+    euler: nodes.length - edges.length + r,
+    eulerTarget: 1 + components,
+    eulerOk: crossings.length === 0 && nodes.length - edges.length + r === 1 + components,
+    degrees: faces.map((f) => f.degree),
+    dualNodes,
+    dualEdges,
+    loops: dualEdges.filter((d) => d.kind === 'loop').length,
+    faceOf,
+  };
+}
+
+// ============================================================================
+// 2C. PLANE WORKBENCH DRAWINGS (drag the vertices, read off the faces)
+// ============================================================================
+
+export type PlanePresetId =
+  | 'wheel5'
+  | 'k4'
+  | 'bowtie'
+  | 'p4'
+  | 'cube'
+  | 'octahedron'
+  | 'k5'
+  | 'k33';
+
+export interface PlanePreset {
+  id: PlanePresetId;
+  name: string;
+  ticketRef: string;
+  note: string;
+  /** Theorem-backed verdict about the graph itself, shown when a drawing has crossings. */
+  verdict: string;
+  nodes: string[];
+  edges: Array<{ u: string; v: string }>;
+  coords: Record<string, PlanePoint>;
+}
+
+/** Sandbox drawings live in a 600×250 plate; the plane workbench is 640×420. */
+const toPlate = (g: SandboxGraphPreset): PlanePreset => ({
+  id: g.id as PlanePresetId,
+  name: g.name,
+  ticketRef: g.ticketRef,
+  note: '',
+  verdict: '',
+  nodes: [...g.nodes],
+  edges: g.edges.map((e) => ({ ...e })),
+  coords: Object.fromEntries(
+    Object.entries(g.coords).map(([k, p]) => [k, { x: p.x + 20, y: p.y + 85 }])
+  ),
+});
+
+const pentagon = (cx: number, cy: number, rx: number, ry: number) =>
+  [0, 1, 2, 3, 4].map((i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+    return { x: Math.round(cx + rx * Math.cos(a)), y: Math.round(cy + ry * Math.sin(a)) };
+  });
+
+const bipartite = (top: string[], bottom: string[]) =>
+  top.flatMap((u) => bottom.map((v) => ({ u, v })));
+
+export const PLANE_PRESETS: Record<PlanePresetId, PlanePreset> = {
+  wheel5: {
+    ...toPlate(GRAPH_SANDBOX_PRESETS.wheel5),
+    name: 'Wheel W₅ (6 vertices, 10 edges)',
+    note: 'Self-dual: the five rim triangles plus the hub give the same W₅ back.',
+  },
+  k4: {
+    ...toPlate(GRAPH_SANDBOX_PRESETS.k4),
+    name: 'Complete graph K₄ (4 vertices, 6 edges)',
+    note: 'K₄ is self-dual — 4 regions, 6 borders, and every face is a triangle.',
+  },
+  bowtie: {
+    ...toPlate(GRAPH_SANDBOX_PRESETS.bowtie),
+    name: 'Bowtie graph (5 vertices, 6 edges)',
+    note: 'A cut-vertex map: the outer region walks around both triangles (degree 6).',
+  },
+  p4: {
+    ...toPlate(GRAPH_SANDBOX_PRESETS.p4),
+    name: 'Path P₄ — a tree (4 vertices, 3 edges)',
+    note: 'A tree has ONE region, so every bridge becomes a loop on the single dual vertex.',
+  },
+  cube: {
+    id: 'cube',
+    name: 'Cube graph Q₃ (8 vertices, 12 edges)',
+    ticketRef: 'Ticket 3 Q1 · planar dual pair',
+    note: 'Planar dual of the cube is the octahedron: 6 regions, 12 borders.',
+    verdict: '',
+    nodes: ['A1', 'B1', 'C1', 'D1', 'A2', 'B2', 'C2', 'D2'],
+    edges: [
+      { u: 'A1', v: 'B1' },
+      { u: 'B1', v: 'C1' },
+      { u: 'C1', v: 'D1' },
+      { u: 'D1', v: 'A1' },
+      { u: 'A2', v: 'B2' },
+      { u: 'B2', v: 'C2' },
+      { u: 'C2', v: 'D2' },
+      { u: 'D2', v: 'A2' },
+      { u: 'A1', v: 'A2' },
+      { u: 'B1', v: 'B2' },
+      { u: 'C1', v: 'C2' },
+      { u: 'D1', v: 'D2' },
+    ],
+    coords: {
+      A1: { x: 200, y: 140 },
+      B1: { x: 440, y: 140 },
+      C1: { x: 440, y: 380 },
+      D1: { x: 200, y: 380 },
+      A2: { x: 270, y: 210 },
+      B2: { x: 370, y: 210 },
+      C2: { x: 370, y: 310 },
+      D2: { x: 270, y: 310 },
+    },
+  },
+  octahedron: {
+    id: 'octahedron',
+    name: 'Octahedron graph (6 vertices, 12 edges)',
+    ticketRef: 'Ticket 3 Q1 · planar dual pair',
+    note: 'Dual of the cube, so its own dual is Q₃ again: (G*)* ≅ G.',
+    verdict: '',
+    nodes: ['P', 'Q', 'R', 'p', 'q', 'r'],
+    edges: [
+      { u: 'P', v: 'Q' },
+      { u: 'Q', v: 'R' },
+      { u: 'R', v: 'P' },
+      { u: 'p', v: 'q' },
+      { u: 'q', v: 'r' },
+      { u: 'r', v: 'p' },
+      { u: 'P', v: 'p' },
+      { u: 'P', v: 'r' },
+      { u: 'Q', v: 'q' },
+      { u: 'Q', v: 'p' },
+      { u: 'R', v: 'r' },
+      { u: 'R', v: 'q' },
+    ],
+    coords: {
+      P: { x: 320, y: 40 },
+      Q: { x: 540, y: 360 },
+      R: { x: 100, y: 360 },
+      p: { x: 395, y: 165 },
+      q: { x: 420, y: 280 },
+      r: { x: 240, y: 250 },
+    },
+  },
+  k5: {
+    id: 'k5',
+    name: 'Complete graph K₅ (non-planar)',
+    ticketRef: 'Ticket 3 Q1 · Kuratowski',
+    note: 'This pentagram drawing shows 5 crossings; no drawing of K₅ can avoid all of them.',
+    verdict: 'K₅ is genuinely non-planar: e = 10 > 3v − 6 = 9, so no drawing of it can be crossing-free.',
+    nodes: ['1', '2', '3', '4', '5'],
+    edges: [
+      { u: '1', v: '2' },
+      { u: '2', v: '3' },
+      { u: '3', v: '4' },
+      { u: '4', v: '5' },
+      { u: '5', v: '1' },
+      { u: '1', v: '3' },
+      { u: '3', v: '5' },
+      { u: '5', v: '2' },
+      { u: '2', v: '4' },
+      { u: '4', v: '1' },
+    ],
+    coords: Object.fromEntries(
+      pentagon(320, 220, 200, 170).map((p, i) => [String(i + 1), p])
+    ),
+  },
+  k33: {
+    id: 'k33',
+    name: 'Complete bipartite K₃,₃ (non-planar)',
+    ticketRef: 'Ticket 3 Q1 · three utilities',
+    note: 'Nine straight pipes give nine crossings — the classic three-houses puzzle.',
+    verdict:
+      'K₃,₃ is genuinely non-planar: it has no triangles, so the bound to cite is e ≤ 2v − 4 = 8, but e = 9.',
+    nodes: ['a', 'b', 'c', 'x', 'y', 'z'],
+    edges: bipartite(['a', 'b', 'c'], ['x', 'y', 'z']),
+    coords: {
+      a: { x: 140, y: 140 },
+      b: { x: 320, y: 140 },
+      c: { x: 500, y: 140 },
+      x: { x: 140, y: 300 },
+      y: { x: 320, y: 300 },
+      z: { x: 500, y: 300 },
+    },
+  },
+};
+
+// ============================================================================
 // 3. 3D SPATIAL POLYHEDRA & COURSE GRAPH PRESETS (Three.js Spatial Lab)
 // ============================================================================
 

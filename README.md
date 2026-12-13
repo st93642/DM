@@ -9,8 +9,9 @@ all content is static data in `src/data`, and every diagram is inline SVG.
 - **12 exam tickets** (36 answers) with worked solutions in course notation.
 - **30 solved practice-test problems** in a filterable bank (logic, sets, graphs, automata).
 - **7 interactive labs**: 3D Polyhedra & Graphs, Boolean ANF & Post, Graph Metrics
-  & H–H, Turing Machine Tape, DFA & Mealy FSM, Logic Gates & Circuits,
-  Dijkstra & MST. Step-by-step playback with per-step annotations.
+  (colouring, matrices, Havel–Hakimi, plane maps + the geometric dual `G*`), Turing Machine
+  Tape, DFA & Mealy FSM (editable transition tables + Myhill–Nerode minimiser), Logic Gates
+  & Circuits, Dijkstra & MST. Step-by-step playback with per-step annotations.
 - **Exam Mode** — draws one random ticket, runs a 45/60/90-minute stopwatch while you
   answer on paper, then reveals the model answers for self-grading. Coverage chips and
   a readiness line show which tickets are still untouched; the attempt log and the
@@ -48,8 +49,9 @@ no server framework, no animation library, no PostCSS plugin chain.
 
 ```
 src/data/        tickets, practice problems, diagram SVGs, type union
-src/utils/       mathEngine.ts (shared lab logic), labAlgorithms.ts (3D graphs,
-                 Boolean/ANF & Post engines), logicGateEngine.ts (gate netlists),
+src/utils/       mathEngine.ts (shared lab logic), labAlgorithms.ts (3D graphs, plane
+                 embeddings & geometric dual, Boolean/ANF & Post engines),
+                 logicGateEngine.ts (gate netlists),
                  examStats.ts (attempt log + readiness), formulaSheet.ts (cram-sheet
                  collector), htmlExporter.ts (standalone export)
 src/components/  App, TicketView, PracticeBankView, ExamMode, FormulaSheet,

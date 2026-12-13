@@ -35,15 +35,18 @@ import {
 import {
   BOOLEAN_PRESETS,
   GRAPH_SANDBOX_PRESETS,
+  PLANE_PRESETS,
   SPATIAL_GRAPH_MODELS,
   STANDARD_POST_FUNCTIONS,
   analyzeBoolean3,
+  analyzePlaneEmbedding,
   checkPostCompleteness,
   computeBfsFromVertex,
   computeGraphMetrics,
   evaluateAnfAt,
   runHavelHakimi,
   validateColoring,
+  type PlanePresetId,
 } from './labAlgorithms';
 import {
   BUILDER_TEMPLATES,
@@ -468,6 +471,109 @@ test('Havel-Hakimi trace reports each intermediate sequence it actually produced
       );
     }
   }
+});
+
+test('Plane workbench reads faces, Euler characteristic, crossings and the geometric dual off every preset', () => {
+  interface Want {
+    v: number;
+    e: number;
+    r: number;
+    cross: number;
+    loops: number;
+    dualV: number;
+    dualE: number;
+    faceDegs?: number[];
+  }
+  const want: Record<PlanePresetId, Want> = {
+    wheel5: { v: 6, e: 10, r: 6, cross: 0, loops: 0, dualV: 6, dualE: 10, faceDegs: [3, 3, 3, 3, 3, 5] },
+    k4: { v: 4, e: 6, r: 4, cross: 0, loops: 0, dualV: 4, dualE: 6, faceDegs: [3, 3, 3, 3] },
+    bowtie: { v: 5, e: 6, r: 3, cross: 0, loops: 0, dualV: 3, dualE: 6, faceDegs: [3, 3, 6] },
+    p4: { v: 4, e: 3, r: 1, cross: 0, loops: 3, dualV: 1, dualE: 3, faceDegs: [6] },
+    cube: { v: 8, e: 12, r: 6, cross: 0, loops: 0, dualV: 6, dualE: 12, faceDegs: [4, 4, 4, 4, 4, 4] },
+    octahedron: {
+      v: 6, e: 12, r: 8, cross: 0, loops: 0, dualV: 8, dualE: 12,
+      faceDegs: [3, 3, 3, 3, 3, 3, 3, 3],
+    },
+    k5: { v: 5, e: 10, r: 0, cross: 5, loops: 0, dualV: 0, dualE: 0 },
+    k33: { v: 6, e: 9, r: 0, cross: 9, loops: 0, dualV: 0, dualE: 0 },
+  };
+  const sorted = (xs: readonly number[]) => [...xs].sort((a, b) => a - b);
+  const ids = Object.keys(PLANE_PRESETS) as PlanePresetId[];
+  assert.equal(ids.length, 8);
+
+  const runs: Record<string, ReturnType<typeof analyzePlaneEmbedding>> = {};
+  for (const id of ids) {
+    const g = PLANE_PRESETS[id];
+    const w = want[id];
+    const a = analyzePlaneEmbedding(g.nodes, g.edges, g.coords);
+    runs[id] = a;
+    assert.equal(a.v, w.v, `${id} vertices`);
+    assert.equal(a.e, w.e, `${id} edges`);
+    assert.equal(a.r, w.r, `${id} regions`);
+    assert.equal(a.crossings.length, w.cross, `${id} crossings`);
+    assert.equal(a.loops, w.loops, `${id} dual loops`);
+    assert.equal(a.dualNodes.length, w.dualV, `${id} dual vertices`);
+    assert.equal(a.dualEdges.length, w.dualE, `${id} dual edges`);
+    assert.equal(a.crossingFree, w.cross === 0, `${id} crossing-free flag`);
+    assert.equal(a.eulerOk, w.cross === 0, `${id} Euler verdict`);
+    if (w.faceDegs) assert.deepEqual(sorted(a.degrees), w.faceDegs, `${id} face degrees`);
+    if (a.crossingFree) {
+      assert.equal(a.faces.filter((f) => f.outer).length, 1, `${id} has exactly one outer region`);
+      assert.equal(a.euler, a.eulerTarget, `${id} v − e + r = 1 + c`);
+      assert.equal(a.degrees.reduce((x, y) => x + y, 0), 2 * a.e, `${id} Σ deg(face) = 2e`);
+      assert.equal(a.dualNodes.length, a.r, `${id} one dual vertex per region`);
+      assert.equal(a.dualEdges.length, a.e, `${id} one dual edge per border`);
+      for (const d of a.dualEdges) {
+        assert.ok(a.faces.some((f) => f.id === d.from) && a.faces.some((f) => f.id === d.to));
+      }
+    }
+  }
+
+  // Cube ↔ octahedron are a genuine dual pair: each other's vertex and region counts swap.
+  assert.equal(runs.cube.dualNodes.length, runs.octahedron.v);
+  assert.equal(runs.cube.dualEdges.length, runs.octahedron.e);
+  assert.equal(runs.octahedron.dualNodes.length, runs.cube.v);
+  assert.equal(runs.octahedron.dualEdges.length, runs.cube.e);
+  assert.equal(runs.cube.r, runs.octahedron.v);
+  assert.equal(runs.octahedron.r, runs.cube.v);
+
+  // Wheel W5 and K4 are self-dual, so the dual keeps v and e.
+  for (const id of ['wheel5', 'k4'] as PlanePresetId[]) {
+    assert.equal(runs[id].dualNodes.length, runs[id].v, `${id} self-dual`);
+    assert.equal(runs[id].dualEdges.length, runs[id].e, `${id} self-dual`);
+  }
+
+  // (G*)* for a bridge-free 3-connected drawing: feed the dual back through the same analyser.
+  const k4a = runs.k4;
+  const k4b = analyzePlaneEmbedding(
+    k4a.dualNodes.map((n) => n.id),
+    k4a.dualEdges.map((d) => ({ u: d.from, v: d.to })),
+    Object.fromEntries(k4a.dualNodes.map((n) => [n.id, n.point]))
+  );
+  assert.equal(k4b.v, 4);
+  assert.equal(k4b.e, 6);
+  assert.equal(k4b.r, 4);
+  assert.equal(k4b.eulerOk, true);
+
+  // A rigid slide of the whole drawing changes nothing combinatorial.
+  const wheel = PLANE_PRESETS.wheel5;
+  const shifted = Object.fromEntries(
+    Object.entries(wheel.coords).map(([k, p]) => [k, { x: p.x + 13, y: p.y + 7 }])
+  );
+  const shiftedRun = analyzePlaneEmbedding(wheel.nodes, wheel.edges, shifted);
+  assert.deepEqual(sorted(shiftedRun.degrees), sorted(runs.wheel5.degrees));
+  assert.equal(shiftedRun.crossings.length, 0);
+  assert.equal(shiftedRun.eulerOk, true);
+
+  // Dragging the hub outside the rim breaks the embedding, so regions stop being defined.
+  const stranded = Object.fromEntries(
+    Object.entries(wheel.coords).map(([k, p]) => [k, k === 'h' ? { x: p.x, y: 30 } : p])
+  );
+  const strandedRun = analyzePlaneEmbedding(wheel.nodes, wheel.edges, stranded);
+  assert.ok(strandedRun.crossings.length > 0, 'hub outside the rim must cross the rim');
+  assert.equal(strandedRun.r, 0);
+  assert.equal(strandedRun.dualNodes.length, 0);
+  assert.equal(strandedRun.eulerOk, false);
 });
 
 test('All 11 3D Spatial Graph models satisfy Euler formula, proper colorings, Dual G*, Eulerian circuits, Hamiltonian cycles/paths, and Max-Flow conservation', () => {
