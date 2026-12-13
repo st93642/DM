@@ -7,7 +7,7 @@ all content is static data in `src/data`, and every diagram is inline SVG.
 ## Contents
 
 - **12 exam tickets** (36 answers) with worked solutions in course notation.
-- **16 solved practice-test problems** in a filterable bank.
+- **30 solved practice-test problems** in a filterable bank (logic, sets, graphs, automata).
 - **7 interactive labs**: 3D Polyhedra & Graphs, Boolean ANF & Post, Graph Metrics
   & H–H, Turing Machine Tape, DFA & Mealy FSM, Logic Gates & Circuits,
   Dijkstra & MST. Step-by-step playback with per-step annotations.

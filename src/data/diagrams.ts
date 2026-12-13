@@ -1118,5 +1118,280 @@ export const DIAGRAMS: Record<string, DiagramAsset> = {
       </g>
     </svg>`,
   },
+  'sup-ticket1-graphs': {
+    id: 'sup-ticket1-graphs',
+    figureNumber: 'Figure P17.1',
+    title: 'Ticket 1 / 3 / 4 Course Pair: 5-Edge Undirected Graph and 5-Arc Digraph on {A, B, C, D}',
+    caption:
+      'Left: undirected G with e₁=AB, e₂=BC, e₃=CD, e₄=AC, e₅=BD (degrees 2, 3, 3, 2). Right: the directed variant with arcs B→A, B→C, C→A, C→D, A→D. Both feed the adjacency matrix, the incidence matrix and the degree tables of Tickets 1, 3 and 4.',
+    svg: `<svg viewBox="0 0 660 250" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Undirected four-vertex graph with five labelled edges and a four-vertex directed graph with five arcs">
+      <defs><marker id="arr-blue-17" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#1d4ed8"/></marker></defs>
+      <rect width="660" height="250" rx="10" fill="#ffffff"/>
+      <g stroke="#475569" stroke-width="2.2">
+        <line x1="70" y1="78" x2="70" y2="182"/>
+        <line x1="88" y1="200" x2="232" y2="200"/>
+        <line x1="250" y1="182" x2="250" y2="78"/>
+        <line x1="83" y1="73" x2="237" y2="187"/>
+        <line x1="83" y1="187" x2="237" y2="73"/>
+      </g>
+      <g font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#475569" text-anchor="middle">
+        <text x="46" y="134">e₁</text><text x="160" y="222">e₂</text><text x="274" y="134">e₃</text>
+        <text x="112" y="100">e₄</text><text x="208" y="100">e₅</text>
+      </g>
+      <g font-family="ui-monospace, monospace" font-weight="700" font-size="14" text-anchor="middle">
+        <circle cx="70" cy="60" r="17" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.2"/><text x="70" y="65" fill="#1d4ed8">A</text>
+        <circle cx="250" cy="60" r="17" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.2"/><text x="250" y="65" fill="#1d4ed8">D</text>
+        <circle cx="70" cy="200" r="17" fill="#ffffff" stroke="#64748b" stroke-width="2"/><text x="70" y="205" fill="#0f172a">B</text>
+        <circle cx="250" cy="200" r="17" fill="#ffffff" stroke="#64748b" stroke-width="2"/><text x="250" y="205" fill="#0f172a">C</text>
+      </g>
+      <text x="160" y="243" font-family="system-ui, sans-serif" font-size="11" fill="#64748b" text-anchor="middle" font-style="italic">(a) Undirected graph</text>
+      <line x1="330" y1="30" x2="330" y2="220" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <g stroke="#1d4ed8" stroke-width="2.2" fill="none">
+        <line x1="438" y1="60" x2="580" y2="60" marker-end="url(#arr-blue-17)"/>
+        <line x1="420" y1="78" x2="420" y2="180" marker-end="url(#arr-blue-17)"/>
+        <line x1="587" y1="73" x2="435" y2="185" marker-end="url(#arr-blue-17)"/>
+        <line x1="600" y1="78" x2="600" y2="180" marker-end="url(#arr-blue-17)"/>
+        <line x1="438" y1="200" x2="580" y2="200" marker-end="url(#arr-blue-17)"/>
+      </g>
+      <g font-family="ui-monospace, monospace" font-weight="700" font-size="14" text-anchor="middle">
+        <circle cx="420" cy="60" r="17" fill="#ffffff" stroke="#64748b" stroke-width="2"/><text x="420" y="65" fill="#0f172a">B</text>
+        <circle cx="600" cy="60" r="17" fill="#ffffff" stroke="#64748b" stroke-width="2"/><text x="600" y="65" fill="#0f172a">C</text>
+        <circle cx="420" cy="200" r="17" fill="#fef3c7" stroke="#b45309" stroke-width="2.2"/><text x="420" y="205" fill="#0f172a">A</text>
+        <circle cx="600" cy="200" r="17" fill="#ecfdf5" stroke="#0f766e" stroke-width="2.2"/><text x="600" y="205" fill="#0f766e">D</text>
+      </g>
+      <text x="510" y="243" font-family="system-ui, sans-serif" font-size="11" fill="#64748b" text-anchor="middle" font-style="italic">(b) Directed graph — A is a source-free hub, D a sink</text>
+    </svg>`,
+  },
+  'sup-ticket2-dijkstra-07': {
+    id: 'sup-ticket2-dijkstra-07',
+    figureNumber: 'Figure P20.1',
+    title: 'Ticket 2 Course Weighted Digraph: Vertices 0–7 with the Shortest Path 0 → 1 → 4 → 7',
+    caption:
+      'Thirteen-unit answer: λ(7) = 1 + 2 + 8 = 11 along the bold blue route 0 → 1 → 4 → 7, beating 0 → 3 → 6 → 7 (12) and 0 → 2 → 4 → 7 (12). Final labels: λ = 0, 1, 1, 1, 3, 9, 3, 11.',
+    svg: `<svg viewBox="0 0 660 300" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Weighted directed graph on eight vertices with the shortest path from 0 to 7 highlighted">
+      <defs><marker id="arr-slate-20" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#94a3b8"/></marker>
+      <marker id="arr-blue-20" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#1d4ed8"/></marker></defs>
+      <rect width="660" height="300" rx="10" fill="#ffffff"/>
+      <g stroke="#94a3b8" stroke-width="2.2" fill="none">
+        <line x1="82" y1="160" x2="206" y2="160" marker-end="url(#arr-slate-20)"/>
+        <line x1="79" y1="171" x2="194" y2="238" marker-end="url(#arr-slate-20)"/>
+        <line x1="249" y1="149" x2="359" y2="82" marker-end="url(#arr-slate-20)"/>
+        <line x1="249" y1="171" x2="369" y2="243" marker-end="url(#arr-slate-20)"/>
+        <line x1="237" y1="251" x2="366" y2="254" marker-end="url(#arr-slate-20)"/>
+        <line x1="382" y1="92" x2="388" y2="146" marker-end="url(#arr-slate-20)"/>
+        <line x1="390" y1="192" x2="390" y2="231" marker-end="url(#arr-slate-20)"/>
+        <line x1="410" y1="244" x2="538" y2="181" marker-end="url(#arr-slate-20)"/>
+      </g>
+      <g stroke="#1d4ed8" stroke-width="3.6" fill="none">
+        <line x1="79" y1="148" x2="180" y2="83" marker-end="url(#arr-blue-20)"/>
+        <line x1="222" y1="70" x2="356" y2="70" marker-end="url(#arr-blue-20)"/>
+        <line x1="399" y1="81" x2="539" y2="158" marker-end="url(#arr-blue-20)"/>
+      </g>
+      <g font-family="ui-monospace, monospace" font-size="12" font-weight="700" text-anchor="middle">
+        <text x="144" y="151" fill="#475569">1</text><text x="126" y="215" fill="#475569">1</text>
+        <text x="312" y="103" fill="#475569">3</text><text x="318" y="212" fill="#475569">4</text>
+        <text x="300" y="243" fill="#475569">2</text><text x="404" y="122" fill="#475569">6</text>
+        <text x="404" y="215" fill="#475569">7</text><text x="483" y="224" fill="#475569">9</text>
+        <text x="120" y="98" fill="#1d4ed8">1</text><text x="289" y="58" fill="#1d4ed8">2</text>
+        <text x="478" y="106" fill="#1d4ed8">8</text>
+      </g>
+      <g font-family="ui-monospace, monospace" font-weight="700" font-size="14" text-anchor="middle">
+        <circle cx="60" cy="160" r="21" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.6"/><text x="60" y="165" fill="#1d4ed8">0</text>
+        <circle cx="200" cy="70" r="20" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.4"/><text x="200" y="75" fill="#1d4ed8">1</text>
+        <circle cx="230" cy="160" r="20" fill="#ffffff" stroke="#64748b" stroke-width="2"/><text x="230" y="165" fill="#0f172a">2</text>
+        <circle cx="215" cy="250" r="20" fill="#ffffff" stroke="#64748b" stroke-width="2"/><text x="215" y="255" fill="#0f172a">3</text>
+        <circle cx="380" cy="70" r="20" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.4"/><text x="380" y="75" fill="#1d4ed8">4</text>
+        <circle cx="390" cy="170" r="20" fill="#ffffff" stroke="#64748b" stroke-width="2"/><text x="390" y="175" fill="#0f172a">5</text>
+        <circle cx="390" cy="255" r="20" fill="#ffffff" stroke="#64748b" stroke-width="2"/><text x="390" y="260" fill="#0f172a">6</text>
+        <circle cx="560" cy="170" r="21" fill="#ecfdf5" stroke="#0f766e" stroke-width="2.6"/><text x="560" y="175" fill="#0f766e">7</text>
+      </g>
+      <g font-family="ui-monospace, monospace" font-size="11" font-weight="700" text-anchor="middle">
+        <text x="60" y="200" fill="#0f766e">λ=0</text><text x="200" y="38" fill="#0f766e">λ=1</text>
+        <text x="262" y="140" fill="#0f766e">λ=1</text><text x="180" y="284" fill="#0f766e">λ=1</text>
+        <text x="380" y="38" fill="#0f766e">λ=3</text><text x="428" y="164" fill="#0f766e">λ=9</text>
+        <text x="352" y="284" fill="#0f766e">λ=3</text><text x="600" y="150" fill="#0f766e">λ=11</text>
+      </g>
+    </svg>`,
+  },
+  'sup-ticket6-output-111': {
+    id: 'sup-ticket6-output-111',
+    figureNumber: 'Figure P22.1',
+    title: 'Ticket 6 Course Transducer: Prints 1 Only on the Third Consecutive „111”',
+    caption:
+      'Machine M = (S, I, O, f, g, s₀) with arc labels written Input, Output exactly as in the lecture. S0 counts nothing, S1 one trailing 1, S2 two or more; only the S2 self-loop on 1 prints 1.',
+    svg: `<svg viewBox="0 0 660 210" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three state Mealy machine that prints one only after three consecutive ones">
+      <defs><marker id="arr-slate-22" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#334155"/></marker></defs>
+      <rect width="660" height="210" rx="10" fill="#ffffff"/>
+      <line x1="24" y1="100" x2="78" y2="100" stroke="#334155" stroke-width="2" marker-end="url(#arr-slate-22)"/>
+      <text x="30" y="88" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Start</text>
+      <g stroke="#334155" stroke-width="2.1" fill="none">
+        <line x1="138" y1="92" x2="282" y2="92" marker-end="url(#arr-slate-22)"/>
+        <line x1="282" y1="112" x2="138" y2="112" marker-end="url(#arr-slate-22)"/>
+        <line x1="358" y1="92" x2="502" y2="92" marker-end="url(#arr-slate-22)"/>
+        <path d="M525 118 Q400 200 165 122" marker-end="url(#arr-slate-22)"/>
+        <path d="M548 74 C588 40 626 84 574 104" marker-end="url(#arr-slate-22)"/>
+        <path d="M112 122 C84 168 148 172 140 126" marker-end="url(#arr-slate-22)"/>
+      </g>
+      <g font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">
+        <text x="210" y="84">1,0</text><text x="210" y="130">0,0</text><text x="430" y="84">1,0</text>
+        <text x="345" y="188">0,0</text><text x="600" y="60">1,1</text><text x="108" y="166">0,0</text>
+      </g>
+      <g font-family="ui-monospace, monospace" font-weight="700" font-size="14" text-anchor="middle">
+        <circle cx="110" cy="100" r="30" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.4"/><text x="110" y="105" fill="#1d4ed8">S0</text>
+        <circle cx="320" cy="102" r="30" fill="#ffffff" stroke="#64748b" stroke-width="2.2"/><text x="320" y="107" fill="#0f172a">S1</text>
+        <circle cx="540" cy="100" r="30" fill="#fff7ed" stroke="#b45309" stroke-width="2.4"/><text x="540" y="105" fill="#b45309">S2</text>
+      </g>
+      <text x="320" y="30" font-family="system-ui, sans-serif" font-size="11" fill="#64748b" text-anchor="middle">arc label = Input, Output (g = “printing” function)</text>
+    </svg>`,
+  },
+  'sup-ticket6-acceptor-1n': {
+    id: 'sup-ticket6-acceptor-1n',
+    figureNumber: 'Figure P23.1',
+    title: 'Ticket 6 Course Acceptor for L(M) = {1ⁿ | n = 0, 1, 2, …}',
+    caption:
+      'Two-state finite-state automaton M = (S, I, f, s₀, F) with F = {s₀}: the 1-loop keeps s₀ accepting, and a single 0 falls into the non-accepting trap s₁ that loops on both symbols.',
+    svg: `<svg viewBox="0 0 540 190" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two state automaton accepting only strings of ones">
+      <defs><marker id="arr-slate-23" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#334155"/></marker></defs>
+      <rect width="540" height="190" rx="10" fill="#ffffff"/>
+      <line x1="26" y1="100" x2="86" y2="100" stroke="#334155" stroke-width="2" marker-end="url(#arr-slate-23)"/>
+      <text x="34" y="88" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Start</text>
+      <g stroke="#334155" stroke-width="2.1" fill="none">
+        <line x1="146" y1="100" x2="314" y2="100" marker-end="url(#arr-slate-23)"/>
+        <path d="M112 74 C104 26 176 26 168 74" marker-end="url(#arr-slate-23)"/>
+        <path d="M352 74 C344 26 416 26 408 74" marker-end="url(#arr-slate-23)"/>
+      </g>
+      <g font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">
+        <text x="230" y="92">0</text><text x="140" y="34">1</text><text x="380" y="34">0, 1</text>
+      </g>
+      <g font-family="ui-monospace, monospace" font-weight="700" font-size="14" text-anchor="middle">
+        <circle cx="116" cy="100" r="30" fill="none" stroke="#0f766e" stroke-width="2"/><circle cx="116" cy="100" r="26" fill="#ecfdf5" stroke="#0f766e" stroke-width="2.2"/><text x="116" y="105" fill="#0f766e">s₀</text>
+        <circle cx="350" cy="100" r="30" fill="#ffffff" stroke="#64748b" stroke-width="2.2"/><text x="350" y="105" fill="#0f172a">s₁</text>
+      </g>
+      <text x="116" y="152" font-family="system-ui, sans-serif" font-size="11" fill="#0f766e" text-anchor="middle">accepting (double circle)</text>
+      <text x="350" y="152" font-family="system-ui, sans-serif" font-size="11" fill="#64748b" text-anchor="middle">trap: no word reaching s₁ is accepted</text>
+    </svg>`,
+  },
+  'sup-table1-acceptor': {
+    id: 'sup-table1-acceptor',
+    figureNumber: 'Figure P30.1',
+    title: 'Lecture Figure 1 / Table 1: Four-State Automaton with f : S × I → S',
+    caption:
+      'The course’s first acceptor. F = {s₀} only, so a word is recognized exactly when its trailing block of 1s has length divisible by 3: 000 accepted, 111 accepted, 11111 rejected. s₃ is unreachable from s₀.',
+    svg: `<svg viewBox="0 0 580 270" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Four state automaton from the lecture table one">
+      <defs><marker id="arr-slate-30" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#334155"/></marker></defs>
+      <rect width="580" height="270" rx="10" fill="#ffffff"/>
+      <line x1="20" y1="160" x2="72" y2="160" stroke="#334155" stroke-width="2" marker-end="url(#arr-slate-30)"/>
+      <text x="28" y="148" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Start</text>
+      <g stroke="#334155" stroke-width="2.1" fill="none">
+        <line x1="132" y1="142" x2="268" y2="80" marker-end="url(#arr-slate-30)"/>
+        <line x1="272" y1="98" x2="136" y2="158" marker-end="url(#arr-slate-30)"/>
+        <line x1="300" y1="82" x2="300" y2="198" marker-end="url(#arr-slate-30)"/>
+        <line x1="282" y1="222" x2="140" y2="176" marker-end="url(#arr-slate-30)"/>
+        <line x1="440" y1="128" x2="322" y2="212" marker-end="url(#arr-slate-30)"/>
+        <line x1="440" y1="96" x2="322" y2="62" marker-end="url(#arr-slate-30)"/>
+        <path d="M96 140 C70 96 130 88 134 138" marker-end="url(#arr-slate-30)"/>
+      </g>
+      <g font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">
+        <text x="205" y="98">1</text><text x="196" y="158">0</text><text x="316" y="142">1</text>
+        <text x="205" y="212">0, 1</text><text x="388" y="182">0</text><text x="388" y="66">1</text>
+        <text x="84" y="96">0</text>
+      </g>
+      <g font-family="ui-monospace, monospace" font-weight="700" font-size="14" text-anchor="middle">
+        <circle cx="108" cy="160" r="28" fill="none" stroke="#0f766e" stroke-width="2"/><circle cx="108" cy="160" r="24" fill="#ecfdf5" stroke="#0f766e" stroke-width="2.2"/><text x="108" y="165" fill="#0f766e">s₀</text>
+        <circle cx="292" cy="60" r="26" fill="#ffffff" stroke="#64748b" stroke-width="2.2"/><text x="292" y="65" fill="#0f172a">s₁</text>
+        <circle cx="300" cy="220" r="26" fill="#ffffff" stroke="#64748b" stroke-width="2.2"/><text x="300" y="225" fill="#0f172a">s₂</text>
+        <circle cx="462" cy="110" r="26" fill="#fff7ed" stroke="#b45309" stroke-width="2.2"/><text x="462" y="115" fill="#b45309">s₃</text>
+      </g>
+      <text x="462" y="156" font-family="system-ui, sans-serif" font-size="11" fill="#b45309" text-anchor="middle">unreachable from s₀</text>
+    </svg>`,
+  },
+  'sup-ticket8-network': {
+    id: 'sup-ticket8-network',
+    figureNumber: 'Figure P25.1',
+    title: 'Ticket 8 Course Logical Network: (p ∧ ¬q) ∨ ¬r with the Three Primitives',
+    caption:
+      'Two inverters produce ¬q and ¬r; the AND gate forms p ∧ ¬q; the OR gate combines it with ¬r. Bottom row is the lecture’s own symbol catalogue: Inverter, OR gate, AND gate.',
+    svg: `<svg viewBox="0 0 680 250" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logic network computing p and not q or not r with inverter or and gate symbols">
+      <defs><marker id="arr-slate-25" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0,9 3.5,0 7" fill="#334155"/></marker></defs>
+      <rect width="680" height="250" rx="10" fill="#ffffff"/>
+      <g stroke="#334155" stroke-width="2" fill="none">
+        <path d="M32 40 H170 V56 H186"/>
+        <path d="M32 80 H64"/>
+        <path d="M94 80 H150 V72 H186"/>
+        <path d="M32 130 H64"/>
+        <path d="M94 130 H300 V138 H326"/>
+        <path d="M234 64 H280 V118 H326"/>
+        <path d="M384 124 H428" marker-end="url(#arr-slate-25)"/>
+      </g>
+      <polygon points="66,68 92,80 66,92" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+      <circle cx="96" cy="80" r="4" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+      <polygon points="66,118 92,130 66,142" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+      <circle cx="96" cy="130" r="4" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+      <path d="M188 42 H212 A22 22 0 0 1 212 86 H188 Z" fill="#f8fafc" stroke="#1d4ed8" stroke-width="2.2"/>
+      <path d="M328 96 Q356 96 384 124 Q356 152 328 152 Q342 124 328 96 Z" fill="#f8fafc" stroke="#0f766e" stroke-width="2.2"/>
+      <g font-family="ui-monospace, monospace" font-size="13" font-weight="700">
+        <text x="16" y="45" fill="#1d4ed8">p</text><text x="16" y="85" fill="#1d4ed8">q</text><text x="16" y="135" fill="#1d4ed8">r</text>
+        <text x="104" y="66" fill="#475569">¬q</text><text x="104" y="122" fill="#475569">¬r</text>
+        <text x="240" y="52" fill="#1d4ed8">p ∧ ¬q</text>
+        <text x="434" y="129" fill="#0f766e">(p ∧ ¬q) ∨ ¬r</text>
+      </g>
+      <line x1="20" y1="176" x2="660" y2="176" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <g stroke="#334155" stroke-width="2" fill="none">
+        <path d="M36 214 H60"/>
+        <path d="M94 214 H118" marker-end="url(#arr-slate-25)"/>
+        <path d="M236 206 H262"/><path d="M236 222 H262"/>
+        <path d="M312 214 H336" marker-end="url(#arr-slate-25)"/>
+        <path d="M420 206 H446"/><path d="M420 222 H446"/>
+        <path d="M488 214 H512" marker-end="url(#arr-slate-25)"/>
+      </g>
+      <polygon points="62,202 88,214 62,226" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+      <circle cx="92" cy="214" r="4" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+      <path d="M262 196 Q288 196 312 214 Q288 232 262 232 Q274 214 262 196 Z" fill="#f8fafc" stroke="#0f766e" stroke-width="2.2"/>
+      <path d="M446 196 H470 A18 18 0 0 1 470 232 H446 Z" fill="#f8fafc" stroke="#1d4ed8" stroke-width="2.2"/>
+      <g font-family="ui-monospace, monospace" font-size="12" font-weight="700">
+        <text x="342" y="219" fill="#0f766e">p ∨ q</text><text x="518" y="219" fill="#1d4ed8">p ∧ q</text>
+      </g>
+      <g font-family="system-ui, sans-serif" font-size="11" fill="#64748b" text-anchor="middle">
+        <text x="77" y="246">Inverter</text><text x="287" y="246">OR gate</text><text x="467" y="246">AND gate</text>
+      </g>
+    </svg>`,
+  },
+  'sup-dijkstra-ex3': {
+    id: 'sup-dijkstra-ex3',
+    figureNumber: 'Figure P31.1',
+    title: 'Dijkstra Supplement Example 3: Undirected Graph on {A, B, C, D, E, Z}',
+    caption:
+      'Eight edges, source A. The bold route A → B → E → D → Z costs 2 + 2 + 1 + 2 = 7, beating A → B → E → Z (8) and A → C → E → D → Z (11). Final labels: λ = 0, 2, 3, 5, 4, 7.',
+    svg: `<svg viewBox="0 0 640 280" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Undirected weighted graph with six vertices and the shortest path from A to Z highlighted">
+      <rect width="640" height="280" rx="10" fill="#ffffff"/>
+      <g stroke="#94a3b8" stroke-width="2.2">
+        <line x1="70" y1="150" x2="200" y2="230"/><line x1="200" y1="70" x2="400" y2="70"/>
+        <line x1="200" y1="230" x2="400" y2="230"/><line x1="400" y1="230" x2="540" y2="150"/>
+      </g>
+      <g stroke="#1d4ed8" stroke-width="3.6">
+        <line x1="70" y1="150" x2="200" y2="70"/><line x1="200" y1="70" x2="400" y2="230"/>
+        <line x1="400" y1="70" x2="400" y2="230"/><line x1="400" y1="70" x2="540" y2="150"/>
+      </g>
+      <g font-family="ui-monospace, monospace" font-size="13" font-weight="700" text-anchor="middle">
+        <text x="122" y="96" fill="#1d4ed8">2</text><text x="122" y="200" fill="#475569">3</text>
+        <text x="300" y="52" fill="#475569">5</text><text x="316" y="140" fill="#1d4ed8">2</text>
+        <text x="300" y="252" fill="#475569">5</text><text x="424" y="154" fill="#1d4ed8">1</text>
+        <text x="482" y="96" fill="#1d4ed8">2</text><text x="482" y="200" fill="#475569">4</text>
+      </g>
+      <g font-family="ui-monospace, monospace" font-weight="700" font-size="15" text-anchor="middle">
+        <circle cx="60" cy="150" r="21" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.6"/><text x="60" y="156" fill="#1d4ed8">A</text>
+        <circle cx="200" cy="70" r="20" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.4"/><text x="200" y="76" fill="#1d4ed8">B</text>
+        <circle cx="200" cy="230" r="20" fill="#ffffff" stroke="#64748b" stroke-width="2"/><text x="200" y="236" fill="#0f172a">C</text>
+        <circle cx="400" cy="70" r="20" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.4"/><text x="400" y="76" fill="#1d4ed8">D</text>
+        <circle cx="400" cy="230" r="20" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.4"/><text x="400" y="236" fill="#1d4ed8">E</text>
+        <circle cx="550" cy="150" r="21" fill="#ecfdf5" stroke="#0f766e" stroke-width="2.6"/><text x="550" y="156" fill="#0f766e">Z</text>
+      </g>
+      <g font-family="ui-monospace, monospace" font-size="11" font-weight="700" text-anchor="middle">
+        <text x="60" y="192" fill="#0f766e">λ=0</text><text x="164" y="46" fill="#0f766e">λ=2</text>
+        <text x="164" y="256" fill="#0f766e">λ=3</text><text x="436" y="46" fill="#0f766e">λ=5</text>
+        <text x="436" y="256" fill="#0f766e">λ=4</text><text x="590" y="154" fill="#0f766e">λ=7</text>
+      </g>
+    </svg>`,
+  },
 };
 

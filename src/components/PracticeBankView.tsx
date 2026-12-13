@@ -4,6 +4,7 @@ import type { ContentBlock, DiagramAsset, LabId, PracticeProblem } from '../data
 
 interface PracticeBankViewProps {
   problems: PracticeProblem[];
+  totalCount: number;
   diagrams: Record<string, DiagramAsset>;
   solvedIds: Set<string>;
   onToggleSolved: (problemId: string) => void;
@@ -153,6 +154,7 @@ function renderPracticeBlock(
 
 export function PracticeBankView({
   problems,
+  totalCount,
   diagrams,
   solvedIds,
   onToggleSolved,
@@ -182,13 +184,13 @@ export function PracticeBankView({
               Official Course Supplement · Test-Problems Sheet
             </div>
             <h1 className="mt-1 font-serif text-2xl font-bold text-slate-900 sm:text-3xl dark:text-slate-50">
-              16 Verified Practice Test Problems
+              {totalCount} Verified Practice Test Problems
             </h1>
             <p className="mt-1.5 max-w-2xl text-sm text-slate-600 dark:text-slate-400">
-              Every problem from the official December course test sheet—truth tables, combinational
-              circuits, De Morgan proofs, quantifier negations, proof-fallacy audits, set rosters,
-              binary expansions, matrices, isomorphism, and Dijkstra—with toggleable step-by-step
-              worked solutions.
+              Section A of the official December course test sheet plus every worked ticket answer from
+              Section B—truth tables, combinational circuits, De Morgan proofs, quantifiers, set rosters,
+              adjacency and incidence matrices, Dijkstra, degree tables, Turing machines, and finite
+              automata—with toggleable step-by-step worked solutions.
             </p>
           </div>
           <div className="flex items-center gap-2">

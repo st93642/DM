@@ -166,8 +166,11 @@ export function ExamMode({
           )}
 
           <div className="ml-auto flex items-center gap-2">
-            <label className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
-              Target
+            <label
+              className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400"
+              title="The course material states no exam duration — these budgets are self-imposed practice targets."
+            >
+              Self-set target
             </label>
             {GRADE_TARGETS.map((minutes) => (
               <button

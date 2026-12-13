@@ -368,8 +368,8 @@ export default function App() {
             </div>
           </>
         ) : (
-          <div className="grid grid-cols-4 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
-            {(['all', 'logic', 'sets', 'graphs'] as const).map((cat) => (
+          <div className="grid grid-cols-5 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
+            {(['all', 'logic', 'sets', 'graphs', 'automata'] as const).map((cat) => (
               <button
                 key={cat}
                 type="button"
@@ -619,6 +619,7 @@ export default function App() {
               {guideMode === 'practice' ? (
                 <PracticeBankView
                   problems={filteredPractice}
+                  totalCount={PRACTICE_PROBLEMS.length}
                   diagrams={DIAGRAMS}
                   solvedIds={solvedPracticeIds}
                   onToggleSolved={handleToggleSolvedPractice}

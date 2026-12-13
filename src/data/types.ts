@@ -89,7 +89,7 @@ export interface DiagramAsset {
   svg: string;
 }
 
-export type PracticeCategory = 'logic' | 'sets' | 'graphs';
+export type PracticeCategory = 'logic' | 'sets' | 'graphs' | 'automata';
 
 export interface PracticeProblem {
   id: string;

@@ -85,16 +85,33 @@ test('compendium contains all 12 tickets, 36 questions, >= 4.5 handwritten pages
   assert.equal(totalQuestions, 36);
 });
 
-test('Official Practice Test Bank contains all 16 problems with valid diagrams and filter support', () => {
-  assert.equal(PRACTICE_PROBLEMS.length, 16);
+test('Official Practice Test Bank contains all 30 problems with valid diagrams and filter support', () => {
+  assert.equal(PRACTICE_PROBLEMS.length, 30);
+  // PracticeBankView.renderPracticeBlock returns null for any other block type.
+  const renderable = new Set(['prose', 'theorem', 'solution', 'table', 'callout', 'diagram']);
+  const labs = new Set(['spatial3d', 'tm', 'dfa', 'circuit', 'boolean', 'dijkstra', 'graphProps']);
   PRACTICE_PROBLEMS.forEach((p, idx) => {
     assert.equal(p.number, idx + 1);
     assert.ok(p.solutionBlocks.length >= 1);
+    assert.ok(p.prompt.length > 20, `Thin prompt on ${p.id}`);
+    assert.ok(p.finalAnswerSummary.length > 10, `Thin summary on ${p.id}`);
+    p.solutionBlocks.forEach((b) => {
+      assert.ok(renderable.has(b.type), `Practice problem ${p.id} uses unrenderable block "${b.type}"`);
+      if (b.type === 'diagram') assert.ok(DIAGRAMS[b.diagramId], `Missing inline diagram ${b.diagramId}`);
+    });
     if (p.diagramId) {
       assert.ok(DIAGRAMS[p.diagramId], `Missing practice diagram ${p.diagramId}`);
     }
+    if (p.labLink) assert.ok(labs.has(p.labLink), `Unknown lab link ${p.labLink} on ${p.id}`);
   });
-  assert.equal(filterPracticeProblems(PRACTICE_PROBLEMS, '', 'graphs').length, 4);
+  assert.equal(filterPracticeProblems(PRACTICE_PROBLEMS, '', 'graphs').length, 9);
+  assert.equal(filterPracticeProblems(PRACTICE_PROBLEMS, '', 'logic').length, 12);
+  assert.equal(filterPracticeProblems(PRACTICE_PROBLEMS, '', 'sets').length, 3);
+  assert.equal(filterPracticeProblems(PRACTICE_PROBLEMS, '', 'automata').length, 6);
+  assert.equal(
+    filterPracticeProblems(PRACTICE_PROBLEMS, '', 'all').length,
+    PRACTICE_PROBLEMS.length
+  );
   assert.equal(filterPracticeProblems(PRACTICE_PROBLEMS, '241', 'all').length, 1);
 });
 
@@ -261,6 +278,7 @@ test('buildStandaloneExamHtml exports complete offline HTML with Dark Mode, cour
   assert.ok(html.includes('id="ticket-12"'));
   assert.ok(html.includes('id="practice-appendix"'));
   assert.ok(html.includes('id="tp-16"'));
+  assert.ok(html.includes('id="tp-30"'));
   assert.ok(html.includes('id="formula-sheet"'));
   assert.ok(html.includes('Formula &amp; Theorem Sheet (35)'));
   assert.equal((html.match(/class="sheet-kind"/g) || []).length, 35);
