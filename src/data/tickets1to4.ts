@@ -648,6 +648,16 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
               'In Ford–Fulkerson Max-Flow (Q1), remember backward residual edges allow redistributing/cancelling flow along an earlier arc (e.g., increasing diamond flow from 1 to 2 by reversing edge x→y).',
             ],
           },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Keep the ledger, not the answer: one column per vertex holding λ(v) and its state, with ACTUAL and OUT written in the row where each minimum is chosen. The step rows are what carry the marks — the Dijkstra, MST & Max-Flow lab replays exactly those rows (“Step n — ACTUAL / OUT vertex …”) over five course presets including this ticket’s own 0 → 7 network, and the source picker lets you re-run it from another corner to check your ordering against the λ table.',
+              'Give the reason for the greedy rule in one line before the table starts: every weight is ≥ 0, so any other route to the chosen vertex must leave the settled set through an edge of cost at least λ, which cannot make it smaller — therefore that label is final. That sentence answers the “why does it work” half; the arithmetic alone does not.',
+              'Make the failure case numeric instead of verbal: with A→B = 5, A→C = 2 and B→C = −4, the algorithm settles C at 2 and never returns to it, while the true cost is 1. Name the replacement in the same breath — Bellman–Ford relaxes every edge in n − 1 passes and reports a negative cycle if a further pass still improves a label, and Floyd–Warshall gives all pairs at once.',
+              'Read the path back out of the predecessor column and check its shape: the chosen predecessors must form a tree rooted at the source — one entry per reached vertex, no cycle — and re-summing the weights along that path must reproduce λ. On an unweighted graph, say so and use BFS instead: Dijkstra with every weight equal to 1 is BFS with extra columns and wasted minutes.',
+            ],
+          },
         ],
       },
       {
@@ -1097,6 +1107,16 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             conclusion:
               'We validly conclude b ("backup runs"), whereas the server status s remains undetermined.',
           },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Fix the precedence ladder before you read the formula: ¬ binds tightest, then ∧, then ∨ and ⊕, then →, then ↔ — so p → q ∧ r means p → (q ∧ r) and ¬p ∧ q means (¬p) ∧ q. When a question mixes → and ↔ without brackets, add them yourself and state that you did; the parse is worth more marks than the last column.',
+              'Build the table one subformula at a time and let the row count be forced: n variables give 2ⁿ rows, so three variables mean 8 rows and not 6. Keep the connective columns in the order ¬, ∧, ∨, ⊕, →, ↔, ↑, ↓, then use the two identities baked into the table above as free checks — ⊕ and ↔ are complements in every row, and p → q equals ¬p ∨ q in every row. One copied row breaks both, and that is the error you want caught before the marker finds it.',
+              'For any implication write all four columns beside it: p → q, the converse q → p, the inverse ¬p → ¬q and the contrapositive ¬q → ¬p, then decide equivalence by comparing columns rather than asserting it. Only the contrapositive matches the original, while the converse and the inverse match each other — “the inverse is equivalent” is where a marker stops reading.',
+              'Then make the connectives physical. Labs → “Boolean ANF & Post” is driven by the output vector of f(x, y, z): tap a bit of α(f) and the Zhegalkin polynomial, the Post-class membership (T₀, T₁, S, M, L) and the Karnaugh cover all recompute at once. Labs → “Logic Gates & Circuits” builds the same function out of NAND alone, gate by gate with the intermediate signal printed, which is the functional-completeness claim of ↑ you can point at — and the basis checker on the Boolean tab names the classes a set such as {∧, ∨} is trapped in, so “complete” becomes a test rather than a sentence.',
+            ],
+          },
         ],
       },
     ],
@@ -1299,6 +1319,16 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             ],
             finalAnswer:
               'NO — (5, 5, 3, 2, 2, 1) is NOT graphical! Intuitively, two vertices of degree 5 in a 6-vertex simple graph must both connect to every other vertex, forcing every remaining vertex to have degree ≥ 2 (impossible since a vertex of degree 1 exists).',
+          },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'State the contribution rule before you count anything: an ordinary edge gives 1 to each of its two ends, every parallel edge gives another 1 on its own, and a self-loop gives 2 to the single vertex it touches. Then close with ∑d(v) = 2|E| — Figure 4.2 has 7 edges and a total of 14, so an odd total or an odd number of odd degrees means an endpoint was missed.',
+              'Name the convention you are using and keep the directed case separate: the course counts a loop as 2 in d(v), while the same physical mark on a digraph contributes +1 to d⁻ and +1 to d⁺. Labs → “Graph Metrics” → “Digraphs, SCCs & Topological Order” is the contrast pair — its Figure 1.1 corner v₄ reads (3, 3) with ∑d⁻ = ∑d⁺ = 6 because that loop lands in both columns, and the two degree columns swap but the totals do not when you flip every arc.',
+              'Make the isolated and pendant claims numeric: d(v) = 0 exactly when no edge touches v (v₆ above) and d(v) = 1 marks a leaf (v₅), so write the value rather than the word. A graph whose degrees are all equal is regular — say which degree — and for a k-regular graph on n vertices the handshaking sum is nk = 2|E|, which is why (3, 3, 3, 3, 3, 3, 3) dies before any drawing is attempted: 7 · 3 = 21 is odd.',
+              'Run graphicality as a reduction and show every line: sort descending, remove the largest d, subtract 1 from the next d entries, re-sort, repeat — a negative entry disproves the sequence and an all-zero list proves it. The Havel–Hakimi tab loads (4,3,3,2,2,2) and (5,5,3,2,2,1) for you and prints Before / Removed / After / Explanation for each step, so you can compare your chain with the machine’s; then build the realization you get on the Build Your Own plate (up to v₁₄) and watch d(v) per corner, ∑d(v) = 2e and the parity readout follow every tap.',
+            ],
           },
         ],
       },
