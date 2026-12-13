@@ -391,6 +391,10 @@ export function BooleanPostLab() {
             </button>
           </div>
         </div>
+        <p className="-mt-2 text-2xs text-slate-500 dark:text-slate-400">
+          A greyed button has nothing to act on: “Force essentials” needs a prime with a private cell,
+          “Show a minimal cover” needs a map with 1-cells, and “Clear loops” needs a loop already laid.
+        </p>
 
         {vector.every((b) => b === 0) ? (
           <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
@@ -554,7 +558,11 @@ export function BooleanPostLab() {
                     Your loops
                   </div>
                   <div className="mt-1 break-words font-mono text-sm font-bold text-slate-900 dark:text-slate-100">
-                    {kCover.expression === '0' ? '—' : kCover.expression}
+                    {picked.length === 0
+                      ? 'tap block chips above'
+                      : kCover.expression === '0'
+                        ? 'no block laid yet'
+                        : kCover.expression}
                   </div>
                   <div className="mt-1 font-mono text-xs text-slate-500 dark:text-slate-400">
                     {picked.length} term{picked.length === 1 ? '' : 's'} · {kCover.literalCount} literal
@@ -599,8 +607,9 @@ export function BooleanPostLab() {
               Post Completeness Basis Checker (Ticket 9 Q3)
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              Toggle functions below to verify whether a system escapes all five maximal classes
-              (T₀, T₁, S, M, L).
+              Tap a function chip to put it in the basis (or tap a {'{…}'} preset at the right to load a
+              course system), then read whether the system escapes all five maximal classes (T₀, T₁, S,
+              M, L). A “−” means the function leaves that class.
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -731,6 +740,12 @@ export function BooleanPostLab() {
               </tbody>
             </table>
           </div>
+        )}
+        {activeBasisFunctions.length === 0 && (
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            The class table needs at least one function in the basis — tap a chip above, or one of the
+            {'{…}'} presets, to fill it in.
+          </p>
         )}
       </div>
     </section>

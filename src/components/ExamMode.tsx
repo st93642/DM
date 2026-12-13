@@ -170,7 +170,7 @@ export function ExamMode({
               className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400"
               title="The course material states no exam duration — these budgets are self-imposed practice targets."
             >
-              Self-set target
+              Exam target (tap to change)
             </label>
             {GRADE_TARGETS.map((minutes) => (
               <button
@@ -210,7 +210,10 @@ export function ExamMode({
         </div>
 
         {/* Ticket coverage chips */}
-        <div className="mt-4 flex flex-wrap gap-1.5">
+        <p className="mt-4 text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Ticket coverage — tap a ticket to open it and start the clock
+        </p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
           {tickets.map((t) => {
             const g = lastGrade.get(t.id);
             return (
@@ -241,6 +244,13 @@ export function ExamMode({
             );
           })}
         </div>
+
+        <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+          A tap starts a timed attempt on that ticket immediately, so write nothing until you have
+          picked. Chip colours are your last grade: teal recalled, amber partial, rose missed, grey
+          never attempted. “Run / Pause” only controls the stopwatch and stays greyed until a ticket
+          is on the table — use “Draw a random ticket” for an unsorted draw.
+        </p>
 
         {/* Readiness line */}
         <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
@@ -313,17 +323,23 @@ export function ExamMode({
 
           <div className="mt-5 flex flex-wrap items-center gap-2 print:hidden">
             {!revealed ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setRevealed(true);
-                  setRunning(false);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
-              >
-                <Eye className="h-4 w-4" />
-                Reveal model answers
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRevealed(true);
+                    setRunning(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+                >
+                  <Eye className="h-4 w-4" />
+                  Reveal model answers
+                </button>
+                <span className="text-xs text-slate-600 dark:text-slate-400">
+                  Answer all {drawn.questions.length} questions on paper first — revealing the model
+                  answers stops the stopwatch, so grade the run you actually wrote.
+                </span>
+              </>
             ) : (
               <>
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
@@ -340,7 +356,7 @@ export function ExamMode({
                   </button>
                 ))}
                 <span className="text-xs text-slate-500 dark:text-slate-400">
-                  elapsed {clock(seconds)}
+                  one tap logs this attempt at {clock(seconds)} · model answers are open below
                 </span>
               </>
             )}
@@ -373,6 +389,9 @@ export function ExamMode({
               Clear log
             </button>
           </div>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            “Clear log” erases every stored attempt on this machine and resets the coverage colours.
+          </p>
           <ul className="mt-3 space-y-1.5">
             {history.slice(0, 10).map((a, idx) => {
               const t = tickets.find((x) => x.id === a.ticketId);

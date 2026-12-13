@@ -126,6 +126,14 @@ export function HamiltonLab() {
         </div>
       </div>
 
+      {!search.found && (
+        <p className="-mt-3 text-xs text-slate-600 dark:text-slate-400">
+          “Trace a witness cycle” stays greyed on purpose: the search below proved that this graph has
+          no Hamiltonian cycle, so there is nothing to reveal. Click a walk anyway and grade it to see
+          exactly where it dies.
+        </p>
+      )}
+
       <p className="text-xs text-slate-600 dark:text-slate-400">{preset.note}</p>
 
       {/* Light drafting plate: dark ink stays legible in Dark Mode, as in the other labs */}
@@ -228,8 +236,9 @@ export function HamiltonLab() {
           })}
         </svg>
         <p className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
-          Click a vertex to start, then click a neighbour to extend the walk. Click the ringed
-          vertex again to undo one step. Grey vertices are not adjacent to the current end.
+          Click a vertex to start, then click a neighbour to extend the walk. Click the ringed vertex
+          again to undo one step. Grey vertices are not adjacent to the current end — clicking one of
+          those (or any vertex already in the walk) restarts the walk from the vertex you clicked.
         </p>
       </div>
 
@@ -349,7 +358,11 @@ export function HamiltonLab() {
           Grade my walk
         </button>
         <span className="text-xs text-slate-600 dark:text-slate-400">
-          A Hamiltonian cycle uses {report.n} edges: one into and one out of every vertex.
+          {walk.length < 2
+            ? 'Grading unlocks after two vertices — click a vertex, then one of its neighbours.'
+            : graded
+              ? `A Hamiltonian cycle uses ${report.n} edges: one into and one out of every vertex.`
+              : `Your walk has ${grade.steps} of the ${report.n} edges a Hamiltonian cycle needs — press Grade to check it.`}
         </span>
       </div>
 

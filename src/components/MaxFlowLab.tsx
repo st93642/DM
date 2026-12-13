@@ -52,6 +52,8 @@ export function MaxFlowLab() {
   const cutSide = [spec.source, ...myCut.filter((n) => n !== spec.source)];
   const cutGrade = mode === 'mycut' ? gradeSTCut(result, cutSide) : null;
   const sSet = new Set(result.sSide);
+  // Showing which vertices the residual graph reaches is the answer key, so it waits for a finished flow.
+  const revealS = mode !== 'myflow' || Boolean(grade?.complete && grade.maximal);
 
   return (
     <div className="space-y-5">
@@ -192,7 +194,7 @@ export function MaxFlowLab() {
             const pt = spec.coords[n];
             const isSource = n === spec.source;
             const isSink = n === spec.sink;
-            const inS = sSet.has(n);
+            const inS = revealS && sSet.has(n);
             const picked = mode === 'mycut' && cutSide.includes(n);
             const fill = picked ? '#fef3c7' : inS ? '#eff6ff' : '#ffffff';
             const ring = picked
@@ -234,8 +236,9 @@ export function MaxFlowLab() {
         <p className="mt-2 text-center text-xs text-slate-600">
           Arc labels read <span className="font-mono font-bold">capacity(flow)</span> — the course
           lecture writes <span className="font-mono font-bold">m(n)</span>. Blue ring = vertex in S
-          (reachable in the residual graph); dashed crimson = arc across the minimum cut; dashed amber
-          = arc being cancelled by this augmentation.
+          (reachable in the residual graph); in “Grade my flow” the S rings and the cut stay hidden
+          until your flow is complete and maximal; dashed crimson = arc across the minimum cut;
+          dashed amber = arc being cancelled by this augmentation; amber disc = vertex you put in S.
         </p>
       </div>
 
@@ -401,11 +404,13 @@ export function MaxFlowLab() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  Write the flow on every arc, then grade it
+                  Write the flow on every arc — it is graded as you type
                 </h4>
                 <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                  Hidden from you until grading: the residual graph and the trace table. Grading
-                  checks 0 ≤ f(u,v) ≤ c(u,v), div(u) = 0 at every internal vertex, and whether ω(f)
+                  Type a number into every arc box below ({result.arcs.length} arcs). The verdict
+                  panel appears as soon as one box is filled and re-checks on each keystroke. Hidden
+                  from you until you finish: the residual graph and the trace table. Grading checks
+                  0 ≤ f(u,v) ≤ c(u,v), div(u) = 0 at every internal vertex, and whether ω(f)
                   actually reaches the maximum {result.value}.
                 </p>
               </div>
@@ -510,7 +515,9 @@ export function MaxFlowLab() {
               Pick the S side of a cut and prove it is minimum
             </h4>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-              An s-t cut partitions V with the source in S and the sink in T. Its capacity sums
+              Click a vertex chip to move it between S and T — the chips below are the only way to
+              build the cut. {label(spec.source)} is pinned in S and {label(spec.sink)} must stay in
+              T. An s-t cut partitions V with the source in S and the sink in T. Its capacity sums
               forward arcs only — arcs pointing back into S are not counted. A cut is proved minimum
               the moment you exhibit a feasible flow with ω(f) = c(S, T).
             </p>

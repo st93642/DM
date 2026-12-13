@@ -48,13 +48,37 @@ interface InteractiveLabsProps {
   isDark?: boolean;
 }
 
-const TM_DEFAULTS: Record<TMProgramId, { sample: string; presets: string[] }> = {
-  increment: { sample: '1011', presets: ['1011', '111'] },
-  prepend0: { sample: '101', presets: ['101', '0110'] },
-  wordCopy: { sample: 'aa', presets: ['aa', 'aaa'] },
-  unaryAdd: { sample: '110111', presets: ['110111', '1011'] },
-  unaryStar: { sample: '11*111', presets: ['11*111', '1*111'] },
-  parity: { sample: '1010', presets: ['1010', '111'] },
+const TM_DEFAULTS: Record<TMProgramId, { sample: string; presets: string[]; format: string }> = {
+  increment: {
+    sample: '1011',
+    presets: ['1011', '111'],
+    format: '0 and 1 only, 1–12 bits. The blank tape cell is B.',
+  },
+  prepend0: {
+    sample: '101',
+    presets: ['101', '0110'],
+    format: '0 and 1 only, 1–12 bits. The blank tape cell is B.',
+  },
+  wordCopy: {
+    sample: 'aa',
+    presets: ['aa', 'aaa'],
+    format: 'the letter a only, 1–5 of them. The blank tape cell is B.',
+  },
+  unaryAdd: {
+    sample: '110111',
+    presets: ['110111', '1011'],
+    format: 'write 1ˣ01ʸ — ones, a single 0, ones (max 8 per side). The blank cell is B.',
+  },
+  unaryStar: {
+    sample: '11*111',
+    presets: ['11*111', '1*111'],
+    format: 'write 1ⁿ*1ᵐ — ones, one star, ones (max 8 per side). The blank cell is B.',
+  },
+  parity: {
+    sample: '1010',
+    presets: ['1010', '111'],
+    format: '0 and 1 only, up to 14 bits; an empty tape is allowed. The blank cell is B.',
+  },
 };
 
 const DFA_DEFAULTS: Record<DfaId, { sample: string; presets: string[] }> = {
@@ -66,10 +90,22 @@ const DFA_DEFAULTS: Record<DfaId, { sample: string; presets: string[] }> = {
   identifier: { sample: 'x42', presets: ['x42', '9var'] },
 };
 
-const MEALY_DEFAULTS: Record<MealyId, { sample: string; presets: string[] }> = {
-  threeOnes: { sample: '10111', presets: ['10111', '11110'] },
-  unitDelay: { sample: '1101', presets: ['1101', '1111'] },
-  binaryAdder: { sample: '110101 + 010110', presets: ['110101 + 010110', '01100 + 10011'] },
+const MEALY_DEFAULTS: Record<MealyId, { sample: string; presets: string[]; format: string }> = {
+  threeOnes: {
+    sample: '10111',
+    presets: ['10111', '11110'],
+    format: '0 and 1 only, 1–24 digits — the stream is fed in from the left.',
+  },
+  unitDelay: {
+    sample: '1101',
+    presets: ['1101', '1111'],
+    format: '0 and 1 only, 1–24 digits — the output is the input delayed by one clock.',
+  },
+  binaryAdder: {
+    sample: '110101 + 010110',
+    presets: ['110101 + 010110', '01100 + 10011'],
+    format: 'two binary numbers with “ + ” between them, least significant bit first.',
+  },
 };
 
 const describeEditedDfa: DfaSpec['describe'] = (input, accepted, finalState) =>
@@ -306,8 +342,11 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
 
             <div>
               <label htmlFor="tm-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Input Tape String
+                Input Tape String — type it, or tap a sample
               </label>
+              <p className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+                {TM_DEFAULTS[tmProgram].format}
+              </p>
               <div className="mt-1.5 flex flex-wrap gap-2">
                 <input
                   id="tm-input"
@@ -368,6 +407,12 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
                     );
                   })}
                 </div>
+
+                <p className="mt-1 text-center text-xs text-slate-600 dark:text-slate-400">
+                  The tape is drawn for you — you cannot click a cell. Use “Animate” to play the run,
+                  “Prev / Next” for one quintuple at a time, or tap a row in the trace table below to
+                  jump to that step. “Reset” returns to step 0.
+                </p>
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-slate-800">
                   <div className="font-mono text-xs text-slate-800 dark:text-slate-300">
@@ -523,15 +568,24 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
                 </div>
                 <div>
                   <label htmlFor="dfa-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Test Input String
+                    Test Input String — type it, or tap a sample
                   </label>
+                  <p className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+                    {DFA_SPECS[dfaId].alphabetError} The word runs through the machine as you type.
+                  </p>
                   <div className="mt-1.5 flex flex-wrap gap-2">
                     <input
                       id="dfa-input"
                       type="text"
                       value={dfaInput}
                       onChange={(e) => setDfaInput(e.target.value)}
-                      placeholder="Enter string..."
+                      placeholder={
+                        dfaId === 'identifier'
+                          ? 'e.g. x42 — letters and digits'
+                          : dfaId === 'noBB'
+                            ? 'e.g. abca — a, b, c only'
+                            : 'e.g. 1001 — 0 and 1 only'
+                      }
                       className="min-w-[140px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
                     {DFA_DEFAULTS[dfaId].presets.map((p, idx) => (
@@ -819,14 +873,22 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
                 </div>
                 <div>
                   <label htmlFor="mealy-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    {mealyId === 'binaryAdder' ? 'Two Binary Operands (A + B)' : 'Binary Input Stream'}
+                    {mealyId === 'binaryAdder'
+                      ? 'Two Binary Operands (A + B) — type them, or tap a sample'
+                      : 'Binary Input Stream — type it, or tap a sample'}
                   </label>
+                  <p className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+                    {MEALY_DEFAULTS[mealyId].format}
+                  </p>
                   <div className="mt-1.5 flex flex-wrap gap-2">
                     <input
                       id="mealy-input"
                       type="text"
                       value={mealyInput}
                       onChange={(e) => setMealyInput(e.target.value)}
+                      placeholder={
+                        mealyId === 'binaryAdder' ? 'e.g. 110101 + 010110' : 'e.g. 10111 — 0 and 1 only'
+                      }
                       className="min-w-[160px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
                     {MEALY_DEFAULTS[mealyId].presets.map((p) => (
@@ -1003,6 +1065,12 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
                   </button>
                 </div>
               </div>
+
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                Pick a preset and a source vertex, then press “Next Step” to settle one vertex at a
+                time. “Prev” greys out on step 0 and “Next Step” on the last settle; “Reset” returns to
+                the start.
+              </p>
 
               {/* Crisp light drafting plate so dark-ink Dijkstra weights/labels stay ultra-legible in Dark Mode */}
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-100">
@@ -1199,6 +1267,13 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
                   </button>
                 </div>
               </div>
+
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                Press “Next Step” to test one edge at a time in Kruskal order: brown is the edge under
+                consideration, blue is accepted into the tree, and a dashed light edge was rejected for
+                closing a cycle. “Prev” greys out on the first step, “Next Step” once every edge is
+                decided, and “Reset” returns to the start.
+              </p>
 
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-100">
                 <svg viewBox="0 0 600 250" className="mx-auto max-w-full">

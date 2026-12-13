@@ -486,6 +486,11 @@ export function GraphPropertiesLab() {
                 );
               })}
             </svg>
+            <p className="mt-2 text-center text-xs text-slate-600 dark:text-slate-500">
+              {interactionTool === 'bfs'
+                ? 'Click any vertex to make it the distance origin — every label below a node then reads d(origin, v). Pick “Paint Coloring” to go back to colouring.'
+                : 'Choose a brush colour above, then click a vertex to paint it. Click a painted vertex with the same brush to erase it; a proper colouring needs no edge with two equally coloured ends.'}
+            </p>
           </div>
 
           {/* Key Graph Invariants Summary */}
@@ -821,6 +826,14 @@ export function GraphPropertiesLab() {
             </div>
           </div>
 
+          {!plane.crossingFree && (
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              The “dual G*” toggle is greyed while the drawing still has crossings: a dual needs
+              genuine regions, so drag a vertex until every × mark is gone. “Reset drawing” is greyed
+              until you have dragged something, because the picture is still the lecture’s own.
+            </p>
+          )}
+
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
               { key: 'v', value: plane.v, label: 'vertices' },
@@ -1119,9 +1132,10 @@ export function GraphPropertiesLab() {
               })}
             </svg>
             <p className="mt-2 text-center text-xs text-slate-600 dark:text-slate-500">
-              Slate = the drawing you placed · filled regions = faces of this embedding · amber dashed =
-              the geometric dual G* (one vertex per region, one edge per shared border, one loop per
-              bridge)
+              Drag any vertex (or focus it and use the arrow keys) to redraw the map — regions, r and
+              the Euler check recompute on every move. Slate = the drawing you placed · filled regions
+              = faces of this embedding · amber dashed = the geometric dual G* (one vertex per region,
+              one edge per shared border, one loop per bridge)
             </p>
           </div>
 

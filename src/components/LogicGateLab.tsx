@@ -1490,6 +1490,11 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
               Reset
             </button>
           </div>
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            A template loads a ready-made wiring — it rewrites all six gate columns below and points the
+            equivalence checker at the function that template is meant to build. “Reset” returns to the
+            2-to-1 multiplexer.
+          </p>
 
           {/* Live Formula Bar + Test Switches */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/60">
@@ -1543,6 +1548,11 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
           </div>
 
           {/* 3-Column Gate Wiring Deck */}
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            The three selects in each card are the wiring: choose the gate, then what feeds its two
+            inputs. G₁ and G₂ take p, q, r, their negations or the constants 0/1; G₃ can only be fed by
+            G₁ and G₂. The live schematic and F(p, q, r) update as you change them.
+          </p>
           <div className="grid gap-3 md:grid-cols-3">
             {/* Gate G1 Controls */}
             <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
@@ -1767,6 +1777,10 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                   </option>
                 ))}
               </select>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                Your wiring is compared with this target function on all 8 input rows. Change the target
+                here, or load a template at the top to set the wiring and the target together.
+              </p>
 
               <div
                 className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-xs ${

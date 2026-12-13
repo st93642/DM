@@ -78,10 +78,12 @@ export function FormulaSheet({ tickets, entries }: FormulaSheetProps) {
           </div>
         </div>
         <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-          {shown} entries on this view · prints in two columns ·{' '}
+          Filter chips above narrow the list to formulas or to rules · {shown} entries on this view ·
+          prints in two columns ·{' '}
           {recall
             ? 'recall mode blurs every statement — write the rule first, then unblur to mark yourself.'
-            : 'turn on recall mode to test yourself before the exam.'}
+            : 'turn on recall mode to test yourself before the exam.'}{' '}
+          “Print / PDF” opens the browser dialog, blur included.
         </p>
       </section>
 
