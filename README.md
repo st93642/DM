@@ -21,7 +21,10 @@ all content is static data in `src/data`, and every diagram is inline SVG.
   crossing so you can read off `χ = v − e + r = 2 − 2g`, and a build plate where you tap out
   your own graph up to v₁₄, join and drag corners, and hand it to the 3D lab as **Yours**),
   Turing Machine
-  Tape, DFA & Mealy FSM (editable transition tables + Myhill–Nerode minimiser), Logic Gates
+  Tape, DFA & Mealy FSM (editable transition tables + Myhill–Nerode minimiser, plus an
+  NFA → DFA bench that runs the ticket 6 machine bit by bit as state **sets**, shows the ε-closure,
+  re-derives the subset-construction table when you toggle an arrow, and reports whether the
+  derived DFA still accepts the stated language), Logic Gates
   & Circuits, Dijkstra, MST & Max-Flow (Edmonds–Karp trace on the three course networks,
   editable capacities, a min-cut certificate, and self-grading for your own flow and your own
   cut). Step-by-step playback with per-step annotations.

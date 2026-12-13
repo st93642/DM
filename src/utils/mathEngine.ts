@@ -347,7 +347,8 @@ export interface DfaAlphabetClass {
  * hand-edited table can be checked against it.
  */
 export interface DfaSpec {
-  id: DfaId;
+  /** `'derived'` marks the machine that subset construction produced from an NFA. */
+  id: DfaId | 'derived';
   title: string;
   language: string;
   classes: DfaAlphabetClass[];
@@ -708,6 +709,420 @@ export function checkDfaAgainstLanguage(spec: DfaSpec, maxLen = 5): DfaConforman
     if (prefix.length < maxLen) {
       for (const k of keys) walk([...prefix, k]);
     }
+  };
+  walk([]);
+  return { tested, maxLen, mismatches, ok: mismatches.length === 0 };
+}
+
+export type NfaId = 'secondLast1' | 'begins11' | 'union00or11';
+
+/** The free-move symbol. */
+export const NFA_EPS = 'ε';
+
+/**
+ * A nondeterministic acceptor. `delta[state][key]` is a *set* of targets (possibly
+ * empty), and `epsilon[state]` lists the states reachable without consuming input.
+ * `acceptsKeys` is the language written independently of the table, so an edited
+ * machine can be checked against what it is supposed to accept.
+ */
+export interface NfaSpec {
+  id: NfaId;
+  title: string;
+  language: string;
+  why: string;
+  classes: DfaAlphabetClass[];
+  states: string[];
+  start: string;
+  accepting: string[];
+  delta: Record<string, Record<string, string[]>>;
+  epsilon: Record<string, string[]>;
+  alphabetError: string;
+  acceptsKeys: (keys: readonly string[]) => boolean;
+}
+
+const NFA_BIT_ERROR = 'Input alphabet I = {0, 1}. Enter only 0 and 1 characters.';
+const nfaSecondLastIs1 = (keys: readonly string[]) =>
+  keys.length >= 2 && keys[keys.length - 2] === '1';
+const nfaBeginsWith11 = (keys: readonly string[]) =>
+  keys.length >= 2 && keys[0] === '1' && keys[1] === '1';
+const nfaUnionOracle = (keys: readonly string[]) => has00(keys) || nfaBeginsWith11(keys);
+
+export const NFA_SPECS: Record<NfaId, NfaSpec> = {
+  secondLast1: {
+    id: 'secondLast1',
+    title: 'Course NFA — the 2nd-to-last symbol is 1 (Ticket 6, Q1)',
+    language: 'L = { w ∈ {0,1}* | the second-to-last symbol of w is "1" }',
+    why: 'This is the machine from the ticket’s worked example, and the subset table below reproduces its A, B, C, D rows in the same order.',
+    classes: binaryClasses,
+    states: ['s₀', 's₁', 's₂'],
+    start: 's₀',
+    accepting: ['s₂'],
+    delta: {
+      's₀': { '0': ['s₀'], '1': ['s₀', 's₁'] },
+      's₁': { '0': ['s₂'], '1': ['s₂'] },
+      's₂': { '0': [], '1': [] },
+    },
+    epsilon: {},
+    alphabetError: NFA_BIT_ERROR,
+    acceptsKeys: nfaSecondLastIs1,
+  },
+  begins11: {
+    id: 'begins11',
+    title: 'NFA for binary strings beginning with "11"',
+    language: 'L = { w ∈ {0,1}* | w starts with the factor "11" }',
+    why: 'A wrong first bit leaves no branch alive at all, so the construction has to invent the dead subset ∅ to stay a total function.',
+    classes: binaryClasses,
+    states: ['s₀', 's₁', 's₂'],
+    start: 's₀',
+    accepting: ['s₂'],
+    delta: {
+      's₀': { '0': [], '1': ['s₁'] },
+      's₁': { '0': [], '1': ['s₂'] },
+      's₂': { '0': ['s₂'], '1': ['s₂'] },
+    },
+    epsilon: {},
+    alphabetError: NFA_BIT_ERROR,
+    acceptsKeys: nfaBeginsWith11,
+  },
+  union00or11: {
+    id: 'union00or11',
+    title: 'ε-NFA for "contains 00" OR "begins with 11"',
+    language: 'L = { w ∈ {0,1}* | "00" occurs in w } ∪ { w | w starts with "11" }',
+    why: 'The union construction: s₀ spends one ε-move to choose which half of the language it will try, and the ε-closure of s₀ is already two states wide before any input is read.',
+    classes: binaryClasses,
+    states: ['s₀', 's₁', 's₂', 's₃', 's₄', 's₅', 's₆'],
+    start: 's₀',
+    accepting: ['s₃', 's₆'],
+    delta: {
+      's₀': { '0': [], '1': [] },
+      's₁': { '0': ['s₁', 's₂'], '1': ['s₁'] },
+      's₂': { '0': ['s₃'], '1': [] },
+      's₃': { '0': ['s₃'], '1': ['s₃'] },
+      's₄': { '0': [], '1': ['s₅'] },
+      's₅': { '0': [], '1': ['s₆'] },
+      's₆': { '0': ['s₆'], '1': ['s₆'] },
+    },
+    epsilon: { 's₀': ['s₁', 's₄'] },
+    alphabetError: NFA_BIT_ERROR,
+    acceptsKeys: nfaUnionOracle,
+  },
+};
+
+const stateOrder = (spec: NfaSpec) => {
+  const idx = new Map<string, number>();
+  spec.states.forEach((s, i) => idx.set(s, i));
+  return idx;
+};
+
+/** Drop unknown names, de-duplicate, and put the set back in the machine's own state order. */
+export const orderNfaStates = (spec: NfaSpec, list: readonly string[]): string[] => {
+  const idx = stateOrder(spec);
+  return Array.from(new Set(list.filter((s) => idx.has(s)))).sort(
+    (a, b) => (idx.get(a) as number) - (idx.get(b) as number)
+  );
+};
+
+/** Every state reachable from `seeds` by zero or more free moves (the seeds themselves included). */
+export function nfaEpsilonClosure(spec: NfaSpec, seeds: readonly string[]): string[] {
+  const idx = stateOrder(spec);
+  const seen = new Set<string>(orderNfaStates(spec, seeds));
+  const queue = Array.from(seen);
+  while (queue.length > 0) {
+    const s = queue.shift() as string;
+    for (const t of spec.epsilon[s] ?? []) {
+      if (idx.has(t) && !seen.has(t)) {
+        seen.add(t);
+        queue.push(t);
+      }
+    }
+  }
+  return orderNfaStates(spec, Array.from(seen));
+}
+
+export function nfaAcceptingSubset(spec: NfaSpec, set: readonly string[]): boolean {
+  return set.some((s) => spec.accepting.includes(s));
+}
+
+/** Shortest accepting run as interleaved tokens: `s₀, ε, s₁, 0, s₂, 1, s₃`. */
+export function nfaWitnessPath(spec: NfaSpec, keys: readonly string[]): string[] | null {
+  const keyOf = (ch: string) => {
+    for (const c of spec.classes) if (c.match(ch)) return c.key;
+    return null;
+  };
+  const node = (state: string, pos: number) => `${state}|${pos}`;
+  const start = node(spec.start, 0);
+  const parents = new Map<string, { prev: string; label: string }>();
+  parents.set(start, { prev: '', label: '' });
+  const queue = [start];
+  let goal: string | null = null;
+  while (queue.length > 0) {
+    const cur = queue.shift() as string;
+    const split = cur.lastIndexOf('|');
+    const state = cur.slice(0, split);
+    const pos = Number(cur.slice(split + 1));
+    if (pos === keys.length && spec.accepting.includes(state)) {
+      goal = cur;
+      break;
+    }
+    const edges: { to: string; label: string; nextPos: number }[] = [];
+    for (const t of spec.epsilon[state] ?? []) edges.push({ to: t, label: NFA_EPS, nextPos: pos });
+    if (pos < keys.length) {
+      const key = keyOf(keys[pos]);
+      if (key) for (const t of spec.delta[state][key] ?? []) edges.push({ to: t, label: key, nextPos: pos + 1 });
+    }
+    for (const ed of edges) {
+      if (!spec.states.includes(ed.to)) continue;
+      const nx = node(ed.to, ed.nextPos);
+      if (!parents.has(nx)) {
+        parents.set(nx, { prev: cur, label: ed.label });
+        queue.push(nx);
+      }
+    }
+  }
+  if (goal === null) return null;
+  const tokens: string[] = [];
+  let cur = goal;
+  while (cur !== start) {
+    const p = parents.get(cur) as { prev: string; label: string };
+    const state = cur.slice(0, cur.lastIndexOf('|'));
+    tokens.unshift(state);
+    tokens.unshift(p.label);
+    cur = p.prev;
+  }
+  tokens.unshift(spec.start);
+  return tokens;
+}
+
+export interface NfaRunStep {
+  index: number;
+  symbol: string;
+  key: string;
+  before: string[];
+  move: string[];
+  after: string[];
+  branches: number;
+  hasFinal: boolean;
+}
+
+export interface NfaRun {
+  valid: boolean;
+  error?: string;
+  accepted: boolean;
+  steps: NfaRunStep[];
+  startSet: string[];
+  finalSet: string[];
+  witness: string[] | null;
+  summary: string;
+}
+
+const setText = (set: readonly string[]) => (set.length === 0 ? '∅' : `{${set.join(', ')}}`);
+
+/** Run a word on the NFA: after each symbol the machine sits in a *set* of states. */
+export function runNfaSpec(spec: NfaSpec, rawInput: string): NfaRun {
+  const input = rawInput.trim();
+  const keys = input.split('');
+  const startSet = nfaEpsilonClosure(spec, [spec.start]);
+  let set = startSet;
+  const steps: NfaRunStep[] = [];
+  for (let i = 0; i < keys.length; i++) {
+    const key = spec.classes.find((c) => c.match(keys[i]))?.key;
+    if (!key) {
+      return {
+        valid: false,
+        error: spec.alphabetError,
+        accepted: false,
+        steps: [],
+        startSet,
+        finalSet: startSet,
+        witness: null,
+        summary: 'Invalid input symbol',
+      };
+    }
+    const move = orderNfaStates(
+      spec,
+      set.flatMap((s) => spec.delta[s][key] ?? [])
+    );
+    const after = nfaEpsilonClosure(spec, move);
+    steps.push({
+      index: i + 1,
+      symbol: keys[i],
+      key,
+      before: set,
+      move,
+      after,
+      branches: move.length,
+      hasFinal: nfaAcceptingSubset(spec, after),
+    });
+    set = after;
+  }
+  const accepted = nfaAcceptingSubset(spec, set);
+  const witness = accepted ? nfaWitnessPath(spec, keys) : null;
+  return {
+    valid: true,
+    accepted,
+    steps,
+    startSet,
+    finalSet: set,
+    witness,
+    summary: accepted
+      ? `ACCEPTED: after "${input || 'λ'}" the live set is ${setText(set)}, which holds ${set
+          .filter((s) => spec.accepting.includes(s))
+          .join(' + ')} ∈ F.`
+      : `REJECTED: after "${input || 'λ'}" the live set is ${setText(set)} and no state in it is final.`,
+  };
+}
+
+export function runNfa(machine: NfaId, rawInput: string): NfaRun {
+  return runNfaSpec(NFA_SPECS[machine], rawInput);
+}
+
+export interface SubsetRow {
+  name: string;
+  subset: string[];
+  label: string;
+  accepting: boolean;
+  dead: boolean;
+  targets: Record<string, string>;
+  discovered: number;
+}
+
+export interface SubsetConstruction {
+  rows: SubsetRow[];
+  startName: string;
+  keys: string[];
+  deadReached: boolean;
+  /** Shortest class-key word that leaves the NFA with no live branch at all. */
+  deadWord: string[] | null;
+  epsAtStart: number;
+  epsUsed: boolean;
+}
+
+const NAMES = 'ABCDEFGHIJKLMNOP';
+
+/**
+ * Subset construction, in the order a student would fill the table: BFS from the
+ * ε-closure of the start state, one new row per subset actually reached. The empty
+ * subset gets its own row named ∅ because a DFA must answer for every symbol.
+ */
+export function subsetConstruction(spec: NfaSpec): SubsetConstruction {
+  const keys = spec.classes.map((c) => c.key);
+  const startSet = nfaEpsilonClosure(spec, [spec.start]);
+  const rows: SubsetRow[] = [];
+  const byKey = new Map<string, SubsetRow>();
+  let letters = 0;
+  const register = (subset: string[]): SubsetRow => {
+    const label = setText(subset);
+    const hit = byKey.get(label);
+    if (hit) return hit;
+    const dead = subset.length === 0;
+    const name = dead ? '∅' : NAMES[letters] ?? `X${letters}`;
+    if (!dead) letters += 1;
+    const row: SubsetRow = {
+      name,
+      subset,
+      label,
+      accepting: nfaAcceptingSubset(spec, subset),
+      dead,
+      targets: {},
+      discovered: rows.length,
+    };
+    rows.push(row);
+    byKey.set(label, row);
+    return row;
+  };
+  const startRow = register(startSet);
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    for (const key of keys) {
+      const move = orderNfaStates(
+        spec,
+        row.subset.flatMap((s) => spec.delta[s][key] ?? [])
+      );
+      const next = register(nfaEpsilonClosure(spec, move));
+      row.targets[key] = next.name;
+    }
+  }
+  const epsUsed = spec.states.some(
+    (s) => nfaEpsilonClosure(spec, [s]).length > 1 || (spec.epsilon[s]?.length ?? 0) > 0
+  );
+  const deadRow = rows.find((r) => r.dead);
+  let deadWord: string[] | null = null;
+  if (deadRow) {
+    const seen = new Set<string>([startRow.name]);
+    let frontier: { name: string; word: string[] }[] = [{ name: startRow.name, word: [] }];
+    while (frontier.length > 0 && deadWord === null) {
+      const nextFrontier: { name: string; word: string[] }[] = [];
+      for (const node of frontier) {
+        const row = rows.find((r) => r.name === node.name) as SubsetRow;
+        for (const key of keys) {
+          const target = row.targets[key];
+          if (target === deadRow.name) {
+            deadWord = [...node.word, key];
+            break;
+          }
+          if (!seen.has(target)) {
+            seen.add(target);
+            nextFrontier.push({ name: target, word: [...node.word, key] });
+          }
+        }
+        if (deadWord !== null) break;
+      }
+      frontier = nextFrontier;
+    }
+  }
+  return {
+    rows,
+    startName: startRow.name,
+    keys,
+    deadReached: Boolean(deadRow),
+    deadWord,
+    epsAtStart: startSet.length - 1,
+    epsUsed,
+  };
+}
+
+/** The same machine as a complete DFA, so `minimizeDfa` and the word sweep can run on it. */
+export function subsetToDfaSpec(spec: NfaSpec, built = subsetConstruction(spec)): DfaSpec {
+  const delta: Record<string, Record<string, string>> = {};
+  for (const row of built.rows) delta[row.name] = { ...row.targets };
+  return {
+    id: 'derived',
+    title: `Subset-construction DFA for ${spec.title}`,
+    language: spec.language,
+    classes: spec.classes,
+    states: built.rows.map((r) => r.name),
+    start: built.startName,
+    accepting: built.rows.filter((r) => r.accepting).map((r) => r.name),
+    delta,
+    alphabetError: spec.alphabetError,
+    acceptsKeys: spec.acceptsKeys,
+    describe: (input, ok, st) =>
+      ok
+        ? `ACCEPTED: "${input || 'λ'}" ends in subset ${st} ∈ F of the derived DFA.`
+        : `REJECTED: "${input || 'λ'}" ends in subset ${st} ∉ F of the derived DFA.`,
+  };
+}
+
+/** The live set after reading class keys, without going through characters. */
+export function nfaSetAfterKeys(spec: NfaSpec, keys: readonly string[]): string[] {
+  let set = nfaEpsilonClosure(spec, [spec.start]);
+  for (const key of keys) {
+    set = nfaEpsilonClosure(spec, set.flatMap((s) => spec.delta[s][key] ?? []));
+  }
+  return set;
+}
+
+/** Enumerate every word up to `maxLen` and compare the NFA's set-run against the language. */
+export function checkNfaAgainstLanguage(spec: NfaSpec, maxLen = 5): DfaConformance {
+  const keys = spec.classes.map((c) => c.key);
+  const mismatches: DfaConformance['mismatches'] = [];
+  let tested = 0;
+  const walk = (prefix: string[]) => {
+    tested += 1;
+    const got = nfaAcceptingSubset(spec, nfaSetAfterKeys(spec, prefix));
+    const expected = spec.acceptsKeys(prefix);
+    if (got !== expected) mismatches.push({ keys: [...prefix], expected, got });
+    if (prefix.length < maxLen) for (const k of keys) walk([...prefix, k]);
   };
   walk([]);
   return { tested, maxLen, mismatches, ok: mismatches.length === 0 };

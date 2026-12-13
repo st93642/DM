@@ -5,7 +5,10 @@ import { PRACTICE_PROBLEMS } from '../data/supplements';
 import {
   DFA_SPECS,
   FLOW_PRESETS,
+  NFA_EPS,
+  NFA_SPECS,
   checkDfaAgainstLanguage,
+  checkNfaAgainstLanguage,
   evaluateCircuit,
   evaluateCircuitPreset,
   estimateTicketPages,
@@ -16,16 +19,24 @@ import {
   gradeFlowAssignment,
   gradeSTCut,
   minimizeDfa,
+  nfaEpsilonClosure,
+  nfaSetAfterKeys,
+  nfaWitnessPath,
   resolveFlowArcs,
   runDfa,
   runDijkstra,
   runMaxFlow,
   runMealy,
   runMst,
+  runNfaSpec,
   runTuringMachine,
   simulateDfaKeys,
+  subsetConstruction,
+  subsetToDfaSpec,
   type DfaId,
   type DfaSpec,
+  type NfaId,
+  type NfaSpec,
 } from './mathEngine';
 import { buildStandaloneExamHtml } from './htmlExporter';
 import { collectFormulaEntries, groupFormulaEntries } from './formulaSheet';
@@ -1963,4 +1974,181 @@ test('Every starter drawing and its published 3D model agree with the theorems',
     }
   }
   assert.ok(Math.max(...edgeLen) < far, 'edges stay shorter than the diagonals they share a solid with');
+});
+
+test('NFA runs, ε-closures and subset construction all accept the same language', () => {
+  const allWords = (maxLen: number) => {
+    const out: string[][] = [[]];
+    const grow = (prefix: string[]) => {
+      if (prefix.length >= maxLen) return;
+      for (const k of ['0', '1']) {
+        const next = [...prefix, k];
+        out.push(next);
+        grow(next);
+      }
+    };
+    grow([]);
+    return out;
+  };
+  const words = allWords(5);
+  assert.equal(words.length, 63, 'λ plus every binary word up to length 5');
+
+  // The free-move closure: a plain machine closes to itself, the union ε-NFA starts three wide.
+  assert.deepEqual(nfaEpsilonClosure(NFA_SPECS.secondLast1, ['s₀']), ['s₀']);
+  const eps = NFA_SPECS.union00or11;
+  assert.deepEqual(nfaEpsilonClosure(eps, ['s₀']), ['s₀', 's₁', 's₄']);
+  assert.deepEqual(
+    nfaEpsilonClosure(eps, nfaEpsilonClosure(eps, ['s₀'])),
+    nfaEpsilonClosure(eps, ['s₀']),
+    'closure is idempotent'
+  );
+  assert.deepEqual(nfaEpsilonClosure(eps, ['zz']), [], 'unknown names are dropped, not crash');
+
+  for (const id of Object.keys(NFA_SPECS) as NfaId[]) {
+    const spec = NFA_SPECS[id];
+    const built = subsetConstruction(spec);
+    const derived = subsetToDfaSpec(spec, built);
+
+    // A DFA must answer for every symbol from every state, and never invent a state.
+    const names = new Set(derived.states);
+    assert.equal(names.size, derived.states.length, `${id} row names are unique`);
+    assert.equal(built.rows[0].name, 'A', `${id} discovery order starts at A`);
+    assert.equal(built.startName, 'A');
+    for (const row of built.rows) {
+      for (const key of built.keys) {
+        assert.ok(row.targets[key], `${id} row ${row.name} has no ${key} target`);
+        assert.ok(names.has(row.targets[key]), `${id} target ${row.targets[key]} is not a row`);
+      }
+      assert.ok(
+        row.subset.every((s) => spec.states.includes(s)),
+        `${id} row ${row.name} holds unknown states`
+      );
+      assert.equal(row.accepting, row.subset.some((s) => spec.accepting.includes(s)));
+    }
+
+    // The three verdicts must never disagree: run the NFA, run the constructed DFA, read the definition.
+    for (const keys of words) {
+      const viaNfa = runNfaSpec(spec, keys.join(''));
+      assert.equal(viaNfa.valid, true, `${id} rejected its own alphabet symbol`);
+      const viaDfa = derived.accepting.includes(simulateDfaKeys(derived, keys));
+      assert.equal(
+        viaNfa.accepted,
+        viaDfa,
+        `${id} construction changed the answer for ${keys.join('') || 'λ'}`
+      );
+      assert.equal(viaNfa.accepted, spec.acceptsKeys(keys), `${id} NFA vs definition for ${keys}`);
+    }
+
+    const conformance = checkNfaAgainstLanguage(spec, 5);
+    assert.ok(conformance.ok, `${id} disagrees with its own language definition`);
+    assert.equal(conformance.tested, 63);
+    assert.equal(
+      checkDfaAgainstLanguage(derived, 5).ok,
+      true,
+      `${id} derived DFA disagrees with the definition`
+    );
+  }
+
+  // The course NFA must reproduce the ticket's own worked table, letters and all.
+  const second = subsetConstruction(NFA_SPECS.secondLast1);
+  assert.deepEqual(
+    second.rows.map((r) => `${r.name}=${r.label}${r.accepting ? 'F' : ''}`),
+    ['A={s₀}', 'B={s₀, s₁}', 'C={s₀, s₂}F', 'D={s₀, s₁, s₂}F'],
+    'same subsets, same discovery letters as Ticket 6 Q1'
+  );
+  assert.deepEqual(
+    second.rows.map((r) => `${r.targets['0']}/${r.targets['1']}`),
+    ['A/B', 'C/D', 'A/B', 'C/D'],
+    'f_D matches the ticket step by step'
+  );
+  assert.deepEqual(
+    second.rows.filter((r) => r.accepting).map((r) => r.name),
+    ['C', 'D'],
+    'F_D = {C, D} as published'
+  );
+  assert.equal(second.rows.length, 4);
+  assert.equal(second.deadReached, false, 's₀ survives every symbol, so no branch set is ever empty');
+  assert.equal(second.epsUsed, false);
+  const begins = subsetConstruction(NFA_SPECS.begins11);
+  assert.equal(begins.rows.length, 4, 'A, B, C and the dead row ∅');
+  assert.equal(begins.deadReached, true);
+  assert.deepEqual(begins.deadWord, ['0'], 'one wrong bit is enough to lose every branch');
+  assert.equal(begins.epsUsed, false);
+  const union = subsetConstruction(eps);
+  assert.equal(union.rows.length, 10);
+  assert.equal(union.deadReached, false, 'the "contains 00" half always keeps a branch alive');
+  assert.equal(union.epsUsed, true);
+  assert.equal(union.epsAtStart, 2, 'two free moves widen the start set');
+
+  // Subset construction can overshoot: 10 subsets, but only 5 distinguishable futures.
+  const unionMin = minimizeDfa(subsetToDfaSpec(eps, union));
+  assert.equal(unionMin.reduced.states.length, 5);
+  assert.equal(unionMin.minimal, false);
+  assert.equal(unionMin.wordMismatches, 0);
+  for (const id of ['secondLast1', 'begins11'] as NfaId[]) {
+    const m = minimizeDfa(subsetToDfaSpec(NFA_SPECS[id]));
+    assert.ok(m.minimal, `${id} construction is already minimal`);
+    assert.equal(m.wordMismatches, 0);
+  }
+  assert.equal(
+    minimizeDfa(subsetToDfaSpec(NFA_SPECS.secondLast1)).reduced.states.length,
+    4,
+    'the ticket’s claim that the 4-subset DFA is minimal holds'
+  );
+
+  // The Exam Strategy callout names the splitter for each of the 6 pairs; each one must actually split.
+  const ticket6 = subsetToDfaSpec(NFA_SPECS.secondLast1, second);
+  assert.equal(ticket6.id, 'derived', 'the construction flags itself as derived, not a course DFA');
+  const lands = (from: string, keys: string[]) =>
+    keys.reduce((s, k) => ticket6.delta[s][k], from);
+  const final = (s: string) => ticket6.accepting.includes(s);
+  const splitters: Array<[string, string, string[]]> = [
+    ['A', 'C', []],
+    ['A', 'D', []],
+    ['B', 'C', []],
+    ['B', 'D', []],
+    ['A', 'B', ['1']],
+    ['C', 'D', ['0']],
+  ];
+  for (const [x, y, keys] of splitters) {
+    assert.notEqual(
+      final(lands(x, keys)),
+      final(lands(y, keys)),
+      `"${keys.join('') || 'λ'}" separates ${x} from ${y}, so no two subsets may merge`
+    );
+  }
+
+  // A witness run is only useful if it really consumes the word and lands in F.
+  const w1011 = runNfaSpec(NFA_SPECS.secondLast1, '1011');
+  assert.equal(w1011.accepted, true, 'the 2nd-to-last symbol of 1011 is 1');
+  assert.ok(w1011.witness);
+  assert.equal(w1011.witness![0], 's₀');
+  assert.equal(w1011.witness![w1011.witness!.length - 1], 's₂');
+  assert.equal(w1011.witness!.filter((t) => t === '0' || t === '1').length, 4);
+  assert.equal(w1011.witness!.includes(NFA_EPS), false, 'this machine has no free moves');
+  assert.equal(runNfaSpec(NFA_SPECS.secondLast1, '1001').accepted, false);
+  assert.equal(runNfaSpec(NFA_SPECS.secondLast1, '1').accepted, false, 'one bit has no 2nd-to-last');
+  const w110 = runNfaSpec(eps, '110');
+  assert.equal(w110.accepted, true);
+  assert.ok(w110.witness!.includes(NFA_EPS), 'the union branch is chosen for free');
+  assert.equal(w110.steps[0].after.length >= 2, true);
+  assert.equal(runNfaSpec(eps, '10').accepted, false);
+  assert.equal(runNfaSpec(eps, '').accepted, false, 'λ is in neither half of the union');
+  assert.equal(runNfaSpec(NFA_SPECS.begins11, '0').accepted, false);
+  assert.equal(runNfaSpec(NFA_SPECS.begins11, '2').valid, false, 'foreign symbols are refused');
+
+  // Positive control: a hand-edited machine must FAIL the checks, not silently pass them.
+  const tampered: NfaSpec = {
+    ...NFA_SPECS.secondLast1,
+    delta: {
+      ...NFA_SPECS.secondLast1.delta,
+      's₁': { '0': [], '1': [] },
+    },
+  };
+  assert.equal(runNfaSpec(tampered, '11').accepted, false, 'the broken branch cannot reach s₂');
+  assert.equal(tampered.acceptsKeys(['1', '1']), true);
+  const broken = checkNfaAgainstLanguage(tampered, 4);
+  assert.equal(broken.ok, false);
+  assert.ok(broken.mismatches.length > 0);
+  assert.equal(subsetConstruction(tampered).rows.length, 2, 'and the construction shrinks with it');
 });

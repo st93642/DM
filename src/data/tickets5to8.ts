@@ -305,6 +305,7 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
         title: 'Finite-state automata. Description.',
         kind: 'theory',
         estimatedPages: 1.7,
+        labLink: 'dfa',
         summary:
           '5-tuple definition of a Finite-State Automaton M = (S, I, f, s₀, F), deterministic vs. nondeterministic automata, converting NFA to DFA, and comparison table.',
         sections: [
@@ -356,6 +357,18 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             ],
             conclusion:
               'The 3-state NFA determinizes into a minimal 4-state DFA {A, B, C, D} remembering the last 2 bits (00, 01, 10, 11). In general, checking the k-th bit from the right takes k+1 NFA states but 2ᵏ DFA states!',
+          },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Answer in this order: the 5-tuple M = (S, I, f, s₀, F), the one-line contrast f : S × I → S versus f : S × I → 𝒫(S), then the subset table. The construction is graded on NAMED subsets with every arrow filled in — a drawing of the NFA on its own is not a conversion.',
+              'Learn the table as shapes, not as letters: A = {s₀}, B = {s₀, s₁}, C = {s₀, s₂}, D = {s₀, s₁, s₂}, so 0 runs A→A, B→C, C→A, D→C while 1 runs A→B, B→D, C→B, D→D, and F_D = {C, D} because those are the sets holding s₂.',
+              'The word "minimal" in the model answer is a claim you can prove in one line. λ separates the final pair {C, D} from the non-final pair {A, B}; "1" separates A (lands on B, non-final) from B (lands on D, final); "0" separates C (lands on A) from D (lands on C). Six pairs, all distinguishable, so no fewer than 4 states will do.',
+              'Labs → "DFA & Mealy FSM Lab" → NFA → DFA Construction: the ticket\'s own 3-state machine is loaded there, so you can watch the active SET update after every bit (tap 1011) and the accepting branch is spelled out state by state.',
+              'Toggle any arrow in the editable table and the A/B/C/D construction re-derives itself live, then the Myhill–Nerode pass re-checks the size — that is how you rehearse variants of this question instead of memorising one answer.',
+              'The other two presets cover what the written answer skips: "beginning with 11" lands in the empty set ∅ on a leading 0 (draw ∅ as a real row, or state plainly that the DFA is partial), and the ε-NFA for "contains 00 OR begins 11" makes 2 ε-jumps before it reads its first bit — close over ε-moves first, every time.',
+            ],
           },
         ],
       },

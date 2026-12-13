@@ -18,6 +18,7 @@ import { BooleanPostLab } from './BooleanPostLab';
 import { GraphPropertiesLab } from './GraphPropertiesLab';
 import { LogicGateLab } from './LogicGateLab';
 import { MaxFlowLab } from './MaxFlowLab';
+import { NfaLab } from './NfaLab';
 import {
   DIJKSTRA_PRESETS,
   DFA_SPECS,
@@ -166,7 +167,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
   }, [tmPlaying, clampedTmStep, tmResult.steps.length, tmResult.valid]);
 
   // --- Lab 2: Automata Lab (DFA & Mealy FSM) ---
-  const [automataMode, setAutomataMode] = useState<'dfa' | 'mealy'>('dfa');
+  const [automataMode, setAutomataMode] = useState<'dfa' | 'mealy' | 'nfa'>('dfa');
   const [dfaId, setDfaId] = useState<DfaId>('ends01');
   const [dfaInput, setDfaInput] = useState<string>('1001');
   const [dfaDelta, setDfaDelta] = useState<Record<string, Record<string, string>> | null>(null);
@@ -243,7 +244,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
     {
       id: 'dfa',
       label: 'DFA & Mealy FSM Lab',
-      subtitle: 'Tickets 6, 8, 9 & 10',
+      subtitle: 'Tickets 6, 8, 9 & 10 · NFA → DFA',
       icon: <GitBranch className="h-4 w-4" />,
     },
     {
@@ -563,15 +564,30 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
               >
                 Mealy FSMs (With Output)
               </button>
+              <button
+                type="button"
+                onClick={() => setAutomataMode('nfa')}
+                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                  automataMode === 'nfa'
+                    ? 'bg-white text-blue-700 shadow-xs dark:bg-slate-800 dark:text-blue-400'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                }`}
+              >
+                NFA → DFA Construction
+              </button>
             </div>
             <span className="text-xs text-slate-500 dark:text-slate-400">
               {automataMode === 'dfa'
                 ? '6 DFAs from Tickets 6, 8, 9 & FSM-with-NO-output supplement'
-                : '3 Mealy transducers from Ticket 6, 10 & FSM-with-output supplement'}
+                : automataMode === 'mealy'
+                  ? '3 Mealy transducers from Ticket 6, 10 & FSM-with-output supplement'
+                  : 'Ticket 6 Q1 — subset construction, ε-moves and the dead set ∅'}
             </span>
           </div>
 
-          {automataMode === 'dfa' ? (
+          {automataMode === 'nfa' ? (
+            <NfaLab />
+          ) : automataMode === 'dfa' ? (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
