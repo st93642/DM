@@ -6,7 +6,9 @@ import {
   REGEX_PRESETS,
   checkDfaAgainstLanguage,
   checkNfaAgainstLanguage,
+  dfaToRegex,
   minimizeDfa,
+  regexAcceptsKeys,
   regexText,
   regexToNfaSpec,
   runNfaSpec,
@@ -79,6 +81,57 @@ export function NfaLab() {
   const dfaCheck = useMemo(() => checkDfaAgainstLanguage(derived, 5), [derived]);
   const edited = override !== null;
   const generated = fromRegex;
+
+  // State elimination runs on whichever DFA is on screen, and the elimination order is
+  // remembered per machine — a rebuild or a preset swap must not replay a stale order.
+  const elimKey = useMemo(
+    () =>
+      [
+        derived.states.join(','),
+        derived.start,
+        derived.accepting.join(','),
+        derived.classes.map((c) => c.key).join(','),
+        Object.entries(derived.delta)
+          .map(([s, row]) => `${s}:${Object.entries(row).map(([k, t]) => `${k}→${t}`).join(';')}`)
+          .join('|'),
+      ].join('#'),
+    [derived]
+  );
+  const [elimChoice, setElimChoice] = useState<{ key: string; source: 'derived' | 'minimal'; order: string[] }>({
+    key: '',
+    source: 'minimal',
+    order: [],
+  });
+  const onThisMachine = elimChoice.key === elimKey;
+  const elimSource = onThisMachine ? elimChoice.source : 'minimal';
+  const elimMachine = elimSource === 'derived' ? derived : minimized.reduced;
+  const elimOrder = onThisMachine ? elimChoice.order.filter((s) => elimMachine.states.includes(s)) : [];
+  const gnfa = useMemo(() => dfaToRegex(elimMachine, elimOrder), [elimMachine, elimOrder]);
+  const elimStage = gnfa.stages[Math.min(elimOrder.length, gnfa.stages.length - 1)];
+  const elimDone = elimOrder.length === elimMachine.states.length;
+  const elimSweep = useMemo(() => {
+    const letters = elimMachine.classes.map((c) => c.key);
+    let tested = 0;
+    let bad = 0;
+    const walk = (prefix: string[]) => {
+      tested += 1;
+      if (regexAcceptsKeys(gnfa.ast, prefix) !== elimMachine.acceptsKeys(prefix)) bad += 1;
+      if (prefix.length < 6) for (const c of letters) walk([...prefix, c]);
+    };
+    walk([]);
+    return { tested, bad };
+  }, [gnfa, elimMachine]);
+  const setElim = (order: string[], source: 'derived' | 'minimal') =>
+    setElimChoice({ key: elimKey, source, order });
+  // The other table is always one tap away, so the card can say how much shorter it would be.
+  const elimAlt = useMemo(() => {
+    const other = elimSource === 'derived' ? minimized.reduced : derived;
+    return {
+      source: elimSource === 'derived' ? ('minimal' as const) : ('derived' as const),
+      states: other.states.length,
+      length: dfaToRegex(other).expression.length,
+    };
+  }, [elimSource, derived, minimized]);
 
   const pick = (id: NfaId) => {
     setNfaId(id);
@@ -263,7 +316,8 @@ export function NfaLab() {
         <b>live set</b> column: the machine is accepted as soon as <i>one</i> state in the set is final.
         Then compare with the <b>equivalent DFA</b> table — one DFA state per set that actually appears,
         plus a ∅ row if some word kills every branch. Tap a state chip in a cell to add or remove that
-        move; the construction, the minimisation and the language check all recompute.{' '}
+        move; the construction, the minimisation and the language check all recompute. Finish with{' '}
+        <b>state elimination</b> at the bottom of the page to get a regular expression back.{' '}
         <span className="font-semibold text-blue-800 dark:text-blue-300">Now:</span> {note}
       </p>
 
@@ -598,6 +652,203 @@ export function NfaLab() {
                 The derived DFA disagrees on the same {dfaCheck.mismatches.length} words —
                 determinising preserves the language, so a wrong machine stays exactly as wrong after
                 the construction.
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+        <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+          Automaton → expression by state elimination
+        </h4>
+        <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+          The other half of Kleene’s theorem. Each state is removed one at a time; before it leaves,
+          every pair of arrows <b>p → m → q</b> is folded into a single arrow labelled{' '}
+          <b className="font-mono">R(p,q) + R(p,m)·R(m,m)*·R(m,q)</b>, and the two arrows through{' '}
+          <b className="font-mono">m</b> are dropped. Two extra arrows are added first:{' '}
+          <b className="font-mono">S → start</b> and <b className="font-mono">f → E</b> for every final
+          state, both labelled <b className="font-mono">λ</b>.{' '}
+          <span className="font-semibold text-blue-800 dark:text-blue-300">
+            Tap a state to eliminate it next — the order is yours, and it changes the size of the
+            answer.
+          </span>
+        </p>
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          {(['minimal', 'derived'] as const).map((src) => (
+            <button
+              key={src}
+              type="button"
+              onClick={() => setElim([], src)}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                elimSource === src
+                  ? 'border-blue-500 bg-blue-600 text-white'
+                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+              }`}
+            >
+              {src === 'minimal'
+                ? `minimal DFA — ${minimized.reduced.states.length} states`
+                : `derived DFA — ${derived.states.length} states`}
+            </button>
+          ))}
+          <span className="text-2xs text-slate-500 dark:text-slate-400">
+            {elimMachine.language}
+          </span>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {elimMachine.states.length === 0 ? (
+            <span className="text-xs text-slate-600 dark:text-slate-400">
+              This machine has no states to remove.
+            </span>
+          ) : elimStage.live.length === 0 ? (
+            <span className="text-xs font-semibold text-teal-700 dark:text-teal-300">
+              Every state is gone — only S and E remain.
+            </span>
+          ) : (
+            elimStage.live.map((s) => {
+              const loop = elimStage.rows.find((r) => r.from === s && r.to === s)?.text ?? '∅';
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setElim([...elimOrder, s], elimSource)}
+                  className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-left transition hover:border-blue-500 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-blue-400 dark:hover:bg-blue-950/50"
+                >
+                  <span className="block font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
+                    remove {s}
+                  </span>
+                  <span className="mt-0.5 block font-mono text-2xs text-slate-500 dark:text-slate-400">
+                    R({s},{s}) = {loop}
+                  </span>
+                </button>
+              );
+            })
+          )}
+          {elimOrder.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setElim(elimOrder.slice(0, -1), elimSource)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <RotateCcw size={13} />
+              Undo last
+            </button>
+          )}
+          {elimStage.live.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setElim([...elimOrder, ...elimStage.live], elimSource)}
+              className="rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-blue-800"
+            >
+              Eliminate the remaining {elimStage.live.length}
+            </button>
+          )}
+        </div>
+
+        <div className="mt-3 grid gap-3 lg:grid-cols-2">
+          <div>
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Arrows left after {elimOrder.length} of {elimMachine.states.length} removals
+            </p>
+            <div className="mt-2 max-h-64 overflow-auto rounded-lg border border-slate-200 dark:border-slate-700">
+              <table className="w-full border-collapse text-left font-mono text-2xs">
+                <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
+                  <tr>
+                    <th className="border-b border-slate-200 px-2 py-1.5 dark:border-slate-700">from</th>
+                    <th className="border-b border-slate-200 px-2 py-1.5 dark:border-slate-700">to</th>
+                    <th className="border-b border-slate-200 px-2 py-1.5 dark:border-slate-700">
+                      R(from, to)
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 bg-white text-slate-700 dark:divide-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                  {elimStage.rows.map((r, i) => (
+                    <tr key={`${r.from}>${r.to}-${i}`}>
+                      <td className="px-2 py-1.5 font-bold text-slate-900 dark:text-slate-100">
+                        {r.from}
+                      </td>
+                      <td className="px-2 py-1.5 font-bold text-slate-900 dark:text-slate-100">
+                        {r.to}
+                      </td>
+                      <td className="break-words px-2 py-1.5">{r.text}</td>
+                    </tr>
+                  ))}
+                  {elimStage.rows.length === 0 && (
+                    <tr>
+                      <td className="px-2 py-1.5 text-slate-500" colSpan={3}>
+                        no arrow is left
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              What each removal did
+            </p>
+            <ol className="mt-2 max-h-64 space-y-2 overflow-auto pr-1 text-2xs leading-relaxed text-slate-600 dark:text-slate-400">
+              {gnfa.steps.slice(0, elimOrder.length).map((st, i) => (
+                <li
+                  key={`${st.removed}-${i}`}
+                  className={`rounded-lg border px-2.5 py-2 ${
+                    i === elimOrder.length - 1 && !elimDone
+                      ? 'border-blue-300 bg-blue-50/70 dark:border-blue-800 dark:bg-blue-950/40'
+                      : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/60'
+                  }`}
+                >
+                  <b className="font-mono text-slate-800 dark:text-slate-200">{i + 1}. {st.removed}</b>{' '}
+                  {st.detail}
+                </li>
+              ))}
+              {elimOrder.length === 0 && (
+                <li className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 dark:border-slate-700 dark:bg-slate-800/60">
+                  Nothing removed yet: the table is the machine with λ added at both ends, so each
+                  letter move appears exactly once.
+                </li>
+              )}
+            </ol>
+          </div>
+        </div>
+
+        <div
+          className={`mt-3 rounded-lg border p-3 text-xs leading-relaxed ${
+            elimDone
+              ? 'border-teal-200 bg-teal-50/70 text-teal-900 dark:border-teal-900/70 dark:bg-teal-950/35 dark:text-teal-200'
+              : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300'
+          }`}
+        >
+          {elimDone ? (
+            <>
+              <span className="font-semibold">R = </span>
+              <span className="break-words font-mono">{gnfa.expression}</span>
+              <span className="mt-1 block">
+                {elimSweep.bad === 0
+                  ? `Verified: this expression and the machine accept the same words — all ${elimSweep.tested} over the alphabet {${elimMachine.classes
+                      .map((c) => c.key)
+                      .join(', ')}} up to length 6. Order used: ${gnfa.order.join(' → ')}.`
+                  : `${elimSweep.bad} of ${elimSweep.tested} words disagree with the machine — report this, the elimination itself is deterministic.`}
+              </span>
+              <span className="mt-1 block">
+                {elimAlt.length < gnfa.expression.length &&
+                  `The ${elimAlt.source} DFA has only ${elimAlt.states} states and gives the same language in ${elimAlt.length} characters — switch the table above to see it. A longer answer is not a wrong answer, just a harder one to copy.`}
+              </span>
+              <span className="mt-1 block">
+                Read it back as a proof of Kleene’s theorem: the machine you started with, the
+                expression above, and the NFA that expression compiles to all describe the same
+                language.
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="font-semibold">R(S,E) so far: </span>
+              <span className="break-words font-mono">{elimStage.expression}</span>
+              <span className="mt-1 block">
+                {elimOrder.length === 0
+                  ? 'Nothing removed yet, so the direct answer is the arrow S → E alone.'
+                  : 'The S → E arrow is only the finished answer once every state has been removed — keep going.'}
               </span>
             </>
           )}

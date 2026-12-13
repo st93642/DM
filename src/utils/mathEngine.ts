@@ -1140,9 +1140,10 @@ const nfaSub = (n: number) =>
     .map((d) => NFA_SUBS[Number(d)])
     .join('');
 
-/** Course Kleene syntax: `+` (also `|` or `∪`) union, juxtaposition concatenation, `*` closure, `λ`/`ε` the empty word. */
+/** Course Kleene syntax: `+` (also `|` or `∪`) union, juxtaposition concatenation, `*` closure, `λ`/`ε` the empty word, `∅` the empty language. */
 export type RegexNode =
   | { kind: 'empty' }
+  | { kind: 'none' }
   | { kind: 'letter'; ch: string }
   | { kind: 'concat'; left: RegexNode; right: RegexNode }
   | { kind: 'union'; left: RegexNode; right: RegexNode }
@@ -1155,11 +1156,12 @@ export type RegexParse =
 const REGEX_SPACES = ' \t\n\r';
 const REGEX_UNION_CHARS = ['+', '|', '∪'];
 const REGEX_LAMBDA_CHARS = ['λ', 'ε'];
-const REGEX_UNSUPPORTED = ['?', '∅', '∧', '∘', '{', '}', '[', ']', ','];
+const REGEX_UNSUPPORTED = ['?', '∧', '∘', '{', '}', '[', ']', ','];
+const REGEX_NONE_CHARS = ['∅'];
 
 /**
  * Recursive-descent parser: union binds loosest, then concatenation, then `*`.
- * Anything the course does not use (`?`, `∅`, character classes) is refused with
+ * Anything the course does not use (`?`, character classes) is refused with
  * the position it occurred at rather than silently reinterpreted.
  */
 export function parseRegex(raw: string): RegexParse {
@@ -1192,6 +1194,7 @@ export function parseRegex(raw: string): RegexParse {
         return inner;
       }
       if (REGEX_LAMBDA_CHARS.includes(c)) return { kind: 'empty' };
+      if (REGEX_NONE_CHARS.includes(c)) return { kind: 'none' };
       return { kind: 'letter', ch: c };
     };
     const parseRepeat = (): RegexNode => {
@@ -1251,6 +1254,7 @@ const regexPrec = (node: RegexNode) =>
 const regexPrint = (node: RegexNode, minPrec: number): string => {
   let body: string;
   if (node.kind === 'empty') body = 'λ';
+  else if (node.kind === 'none') body = '∅';
   else if (node.kind === 'letter') body = node.ch;
   else if (node.kind === 'union')
     body = `${regexPrint(node.left, 2)} + ${regexPrint(node.right, 2)}`;
@@ -1269,6 +1273,8 @@ function regexEnds(node: RegexNode, keys: readonly string[], from: number): numb
   switch (node.kind) {
     case 'empty':
       return [from];
+    case 'none':
+      return [];
     case 'letter':
       return keys[from] === node.ch ? [from + 1] : [];
     case 'concat': {
@@ -1330,6 +1336,12 @@ export function regexThompson(ast: RegexNode, letters: readonly string[]): Regex
         const from = fresh();
         const to = fresh();
         link(free, from, to);
+        return { from, to };
+      }
+      case 'none': {
+        // ∅ is a fragment whose far end is simply unreachable: no ε-move, no letter move.
+        const from = fresh();
+        const to = fresh();
         return { from, to };
       }
       case 'letter': {
@@ -1429,6 +1441,194 @@ export const REGEX_PRESETS: Array<{ src: string; caption: string }> = [
   { src: '(0 + 1)*00(0 + 1)*', caption: 'words containing the factor 00' },
   { src: '11(0 + 1)*', caption: 'words beginning with 11' },
 ];
+
+/**
+ * Language identities applied bottom-up: ∅ and λ vanish, `x + x` collapses, and a
+ * doubled star is written once. Without this the elimination output grows at every
+ * step and stops resembling anything a student would copy.
+ */
+export function simplifyRegex(node: RegexNode): RegexNode {
+  if (node.kind === 'union') {
+    const left = simplifyRegex(node.left);
+    const right = simplifyRegex(node.right);
+    if (left.kind === 'none') return right;
+    if (right.kind === 'none') return left;
+    if (regexText(left) === regexText(right)) return left;
+    return { kind: 'union', left, right };
+  }
+  if (node.kind === 'concat') {
+    const left = simplifyRegex(node.left);
+    const right = simplifyRegex(node.right);
+    if (left.kind === 'none' || right.kind === 'none') return { kind: 'none' };
+    if (left.kind === 'empty') return right;
+    if (right.kind === 'empty') return left;
+    return { kind: 'concat', left, right };
+  }
+  if (node.kind === 'star') {
+    const child = simplifyRegex(node.child);
+    if (child.kind === 'none' || child.kind === 'empty') return { kind: 'empty' };
+    if (child.kind === 'star') return child;
+    return { kind: 'star', child };
+  }
+  return node;
+}
+
+export interface GnfaRow {
+  from: string;
+  to: string;
+  text: string;
+}
+
+export interface GnfaStep {
+  removed: string;
+  detail: string;
+  loop: string;
+  merged: number;
+}
+
+export interface GnfaStage {
+  /** States already eliminated, in the order they left the picture. */
+  removed: string[];
+  /** States still on screen. */
+  live: string[];
+  /** The generalized automaton as arrow labels after those removals. */
+  rows: GnfaRow[];
+  /** The S → E label so far: the answer once nothing is left to remove. */
+  ast: RegexNode;
+  expression: string;
+  done: boolean;
+}
+
+export interface GnfaResult {
+  ast: RegexNode;
+  expression: string;
+  steps: GnfaStep[];
+  stages: GnfaStage[];
+  order: string[];
+  letters: string[];
+}
+
+/**
+ * State elimination — ticket 9's "automaton → expression" half of Kleene's theorem.
+ * The DFA is widened into a generalized automaton: one λ arrow S → start, one λ arrow
+ * f → E for each accepting state, and between the real states one arrow per letter
+ * labelled with that letter. Then each state is removed in turn and every path that
+ * went through it is folded into `R(p,q) + R(p,m)·R(m,m)*·R(m,q)`. When no state is
+ * left, the single S → E label is a regular expression for L(spec).
+ */
+export function dfaToRegex(spec: DfaSpec, order?: string[]): GnfaResult {
+  const GNFA_START = '#S';
+  const GNFA_END = '#E';
+  const show = (n: string) => (n === GNFA_START ? 'S' : n === GNFA_END ? 'E' : n);
+  const keyOf = (a: string, b: string) => `${a}>${b}`;
+  const labels = new Map<string, RegexNode>();
+  const NONE: RegexNode = { kind: 'none' };
+  const get = (a: string, b: string) => labels.get(keyOf(a, b)) ?? NONE;
+  const put = (a: string, b: string, node: RegexNode) => labels.set(keyOf(a, b), node);
+
+  const letters = spec.classes.map((c) => c.key);
+  put(GNFA_START, spec.start, { kind: 'empty' });
+  for (const p of spec.states) {
+    for (const c of spec.classes) {
+      const q = spec.delta[p][c.key];
+      const leg: RegexNode = { kind: 'letter', ch: c.key };
+      const prior = get(p, q);
+      put(p, q, prior.kind === 'none' ? leg : simplifyRegex({ kind: 'union', left: prior, right: leg }));
+    }
+    if (spec.accepting.includes(p)) {
+      const prior = get(p, GNFA_END);
+      put(
+        p,
+        GNFA_END,
+        prior.kind === 'none'
+          ? { kind: 'empty' }
+          : simplifyRegex({ kind: 'union', left: prior, right: { kind: 'empty' } })
+      );
+    }
+  }
+
+  // A chosen order is completed with whatever the student did not tap, so a
+  // half-picked sequence still eliminates the whole machine.
+  const picked = (order ?? []).filter((s) => spec.states.includes(s));
+  const queue = [...picked, ...spec.states.filter((s) => !picked.includes(s))];
+
+  const liveOf = (removedCount: number) => spec.states.filter((s) => !queue.slice(0, removedCount).includes(s));
+  const snapshot = (removedCount: number): GnfaRow[] => {
+    const nodes = [GNFA_START, ...liveOf(removedCount), GNFA_END];
+    const rows: GnfaRow[] = [];
+    for (const a of nodes)
+      for (const b of nodes) {
+        const node = get(a, b);
+        if (node.kind === 'none') continue;
+        rows.push({ from: show(a), to: show(b), text: regexText(node) });
+      }
+    return rows;
+  };
+  const stageAt = (removed: string[]): GnfaStage => {
+    const ast = simplifyRegex(get(GNFA_START, GNFA_END));
+    return {
+      removed: [...removed],
+      live: spec.states.filter((s) => !removed.includes(s)),
+      rows: snapshot(removed.length),
+      ast,
+      expression: regexText(ast),
+      done: removed.length === spec.states.length,
+    };
+  };
+
+  const stages: GnfaStage[] = [stageAt([])];
+  const steps: GnfaStep[] = [];
+  const removedSoFar: string[] = [];
+  for (const m of queue) {
+    const nodes = [GNFA_START, ...spec.states.filter((s) => s !== m), GNFA_END];
+    const self = get(m, m);
+    let merged = 0;
+    for (const p of nodes) {
+      for (const q of nodes) {
+        const into = get(p, m);
+        const out = get(m, q);
+        if (into.kind === 'none' || out.kind === 'none') continue;
+        const through = simplifyRegex({
+          kind: 'concat',
+          left: { kind: 'concat', left: into, right: { kind: 'star', child: self } },
+          right: out,
+        });
+        if (through.kind === 'none') continue;
+        put(p, q, simplifyRegex({ kind: 'union', left: get(p, q), right: through }));
+        merged += 1;
+      }
+    }
+    let dropped = 0;
+    for (const n of [GNFA_START, ...spec.states, GNFA_END]) {
+      if (labels.delete(keyOf(m, n))) dropped += 1;
+      if (labels.delete(keyOf(n, m))) dropped += 1;
+    }
+    removedSoFar.push(m);
+    steps.push({
+      removed: show(m),
+      loop: regexText(self),
+      merged,
+      detail: `R(${show(m)},${show(m)}) = ${regexText(self)}, so ${show(m)}* stands for ${
+        self.kind === 'none' ? 'only λ — nothing can be repeated here' : self.kind === 'empty' ? 'λ, so the loop is free' : 'any number of passes through ' + show(m)
+      }. ${merged} arrow${merged === 1 ? ' was' : 's were'} merged by R(p,q) + R(p,${show(m)})·R(${show(
+        m
+      )},${show(m)})*·R(${show(m)},q) and the ${dropped} arrow${dropped === 1 ? '' : 's'} touching ${show(
+        m
+      )} left the picture.`,
+    });
+    stages.push(stageAt(removedSoFar));
+  }
+
+  const last = stages[stages.length - 1];
+  return {
+    ast: last.ast,
+    expression: last.expression,
+    steps,
+    stages,
+    order: queue.map(show),
+    letters,
+  };
+}
 
 export type MealyId = 'threeOnes' | 'unitDelay' | 'binaryAdder';
 

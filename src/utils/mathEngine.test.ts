@@ -9,6 +9,7 @@ import {
   NFA_SPECS,
   checkDfaAgainstLanguage,
   checkNfaAgainstLanguage,
+  dfaToRegex,
   evaluateCircuit,
   evaluateCircuitPreset,
   estimateTicketPages,
@@ -35,6 +36,7 @@ import {
   runMst,
   runNfaSpec,
   runTuringMachine,
+  simplifyRegex,
   simulateDfaKeys,
   subsetConstruction,
   subsetToDfaSpec,
@@ -2245,11 +2247,19 @@ test('regular expressions compile to ε-NFAs accepting exactly what the course s
   assert.equal(div3.spec.language, 'L = { w ∈ {0, 1}* | w matches R = (0 + 1(01*0)*1)* }');
 
   // Malformed input is refused with a position, and a symbol-less expression is refused at all.
-  for (const bad of ['(0 + 1', '0 + )', '*1', 'a??', '∅', 'a{2}']) {
+  for (const bad of ['(0 + 1', '0 + )', '*1', 'a??', 'a{2}']) {
     const r = regexToNfaSpec(bad);
     assert.equal(r.ok, false, `${bad} is refused`);
     if (r.ok === false) assert.match(r.error, /position \d+|not part of this syntax/);
   }
+  // ∅ is legal syntax but names no symbol, so the parser takes it and the builder refuses it.
+  const noneAst = parseRegex('∅');
+  assert.ok(noneAst.ok, '∅ parses as the empty language');
+  assert.equal(regexText(noneAst.ast), '∅');
+  assert.equal(regexAcceptsKeys(noneAst.ast, ['0']), false);
+  const noneMachine = regexToNfaSpec('∅');
+  assert.equal(noneMachine.ok, false, 'a machine with no alphabet cannot be swept');
+  if (!noneMachine.ok) assert.match(noneMachine.error, /names no input symbol/);
   const empty = regexToNfaSpec('   ');
   assert.equal(empty.ok, false);
   if (!empty.ok) assert.match(empty.error, /Type an expression first/);
@@ -2264,4 +2274,114 @@ test('regular expressions compile to ε-NFAs accepting exactly what the course s
   assert.ok(shorter.ok);
   const drift = all.filter((w) => shorter.spec.acceptsKeys(w) !== NFA_SPECS.secondLast1.acceptsKeys(w));
   assert.ok(drift.length > 0, 'otherwise the agreement above proves nothing');
+});
+
+const sweepWords = (letters: readonly string[], maxLen: number) => {
+  const out: string[][] = [[]];
+  let frontier: string[][] = [[]];
+  for (let n = 0; n < maxLen; n += 1) {
+    const next = frontier.flatMap((w) => letters.map((c) => [...w, c]));
+    out.push(...next);
+    frontier = next;
+  }
+  return out;
+};
+
+test('state elimination turns every course machine back into an equivalent expression', () => {
+  // The identities the eliminator leans on, each one pinned as printed text.
+  const parse = (src: string) => {
+    const r = parseRegex(src);
+    assert.ok(r.ok, src);
+    return r.ast;
+  };
+  assert.equal(regexText(simplifyRegex(parse('∅ + 01'))), '01');
+  assert.equal(regexText(simplifyRegex(parse('λ01'))), '01');
+  assert.equal(regexText(simplifyRegex(parse('∅01'))), '∅');
+  assert.equal(regexText(simplifyRegex(parse('∅*'))), 'λ');
+  assert.equal(regexText(simplifyRegex(parse('(0*)*'))), '0*');
+  assert.equal(regexText(simplifyRegex(parse('0 + 0'))), '0');
+
+  for (const id of Object.keys(DFA_SPECS) as DfaId[]) {
+    const spec = DFA_SPECS[id];
+    const letters = spec.classes.map((c) => c.key);
+    const g = dfaToRegex(spec);
+    const words = sweepWords(letters, id === 'div3' ? 8 : 6);
+    const bad = words.filter((w) => regexAcceptsKeys(g.ast, w) !== spec.acceptsKeys(w));
+    assert.deepEqual(
+      bad.slice(0, 3).map((w) => w.join('') || 'λ'),
+      [],
+      `${id}: ${bad.length} words disagree between R and the machine`
+    );
+    assert.equal(g.stages.length, spec.states.length + 1, `${id}: one stage per removal`);
+    assert.equal(g.stages[0].live.length, spec.states.length);
+    assert.equal(g.stages[g.stages.length - 1].live.length, 0);
+    assert.equal(g.stages[g.stages.length - 1].done, true);
+    assert.ok(
+      g.steps.every((s) => s.merged >= 0 && s.detail.includes(s.removed)),
+      `${id}: every step explains the state it removed`
+    );
+  }
+
+  // Ticket 9 Q1 writes R = (0 + 1(01*0)*1)* for the divisible-by-3 machine. Eliminating
+  // Figure 9.1 in the opposite order to the rows reproduces the course expression exactly.
+  const div3 = dfaToRegex(DFA_SPECS.div3, [...DFA_SPECS.div3.states].reverse());
+  assert.equal(div3.expression, '(0 + 1(01*0)*1)*');
+  // The order genuinely changes the size of the answer, which is what the bench tells the student.
+  const div3CourseOrder = dfaToRegex(DFA_SPECS.div3);
+  assert.ok(
+    div3CourseOrder.expression.length > div3.expression.length + 20,
+    `${div3CourseOrder.expression.length} vs ${div3.expression.length}`
+  );
+
+  // A machine whose language is empty answers ∅, and a partial order is finished for you.
+  const nothing: DfaSpec = {
+    id: 'derived',
+    title: 'a DFA with no final state',
+    language: 'L = ∅',
+    classes: [
+      { key: '0', match: (c) => c === '0' },
+      { key: '1', match: (c) => c === '1' },
+    ],
+    states: ['x', 'y'],
+    start: 'x',
+    accepting: [],
+    delta: { x: { '0': 'y', '1': 'x' }, y: { '0': 'x', '1': 'y' } },
+    alphabetError: '',
+    acceptsKeys: () => false,
+    describe: () => '',
+  };
+  assert.equal(dfaToRegex(nothing).expression, '∅');
+  const partial = dfaToRegex(DFA_SPECS.contains00, ['s₀']);
+  assert.equal(partial.order.length, 3, 'the two states not tapped are still eliminated');
+  const containsWords = sweepWords(['0', '1'], 6);
+  assert.equal(
+    containsWords.filter((w) => regexAcceptsKeys(partial.ast, w) !== DFA_SPECS.contains00.acceptsKeys(w))
+      .length,
+    0
+  );
+
+  // Kleene both ways on the derived machine: regex → NFA → DFA → regex keeps the language.
+  const compiled = regexToNfaSpec('(0 + 1)*1(0 + 1)');
+  assert.ok(compiled.ok);
+  const roundTrip = dfaToRegex(minimizeDfa(subsetToDfaSpec(compiled.spec)).reduced);
+  const rtWords = sweepWords(['0', '1'], 6);
+  assert.equal(
+    rtWords.filter((w) => regexAcceptsKeys(roundTrip.ast, w) !== compiled.spec.acceptsKeys(w)).length,
+    0,
+    'the printed expression must describe the ticket language'
+  );
+  const unionTrip = dfaToRegex(minimizeDfa(subsetToDfaSpec(NFA_SPECS.union00or11)).reduced);
+  assert.equal(
+    sweepWords(['0', '1'], 6).filter(
+      (w) => regexAcceptsKeys(unionTrip.ast, w) !== NFA_SPECS.union00or11.acceptsKeys(w)
+    ).length,
+    0
+  );
+
+  // Positive control: a hand-broken expression must fail the same sweep that passes above.
+  const wrong = parse('(0 + 1)*00(0 + 1)');
+  assert.ok(
+    containsWords.some((w) => regexAcceptsKeys(wrong, w) !== DFA_SPECS.ends01.acceptsKeys(w)),
+    'otherwise the agreement above proves nothing'
+  );
 });
