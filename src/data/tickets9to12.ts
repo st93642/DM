@@ -444,6 +444,16 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             conclusion:
               'Every state s_k stores the exact bounded credit balance (0¢ to 30¢), and immediate change-refund transitions make the machine a textbook Mealy transducer.',
           },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'The conversion is one rule applied state by state: a Mealy state becomes as many Moore states as there are DISTINCT OUTPUTS ON THE ARROWS ENTERING IT. Copy its outgoing transitions onto every copy, then re-point each incoming arrow at the copy matching the symbol it used to write. Say which states do NOT split (in the edge detector s₁ is entered only with 0, so it stays one state) — that is where the “your answer is mechanical, not minimal” marks are won.',
+              'The Moore stream is the Mealy stream with one symbol glued to the front: g(s₀) first, then the Mealy output. On w = 01101 the lecture prints Mealy 01001 and Moore 001001 — the same five symbols plus the 0 the machine writes before it has read anything. State that as the theorem instead of treating the extra digit as an error.',
+              'Going the other way costs nothing: for a Moore machine an arrow simply prints the symbol of the state it arrives at, so g_Mealy(s, a) = g_Moore(f(s, a)) keeps |S| unchanged. That asymmetry is the whole |S| versus |S|·|O| bound in the equivalence theorem.',
+              'Labs → “DFA & Mealy FSM Lab” → Mealy FSM (With Output) ends with a Mealy → Moore bench holding the three course machines (the “01” edge detector, the three-consecutive-1s detector, the unit delay). Tap a state to see the arrows entering it and the copies that replace it, type any word, and read the two output streams under each other with the extra leading symbol highlighted; the banner re-checks each conversion on all 127 words over {0, 1} up to length 6, so you can watch the split being correct rather than trusting it.',
+            ],
+          },
         ],
       },
       {

@@ -18,6 +18,7 @@ import { BooleanPostLab } from './BooleanPostLab';
 import { GraphPropertiesLab } from './GraphPropertiesLab';
 import { LogicGateLab } from './LogicGateLab';
 import { MaxFlowLab } from './MaxFlowLab';
+import { MealyMooreBench } from './MealyMooreBench';
 import { NfaLab } from './NfaLab';
 import {
   DIJKSTRA_PRESETS,
@@ -987,6 +988,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
                   </div>
                 </>
               )}
+              <MealyMooreBench />
             </>
           )}
         </section>

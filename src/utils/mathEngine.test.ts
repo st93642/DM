@@ -5,10 +5,12 @@ import { PRACTICE_PROBLEMS } from '../data/supplements';
 import {
   DFA_SPECS,
   FLOW_PRESETS,
+  MEALY_TABLES,
   NFA_EPS,
   NFA_SPECS,
   checkDfaAgainstLanguage,
   checkNfaAgainstLanguage,
+  compareTransducers,
   dfaToRegex,
   evaluateCircuit,
   evaluateCircuitPreset,
@@ -19,6 +21,8 @@ import {
   getCircuitTruthTable,
   gradeFlowAssignment,
   gradeSTCut,
+  mealyToMoore,
+  mooreToMealy,
   minimizeDfa,
   nfaEpsilonClosure,
   nfaSetAfterKeys,
@@ -33,6 +37,8 @@ import {
   runDijkstra,
   runMaxFlow,
   runMealy,
+  runMealyTable,
+  runMooreTable,
   runMst,
   runNfaSpec,
   runTuringMachine,
@@ -2384,4 +2390,76 @@ test('state elimination turns every course machine back into an equivalent expre
     containsWords.some((w) => regexAcceptsKeys(wrong, w) !== DFA_SPECS.ends01.acceptsKeys(w)),
     'otherwise the agreement above proves nothing'
   );
+});
+
+test('Mealy machines convert to Moore by state splitting and print the same stream one symbol late', () => {
+  // Ticket 10 Q1 works this exact conversion by hand: s₁ is entered only with 0, s₀ with both.
+  const edge = MEALY_TABLES.edge01;
+  const conv = mealyToMoore(edge);
+  assert.deepEqual(conv.splits.find((s) => s.state === 's₁')?.incoming, ['0']);
+  assert.equal(conv.splits.find((s) => s.state === 's₁')?.action, 'keep');
+  assert.deepEqual(
+    conv.splits.find((s) => s.state === 's₀')?.copies,
+    ['s₀/0', 's₀/1'],
+    'the ticket splits s₀ into s_{0,0} and s_{0,1}'
+  );
+  assert.equal(conv.moore.states.length, 3, '2 Mealy states become the ticket’s 3 Moore states');
+  assert.equal(conv.moore.start, 's₀/0', 'and the start copy is the one that prints the leading 0');
+  assert.equal(conv.splitCount, 1);
+  // Ticket step 2 and step 3, arrow by arrow.
+  assert.equal(conv.moore.delta['s₀/0']['0'], 's₁/0');
+  assert.equal(conv.moore.delta['s₀/0']['1'], 's₀/0');
+  assert.equal(conv.moore.delta['s₀/1']['0'], 's₁/0');
+  assert.equal(conv.moore.delta['s₀/1']['1'], 's₀/0');
+  assert.equal(conv.moore.delta['s₁/0']['0'], 's₁/0');
+  assert.equal(conv.moore.delta['s₁/0']['1'], 's₀/1', 'the arc that wrote 1 is redirected to the new copy');
+  assert.equal(conv.moore.output['s₀/1'], '1');
+
+  // Ticket 1 Q1 traces the rising-edge Moore machine on 01101 and publishes "001001".
+  assert.equal(runMealyTable(edge, '01101').output, '01001');
+  assert.equal(runMooreTable(conv.moore, '01101').output, '001001');
+
+  // The theorem, swept: Moore output = leading symbol + Mealy output, for every word.
+  for (const id of Object.keys(MEALY_TABLES) as (keyof typeof MEALY_TABLES)[]) {
+    const m = MEALY_TABLES[id];
+    const built = mealyToMoore(m);
+    const cmp = compareTransducers(m, built.moore, 6);
+    assert.equal(cmp.bad.length, 0, `${id}: ${cmp.bad.join(', ')} disagree`);
+    assert.equal(cmp.tested, 127, `${id}: every binary word up to length 6`);
+    assert.equal(built.moore.output[built.moore.start], built.initialOutput);
+    assert.equal(runMooreTable(built.moore, '').valid, false, 'λ prints the state symbol only');
+
+    // The reverse direction never splits, so it round-trips the state count.
+    const back = mooreToMealy(built.moore);
+    assert.deepEqual(back.states, built.moore.states);
+    assert.equal(compareTransducers(back, built.moore, 5).bad.length, 0);
+    for (const w of ['0', '1', '01', '110', '01101']) {
+      assert.equal(runMealyTable(back, w).output, runMooreTable(built.moore, w).output.slice(1), w);
+    }
+  }
+
+  // Which states split is the exam sentence worth memorising.
+  assert.deepEqual(
+    mealyToMoore(MEALY_TABLES.threeOnes).splits.map((s) => s.action),
+    ['keep', 'keep', 'split'],
+    'S2 is entered with 0 on the way in and with 1 on the way round'
+  );
+  const delay = mealyToMoore(MEALY_TABLES.unitDelay);
+  assert.equal(delay.moore.states.length, 5, 'the mechanical split is correct but not minimal');
+  assert.deepEqual(delay.splits.find((s) => s.state === 'S0')?.incoming, [], 'nothing returns to S0');
+
+  // The lecture’s published unit-delay table and its shift, kept honest.
+  assert.deepEqual(MEALY_TABLES.unitDelay.delta.S1, { '0': 'S2', '1': 'S1' });
+  assert.deepEqual(MEALY_TABLES.unitDelay.gamma.S1, { '0': '1', '1': '1' });
+  assert.equal(runMealyTable(MEALY_TABLES.unitDelay, '1101').output, '0110');
+  assert.equal(runMealyTable(MEALY_TABLES.unitDelay, '1111').output, '0111');
+  assert.equal(runMealyTable(MEALY_TABLES.unitDelay, '0101').output, '0010');
+
+  // Bad symbols are refused rather than skipped.
+  assert.equal(runMealyTable(edge, '0x1').valid, false);
+  assert.equal(runMooreTable(conv.moore, '2').valid, false);
+
+  // Positive control: move one output label and the sweep must notice it.
+  const broken = { ...conv.moore, output: { ...conv.moore.output, 's₁/0': '1' } };
+  assert.ok(compareTransducers(edge, broken, 4).bad.length > 0);
 });

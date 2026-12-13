@@ -26,7 +26,9 @@ all content is static data in `src/data`, and every diagram is inline SVG.
   re-derives the subset-construction table when you toggle an arrow, compiles a regular
   expression you type into an ε-NFA by Thompson construction — then determinises that too — and
   runs the reverse half of Kleene’s theorem by state elimination, where you choose the order the
-  states leave and every arrow folds into one expression that is re-checked against the machine,
+  states leave and every arrow folds into one expression that is re-checked against the machine;
+  the Mealy tab ends with a Mealy → Moore state-splitting bench that shows which states divide,
+  redirects the arrows, and prints both output streams one symbol apart,
   Logic Gates
   & Circuits, Dijkstra, MST & Max-Flow (Edmonds–Karp trace on the three course networks,
   editable capacities, a min-cut certificate, and self-grading for your own flow and your own

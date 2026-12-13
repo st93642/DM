@@ -1773,6 +1773,312 @@ export function runMealy(machine: MealyId, rawInput: string): MealyResult {
   };
 }
 
+/* ------------------------------------------------------------------ *
+ * Mealy ⇄ Moore conversion by state splitting — Ticket 10 Q1.
+ * ------------------------------------------------------------------ */
+
+/**
+ * A Mealy transducer as a plain table. The ticket-10 "01" detector, the ticket-4
+ * three-in-a-row detector and the lecture's unit-delay machine are all single-alphabet
+ * transducers, so they convert mechanically; the serial adder reads two bits per tick and
+ * is left to `runMealy`.
+ */
+export type MealyTableId = 'edge01' | 'threeOnes' | 'unitDelay';
+
+export interface MealyTable {
+  id: MealyTableId;
+  title: string;
+  why: string;
+  inputs: string[];
+  outputs: string[];
+  states: string[];
+  start: string;
+  delta: Record<string, Record<string, string>>;
+  gamma: Record<string, Record<string, string>>;
+}
+
+export interface MooreTable {
+  id: string;
+  title: string;
+  inputs: string[];
+  outputs: string[];
+  states: string[];
+  start: string;
+  delta: Record<string, Record<string, string>>;
+  output: Record<string, string>;
+}
+
+export const MEALY_TABLES: Record<MealyTableId, MealyTable> = {
+  edge01: {
+    id: 'edge01',
+    title: 'Mealy “01” detector (Ticket 10 Q1)',
+    why: 'The two-machine comparison the ticket converts by hand: s₁ remembers that the last bit was 0, so reading 1 there is the rising edge.',
+    inputs: ['0', '1'],
+    outputs: ['0', '1'],
+    states: ['s₀', 's₁'],
+    start: 's₀',
+    delta: { 's₀': { '0': 's₁', '1': 's₀' }, 's₁': { '0': 's₁', '1': 's₀' } },
+    gamma: { 's₀': { '0': '0', '1': '0' }, 's₁': { '0': '0', '1': '1' } },
+  },
+  threeOnes: {
+    id: 'threeOnes',
+    title: 'Three consecutive 1s (Ticket 4 Q1)',
+    why: 'S2 means “two 1s seen”; it is entered with output 0 on the way in and with output 1 on the way around, so S2 is the state that splits.',
+    inputs: ['0', '1'],
+    outputs: ['0', '1'],
+    states: ['S0', 'S1', 'S2'],
+    start: 'S0',
+    delta: {
+      S0: { '0': 'S0', '1': 'S1' },
+      S1: { '0': 'S0', '1': 'S2' },
+      S2: { '0': 'S0', '1': 'S2' },
+    },
+    gamma: {
+      S0: { '0': '0', '1': '0' },
+      S1: { '0': '0', '1': '0' },
+      S2: { '0': '0', '1': '1' },
+    },
+  },
+  unitDelay: {
+    id: 'unitDelay',
+    title: 'Unit delay x₁…x_k ↦ 0x₁…x_{k−1} (FSM-with-output lecture)',
+    why: 'Nothing ever returns to S0, so S0 has no incoming output at all and simply takes the machine’s leading 0.',
+    inputs: ['0', '1'],
+    outputs: ['0', '1'],
+    states: ['S0', 'S1', 'S2'],
+    start: 'S0',
+    delta: {
+      S0: { '0': 'S2', '1': 'S1' },
+      S1: { '0': 'S2', '1': 'S1' },
+      S2: { '0': 'S2', '1': 'S1' },
+    },
+    gamma: {
+      S0: { '0': '0', '1': '0' },
+      S1: { '0': '1', '1': '1' },
+      S2: { '0': '0', '1': '0' },
+    },
+  },
+};
+
+export interface MooreSplitRow {
+  state: string;
+  incoming: string[];
+  action: 'keep' | 'split';
+  copies: string[];
+  note: string;
+}
+
+export interface MealyToMooreResult {
+  moore: MooreTable;
+  splits: MooreSplitRow[];
+  initialOutput: string;
+  splitCount: number;
+}
+
+const copyName = (state: string, out: string) => `${state}/${out}`;
+
+/**
+ * State splitting: a Moore state may print only one symbol, so a Mealy state that is
+ * entered with two different outputs must become two states, one per output. Every
+ * arrow is then redirected to the copy matching the output it used to write. The start
+ * state takes the machine’s first output symbol, which is why the Moore stream is the
+ * Mealy stream with one extra symbol in front.
+ */
+export function mealyToMoore(m: MealyTable): MealyToMooreResult {
+  const incoming = new Map<string, string[]>();
+  for (const q of m.states) incoming.set(q, []);
+  for (const p of m.states)
+    for (const a of m.inputs) {
+      const q = m.delta[p][a];
+      const v = m.gamma[p][a];
+      const list = incoming.get(q) ?? [];
+      if (!list.includes(v)) list.push(v);
+      incoming.set(q, list);
+    }
+
+  const initialOutput = m.outputs[0];
+  const splits: MooreSplitRow[] = [];
+  const plan: Array<{ state: string; copies: string[]; outs: string[] }> = [];
+  const states: string[] = [];
+  for (const q of m.states) {
+    const seen = m.inputs
+      .flatMap((a) => m.states.filter((p) => m.delta[p][a] === q).map((p) => m.gamma[p][a]))
+      .filter((v, i, arr) => arr.indexOf(v) === i)
+      .sort();
+    const outs = seen.length > 0 ? seen : [initialOutput];
+    const copies = outs.map((v) => copyName(q, v));
+    plan.push({ state: q, copies, outs });
+    states.push(...copies);
+    splits.push({
+      state: q,
+      incoming: seen,
+      action: copies.length > 1 ? 'split' : 'keep',
+      copies,
+      note:
+        copies.length > 1
+          ? `${q} is entered writing ${outs.join(' and ')} — one Moore state cannot print both, so it becomes ${copies.join(' and ')}.`
+          : seen.length === 1
+            ? `${q} is only ever entered writing ${seen[0]}, so ${copies[0]} carries the same job alone.`
+            : `${q} has no incoming arrow at all, so it takes the leading output ${initialOutput}.`,
+    });
+  }
+
+  const delta: Record<string, Record<string, string>> = {};
+  const output: Record<string, string> = {};
+  for (const row of plan)
+    row.copies.forEach((copy, idx) => {
+      output[copy] = row.outs[idx];
+      delta[copy] = Object.fromEntries(
+        m.inputs.map((a) => {
+          const target = m.delta[row.state][a];
+          return [a, copyName(target, m.gamma[row.state][a])];
+        })
+      );
+    });
+  const start = copyName(m.start, initialOutput);
+  return {
+    moore: {
+      id: `${m.id}-moore`,
+      title: `Moore form of ${m.title}`,
+      inputs: [...m.inputs],
+      outputs: [...m.outputs],
+      states,
+      start,
+      delta,
+      output,
+    },
+    splits,
+    initialOutput,
+    splitCount: splits.filter((s) => s.action === 'split').length,
+  };
+}
+
+/** The easy direction: read the output off the state you arrive at instead of the arrow. */
+export function mooreToMealy(m: MooreTable): MealyTable {
+  const delta: Record<string, Record<string, string>> = {};
+  const gamma: Record<string, Record<string, string>> = {};
+  for (const p of m.states) {
+    delta[p] = {};
+    gamma[p] = {};
+    for (const a of m.inputs) {
+      const q = m.delta[p][a];
+      delta[p][a] = q;
+      gamma[p][a] = m.output[q];
+    }
+  }
+  return {
+    id: m.id as MealyTableId,
+    title: `Mealy form of ${m.title}`,
+    why: 'The easy direction: each arrow just prints the output written on the state it arrives at.',
+    inputs: [...m.inputs],
+    outputs: [...m.outputs],
+    states: [...m.states],
+    start: m.start,
+    delta,
+    gamma,
+  };
+}
+
+export interface TransducerRun {
+  valid: boolean;
+  error?: string;
+  output: string;
+  finalState: string;
+  trace: MealyStep[];
+}
+
+const checkTransducerInput = (m: { inputs: string[] }, rawInput: string, label: string) => {
+  const input = rawInput.trim();
+  if (!input) return { ok: false as const, error: `Type a word for the ${label} first.` };
+  const bad = input.split('').find((ch) => !m.inputs.includes(ch));
+  if (bad)
+    return {
+      ok: false as const,
+      error: `“${bad}” is not in the input alphabet {${m.inputs.join(', ')}} of this machine.`,
+    };
+  return { ok: true as const, input };
+};
+
+export function runMealyTable(m: MealyTable, rawInput: string): TransducerRun {
+  const chk = checkTransducerInput(m, rawInput, 'Mealy');
+  if (!chk.ok) return { valid: false, error: chk.error, output: '', finalState: m.start, trace: [] };
+  const trace: MealyStep[] = [];
+  let state = m.start;
+  let output = '';
+  chk.input.split('').forEach((sym, i) => {
+    const next = m.delta[state][sym];
+    const emit = m.gamma[state][sym];
+    trace.push({ index: i + 1, inputSymbol: sym, fromState: state, toState: next, outputSymbol: emit });
+    state = next;
+    output += emit;
+  });
+  return { valid: true, output, finalState: state, trace };
+}
+
+/** A Moore machine is one symbol longer: the state it starts in already prints. */
+export function runMooreTable(m: MooreTable, rawInput: string): TransducerRun {
+  const chk = checkTransducerInput(m, rawInput, 'Moore');
+  if (!chk.ok) return { valid: false, error: chk.error, output: '', finalState: m.start, trace: [] };
+  const trace: MealyStep[] = [];
+  let state = m.start;
+  let output = m.output[m.start];
+  chk.input.split('').forEach((sym, i) => {
+    const next = m.delta[state][sym];
+    trace.push({
+      index: i + 1,
+      inputSymbol: sym,
+      fromState: state,
+      toState: next,
+      outputSymbol: m.output[next],
+    });
+    state = next;
+    output += m.output[next];
+  });
+  return { valid: true, output, finalState: state, trace };
+}
+
+/**
+ * The equivalence theorem as a checkable sentence: for every word, the Moore output is
+ * the Mealy output with the initial state’s symbol glued in front.
+ */
+export function compareTransducers(
+  m: MealyTable,
+  moore: MooreTable,
+  maxLen = 5
+): { tested: number; bad: string[] } {
+  const mealyOut = (w: string) => {
+    let s = m.start;
+    let o = '';
+    for (const c of w) {
+      o += m.gamma[s][c];
+      s = m.delta[s][c];
+    }
+    return o;
+  };
+  const mooreOut = (w: string) => {
+    let s = moore.start;
+    let o = moore.output[s];
+    for (const c of w) {
+      s = moore.delta[s][c];
+      o += moore.output[s];
+    }
+    return o;
+  };
+  const lead = moore.output[moore.start];
+  const bad: string[] = [];
+  let tested = 0;
+  const walk = (prefix: string) => {
+    tested += 1;
+    if (mooreOut(prefix) !== lead + mealyOut(prefix)) {
+      bad.push(prefix);
+      if (bad.length > 4) return;
+    }
+    if (prefix.length < maxLen) for (const sym of m.inputs) walk(prefix + sym);
+  };
+  walk('');
+  return { tested, bad };
+}
+
 // ============================================================================
 // 3. COMBINATIONAL LOGIC CIRCUITS (Ticket 8 Fig 8.2, Ticket 8 Exam, Test #3)
 // ============================================================================
