@@ -460,6 +460,17 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             conclusion:
               'For ANY complete DFA M = (S, I, f, s₀, F), swapping F with S \\ F immediately yields a DFA for the complement language I* \\ L(M)!',
           },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Finish the table before you draw anything: a DFA needs f(state, symbol) defined for EVERY state and EVERY symbol. A blank cell means the machine is incomplete, not deterministic.',
+              'Self-check by enumeration: list all words over I up to length 3–4, mark which ones belong to L by hand, then run each word through your table. One disagreement is a broken construction — this catches most exam mistakes in under a minute.',
+              'Prove minimality (the Myhill–Nerode argument): first split F from S \\ F, then repeatedly split any block whose members leave on the same symbol into DIFFERENT blocks. When no block splits further, every reachable state is distinguishable and your DFA already uses the fewest possible states.',
+              'A state no word reaches from s₀ is dead weight — it never changes L(M) but an examiner counts it against you. Check reachability by walking the arrows outward from the start state.',
+              'The DFA tab of the FSM lab runs all three checks live: the transition table is editable, so you can enter your own construction and it reports disagreements with L, unreachable states, and the equivalence rounds.',
+            ],
+          },
         ],
       },
       {

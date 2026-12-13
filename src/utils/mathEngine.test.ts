@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { EXAM_TICKETS, DIAGRAMS } from '../data/tickets';
 import { PRACTICE_PROBLEMS } from '../data/supplements';
 import {
+  DFA_SPECS,
+  checkDfaAgainstLanguage,
   evaluateCircuit,
   evaluateCircuitPreset,
   estimateTicketPages,
@@ -10,11 +12,15 @@ import {
   filterTickets,
   getCircuitPresetTruthTable,
   getCircuitTruthTable,
+  minimizeDfa,
   runDfa,
   runDijkstra,
   runMealy,
   runMst,
   runTuringMachine,
+  simulateDfaKeys,
+  type DfaId,
+  type DfaSpec,
 } from './mathEngine';
 import { buildStandaloneExamHtml } from './htmlExporter';
 import { collectFormulaEntries, groupFormulaEntries } from './formulaSheet';
@@ -192,6 +198,67 @@ test('DFA and Mealy FSM simulators match all course supplement examples accurate
   const mAdd = runMealy('binaryAdder', '110101 + 010110');
   assert.equal(mAdd.valid, true);
   assert.equal(mAdd.outputString, '1001011');
+});
+
+test('Every preset DFA table recognises exactly its stated language and is already minimal', () => {
+  const ids = Object.keys(DFA_SPECS) as DfaId[];
+  assert.equal(ids.length, 6);
+  for (const id of ids) {
+    const spec = DFA_SPECS[id];
+    let words = 0;
+    let level = 1;
+    for (let len = 0; len <= 6; len++) {
+      words += level;
+      level *= spec.classes.length;
+    }
+    const check = checkDfaAgainstLanguage(spec, 6);
+    assert.equal(check.tested, words, `${id} did not enumerate every word up to length 6`);
+    assert.deepEqual(check.mismatches, [], `${id} disagrees with its own language definition`);
+    const min = minimizeDfa(spec);
+    assert.deepEqual(min.unreachable, [], `${id} carries an unreachable state`);
+    assert.equal(min.merged, 0, `${id} should already be minimal`);
+    assert.equal(min.minimal, true);
+    assert.equal(min.wordMismatches, 0, `${id} reduction changed the language`);
+  }
+});
+
+test('DFA minimizer drops unreachable states and merges equivalent ones without changing the language', () => {
+  const bloated: DfaSpec = {
+    ...DFA_SPECS.ends01,
+    states: ['s₀', 's₁', 's₂', 's₃', 's₄'],
+    delta: {
+      's₀': { '0': 's₁', '1': 's₀' },
+      's₁': { '0': 's₁', '1': 's₂' },
+      's₂': { '0': 's₃', '1': 's₀' },
+      's₃': { '0': 's₁', '1': 's₂' },
+      's₄': { '0': 's₄', '1': 's₄' },
+    },
+  };
+  const min = minimizeDfa(bloated);
+  assert.deepEqual(min.unreachable, ['s₄']);
+  assert.equal(min.classes.length, 3);
+  assert.ok(min.classes.some((block) => block.join(',') === 's₁,s₃'));
+  assert.equal(min.merged, 1);
+  assert.equal(min.minimal, false);
+  assert.ok(min.wordsChecked > 0);
+  assert.equal(min.wordMismatches, 0);
+  assert.equal(min.rounds[0].blocks.length, 2);
+  assert.equal(min.rounds[min.rounds.length - 1].changed, false);
+  assert.ok(checkDfaAgainstLanguage(min.reduced, 6).ok);
+
+  let mismatches = 0;
+  const walk = (keys: string[]) => {
+    const before = bloated.accepting.includes(simulateDfaKeys(bloated, keys));
+    const after = min.reduced.accepting.includes(simulateDfaKeys(min.reduced, keys));
+    if (before !== after) mismatches += 1;
+    if (keys.length < 7) for (const bit of ['0', '1']) walk([...keys, bit]);
+  };
+  walk([]);
+  assert.equal(mismatches, 0);
+  assert.equal(
+    min.reduced.accepting.includes(simulateDfaKeys(min.reduced, ['1', '0', '0', '1'])),
+    runDfa('ends01', '1001').accepted
+  );
 });
 
 test('Logic circuit evaluator matches algebraic simplifications for Ticket 8 Fig 8.2, Ticket 8 Exam, and Test #3', () => {

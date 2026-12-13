@@ -335,165 +335,382 @@ export interface DfaResult {
   summary: string;
 }
 
-export function runDfa(machine: DfaId, rawInput: string): DfaResult {
+/** One input-symbol class, e.g. the bit "0" or "any letter". */
+export interface DfaAlphabetClass {
+  key: string;
+  match: (ch: string) => boolean;
+}
+
+/**
+ * A complete DFA over symbol classes. `acceptsKeys` is the language the machine
+ * is supposed to recognise, written independently of the transition table so a
+ * hand-edited table can be checked against it.
+ */
+export interface DfaSpec {
+  id: DfaId;
+  title: string;
+  language: string;
+  classes: DfaAlphabetClass[];
+  states: string[];
+  start: string;
+  accepting: string[];
+  delta: Record<string, Record<string, string>>;
+  alphabetError: string;
+  acceptsKeys: (keys: readonly string[]) => boolean;
+  describe: (input: string, accepted: boolean, finalState: string) => string;
+}
+
+const binaryClasses: DfaAlphabetClass[] = [
+  { key: '0', match: (ch) => ch === '0' },
+  { key: '1', match: (ch) => ch === '1' },
+];
+const BIT_ERROR = 'Input alphabet I = {0, 1}. Enter only 0 and 1 characters.';
+const bitsAsDecimal = (keys: readonly string[]) => parseInt(keys.join('') || '0', 2);
+const endsWith01 = (keys: readonly string[]) =>
+  keys.length >= 2 && keys[keys.length - 2] === '0' && keys[keys.length - 1] === '1';
+const has00 = (keys: readonly string[]) => keys.some((k, i) => k === '0' && keys[i + 1] === '0');
+const hasBB = (keys: readonly string[]) => keys.some((k, i) => k === 'b' && keys[i + 1] === 'b');
+
+export const DFA_SPECS: Record<DfaId, DfaSpec> = {
+  ends01: {
+    id: 'ends01',
+    title: 'Binary strings ending in "01"',
+    language: 'L = { w ∈ {0,1}* | w ends with the factor "01" }',
+    classes: binaryClasses,
+    states: ['s₀', 's₁', 's₂'],
+    start: 's₀',
+    accepting: ['s₂'],
+    delta: {
+      's₀': { '0': 's₁', '1': 's₀' },
+      's₁': { '0': 's₁', '1': 's₂' },
+      's₂': { '0': 's₁', '1': 's₀' },
+    },
+    alphabetError: BIT_ERROR,
+    acceptsKeys: endsWith01,
+    describe: (input, ok, st) =>
+      ok
+        ? `ACCEPTED: "${input}" ends with "01" (stopped in final state s₂ ∈ F).`
+        : `REJECTED: "${input || 'λ'}" ended in ${st} ∉ F.`,
+  },
+  allOnes: {
+    id: 'allOnes',
+    title: 'All-ones language {1ⁿ}',
+    language: 'L = {1ⁿ | n ≥ 0} — includes the empty word λ',
+    classes: binaryClasses,
+    states: ['s₀', 's₁'],
+    start: 's₀',
+    accepting: ['s₀'],
+    delta: {
+      's₀': { '1': 's₀', '0': 's₁' },
+      's₁': { '1': 's₁', '0': 's₁' },
+    },
+    alphabetError: BIT_ERROR,
+    acceptsKeys: (keys) => keys.every((k) => k === '1'),
+    describe: (input, ok, st) =>
+      ok
+        ? `ACCEPTED: "${input || 'λ'}" ∈ L(M) = {1ⁿ | n ≥ 0} (n = ${input.length}).`
+        : `REJECTED: read "0" and stayed in ${st} ∉ F.`,
+  },
+  contains00: {
+    id: 'contains00',
+    title: 'Binary strings containing "00"',
+    language: 'L = { w ∈ {0,1}* | "00" occurs as a factor of w }',
+    classes: binaryClasses,
+    states: ['s₀', 's₁', 's₂'],
+    start: 's₀',
+    accepting: ['s₂'],
+    delta: {
+      's₀': { '0': 's₁', '1': 's₀' },
+      's₁': { '0': 's₂', '1': 's₀' },
+      's₂': { '0': 's₂', '1': 's₂' },
+    },
+    alphabetError: BIT_ERROR,
+    acceptsKeys: has00,
+    describe: (input, ok, st) =>
+      ok
+        ? `ACCEPTED: "${input}" contains "00" (reached final state s₂ ∈ F).`
+        : `REJECTED: "${input || 'λ'}" has no "00" (ended in ${st} ∉ F).`,
+  },
+  noBB: {
+    id: 'noBB',
+    title: 'Words over {a,b,c} without "bb"',
+    language: 'L = { w ∈ {a,b,c}* | "bb" never occurs }',
+    classes: [
+      { key: 'a', match: (ch) => ch === 'a' },
+      { key: 'b', match: (ch) => ch === 'b' },
+      { key: 'c', match: (ch) => ch === 'c' },
+    ],
+    states: ['s₀', 's₁', 's₂'],
+    start: 's₀',
+    accepting: ['s₀', 's₁'],
+    delta: {
+      's₀': { a: 's₀', c: 's₀', b: 's₁' },
+      's₁': { a: 's₀', c: 's₀', b: 's₂' },
+      's₂': { a: 's₂', b: 's₂', c: 's₂' },
+    },
+    alphabetError: 'Input alphabet I = {a, b, c}. Enter only lowercase a, b, and c.',
+    acceptsKeys: (keys) => !hasBB(keys),
+    describe: (input, ok, st) =>
+      ok
+        ? `ACCEPTED: "${input || 'λ'}" has no "bb" (ended in ${st} ∈ F).`
+        : `REJECTED: "${input}" contains "bb" (moved to trap state s₂ ∉ F).`,
+  },
+  div3: {
+    id: 'div3',
+    title: 'Binary multiples of 3',
+    language: 'L = { w ∈ {0,1}* | value(w) ≡ 0 (mod 3) }',
+    classes: binaryClasses,
+    states: ['s₀', 's₁', 's₂'],
+    start: 's₀',
+    accepting: ['s₀'],
+    delta: {
+      's₀': { '0': 's₀', '1': 's₁' },
+      's₁': { '0': 's₂', '1': 's₀' },
+      's₂': { '0': 's₁', '1': 's₂' },
+    },
+    alphabetError: BIT_ERROR,
+    acceptsKeys: (keys) => bitsAsDecimal(keys) % 3 === 0,
+    describe: (input, ok, st) => {
+      const dec = bitsAsDecimal(input.split(''));
+      return ok
+        ? `ACCEPTED: ${input || '0'}₂ = ${dec}₁₀ (remainder 0 mod 3, stopped in ${st}).`
+        : `REJECTED: ${input}₂ = ${dec}₁₀ (remainder ${dec % 3} mod 3).`;
+    },
+  },
+  identifier: {
+    id: 'identifier',
+    title: 'Program identifier lexer [a-zA-Z][a-zA-Z0-9]*',
+    language: 'L = { w | w starts with a letter, then letters or digits }',
+    classes: [
+      { key: 'Letter', match: (ch) => /[a-zA-Z]/.test(ch) },
+      { key: 'Digit', match: (ch) => /[0-9]/.test(ch) },
+    ],
+    states: ['s₀', 's₁', 's₂'],
+    start: 's₀',
+    accepting: ['s₁'],
+    delta: {
+      's₀': { Letter: 's₁', Digit: 's₂' },
+      's₁': { Letter: 's₁', Digit: 's₁' },
+      's₂': { Letter: 's₂', Digit: 's₂' },
+    },
+    alphabetError: 'Enter letters (a–z, A–Z) and digits (0–9) only.',
+    acceptsKeys: (keys) => keys.length > 0 && keys[0] === 'Letter',
+    describe: (input, ok, st) =>
+      ok
+        ? `ACCEPTED: "${input}" starts with a letter and uses only letters/digits (stopped in ${st} ∈ F).`
+        : `REJECTED: "${input || 'λ'}" ended in ${st} ∉ F.`,
+  },
+};
+
+export function dfaClassKey(spec: DfaSpec, ch: string): string | null {
+  for (const c of spec.classes) if (c.match(ch)) return c.key;
+  return null;
+}
+
+/** Walk a class-key sequence and return the state reached from `spec.start`. */
+export function simulateDfaKeys(spec: DfaSpec, keys: readonly string[]): string {
+  let state = spec.start;
+  for (const key of keys) state = spec.delta[state][key];
+  return state;
+}
+
+export function runDfaSpec(spec: DfaSpec, rawInput: string): DfaResult {
   const input = rawInput.trim();
   const trace: DfaStep[] = [];
-
-  const runTable = (
-    alphabetRegex: RegExp,
-    errorMsg: string,
-    startState: string,
-    accepting: string[],
-    delta: Record<string, Record<string, string>>,
-    formatSummary: (accepted: boolean, finalState: string) => string
-  ): DfaResult => {
-    if (!alphabetRegex.test(input)) {
+  let state = spec.start;
+  for (let i = 0; i < input.length; i++) {
+    const sym = input[i];
+    const key = dfaClassKey(spec, sym);
+    if (key === null) {
       return {
         valid: false,
-        error: errorMsg,
+        error: spec.alphabetError,
         accepted: false,
-        finalState: startState,
+        finalState: spec.start,
         trace: [],
         summary: 'Invalid input symbol',
       };
     }
-    let state = startState;
-    for (let i = 0; i < input.length; i++) {
-      const sym = input[i];
-      const next = delta[state][sym];
-      trace.push({ index: i + 1, symbol: sym, fromState: state, toState: next });
-      state = next;
-    }
-    const accepted = accepting.includes(state);
-    return {
-      valid: true,
-      accepted,
-      finalState: state,
-      trace,
-      summary: formatSummary(accepted, state),
-    };
-  };
-
-  if (machine === 'ends01') {
-    return runTable(
-      /^[01]*$/,
-      'Input alphabet I = {0, 1}. Enter only 0 and 1 characters.',
-      's₀',
-      ['s₂'],
-      {
-        's₀': { '0': 's₁', '1': 's₀' },
-        's₁': { '0': 's₁', '1': 's₂' },
-        's₂': { '0': 's₁', '1': 's₀' },
-      },
-      (ok, st) =>
-        ok
-          ? `ACCEPTED: "${input}" ends with "01" (stopped in final state s₂ ∈ F).`
-          : `REJECTED: "${input || 'λ'}" ended in ${st} ∉ F.`
-    );
-  }
-
-  if (machine === 'allOnes') {
-    return runTable(
-      /^[01]*$/,
-      'Input alphabet I = {0, 1}. Enter only 0 and 1 characters.',
-      's₀',
-      ['s₀'],
-      {
-        's₀': { '1': 's₀', '0': 's₁' },
-        's₁': { '1': 's₁', '0': 's₁' },
-      },
-      (ok, st) =>
-        ok
-          ? `ACCEPTED: "${input || 'λ'}" ∈ L(M) = {1ⁿ | n ≥ 0} (n = ${input.length}).`
-          : `REJECTED: read "0" and stayed in ${st} ∉ F.`
-    );
-  }
-
-  if (machine === 'contains00') {
-    return runTable(
-      /^[01]*$/,
-      'Input alphabet I = {0, 1}. Enter only 0 and 1 characters.',
-      's₀',
-      ['s₂'],
-      {
-        's₀': { '0': 's₁', '1': 's₀' },
-        's₁': { '0': 's₂', '1': 's₀' },
-        's₂': { '0': 's₂', '1': 's₂' },
-      },
-      (ok, st) =>
-        ok
-          ? `ACCEPTED: "${input}" contains "00" (reached final state s₂ ∈ F).`
-          : `REJECTED: "${input || 'λ'}" has no "00" (ended in ${st} ∉ F).`
-    );
-  }
-
-  if (machine === 'noBB') {
-    return runTable(
-      /^[abc]*$/,
-      'Input alphabet I = {a, b, c}. Enter only lowercase a, b, and c.',
-      's₀',
-      ['s₀', 's₁'],
-      {
-        's₀': { a: 's₀', c: 's₀', b: 's₁' },
-        's₁': { a: 's₀', c: 's₀', b: 's₂' },
-        's₂': { a: 's₂', b: 's₂', c: 's₂' },
-      },
-      (ok, st) =>
-        ok
-          ? `ACCEPTED: "${input || 'λ'}" has no "bb" (ended in ${st} ∈ F).`
-          : `REJECTED: "${input}" contains "bb" (moved to trap state s₂ ∉ F).`
-    );
-  }
-
-  if (machine === 'div3') {
-    const dec = input.length && /^[01]*$/.test(input) ? parseInt(input, 2) : 0;
-    return runTable(
-      /^[01]*$/,
-      'Input alphabet I = {0, 1}. Enter only 0 and 1 characters.',
-      's₀',
-      ['s₀'],
-      {
-        's₀': { '0': 's₀', '1': 's₁' },
-        's₁': { '0': 's₂', '1': 's₀' },
-        's₂': { '0': 's₁', '1': 's₂' },
-      },
-      (ok) =>
-        ok
-          ? `ACCEPTED: ${input || '0'}₂ = ${dec}₁₀ (remainder 0 mod 3, stopped in s₀).`
-          : `REJECTED: ${input}₂ = ${dec}₁₀ (remainder ${dec % 3} mod 3).`
-    );
-  }
-
-  // identifier: [a-zA-Z][a-zA-Z0-9]* — a letter (either case) then letters or digits
-  if (!/^[a-zA-Z0-9]*$/.test(input)) {
-    return {
-      valid: false,
-      error: 'Enter letters (a–z, A–Z) and digits (0–9) only.',
-      accepted: false,
-      finalState: 's₀',
-      trace: [],
-      summary: 'Invalid character',
-    };
-  }
-  let state = 's₀';
-  for (let i = 0; i < input.length; i++) {
-    const ch = input[i];
-    const isLetter = /[a-zA-Z]/.test(ch);
-    const next =
-      state === 's₀' ? (isLetter ? 's₁' : 's₂') : state === 's₁' ? 's₁' : 's₂';
-    trace.push({ index: i + 1, symbol: ch, fromState: state, toState: next });
+    const next = spec.delta[state][key];
+    trace.push({ index: i + 1, symbol: sym, fromState: state, toState: next });
     state = next;
   }
-  const accepted = state === 's₁';
+  const accepted = spec.accepting.includes(state);
   return {
     valid: true,
     accepted,
     finalState: state,
     trace,
-    summary: accepted
-      ? `ACCEPTED: "${input}" starts with a letter and uses only letters/digits (stopped in s₁ ∈ F).`
-      : `REJECTED: "${input || 'λ'}" ended in ${state} ∉ F.`,
+    summary: spec.describe(input, accepted, state),
   };
+}
+
+export function runDfa(machine: DfaId, rawInput: string): DfaResult {
+  return runDfaSpec(DFA_SPECS[machine], rawInput);
+}
+
+export interface DfaEquivRound {
+  index: number;
+  label: string;
+  blocks: string[][];
+  changed: boolean;
+}
+
+export interface DfaMinimizeResult {
+  reachable: string[];
+  unreachable: string[];
+  rounds: DfaEquivRound[];
+  classes: string[][];
+  reduced: DfaSpec;
+  merged: number;
+  minimal: boolean;
+  wordsChecked: number;
+  wordMismatches: number;
+}
+
+const classLabel = (members: readonly string[]) => `⟨${members.join(',')}⟩`;
+
+/**
+ * Myhill–Nerode partition refinement: split by output first, then repeatedly
+ * split any two states whose transition targets land in different blocks.
+ */
+export function minimizeDfa(spec: DfaSpec): DfaMinimizeResult {
+  const reachable: string[] = [];
+  const queue = [spec.start];
+  const seen = new Set<string>([spec.start]);
+  while (queue.length > 0) {
+    const state = queue.shift() as string;
+    reachable.push(state);
+    for (const c of spec.classes) {
+      const next = spec.delta[state][c.key];
+      if (next && !seen.has(next)) {
+        seen.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  const live = reachable;
+  const rounds: DfaEquivRound[] = [];
+
+  let blocks: string[][] = [
+    live.filter((s) => spec.accepting.includes(s)),
+    live.filter((s) => !spec.accepting.includes(s)),
+  ].filter((b) => b.length > 0);
+  rounds.push({
+    index: 0,
+    label: 'Split F from S ∖ F (final vs. non-final)',
+    blocks,
+    changed: blocks.length > 1,
+  });
+
+  for (let round = 1; round <= live.length + 1; round++) {
+    const blockOf = new Map<string, number>();
+    blocks.forEach((b, i) => b.forEach((s) => blockOf.set(s, i)));
+    const signature = (s: string) =>
+      spec.classes.map((c) => blockOf.get(spec.delta[s][c.key])).join('-');
+    const next: string[][] = [];
+    let changed = false;
+    for (const block of blocks) {
+      const bySig = new Map<string, string[]>();
+      for (const s of block) {
+        const sig = signature(s);
+        const bucket = bySig.get(sig);
+        if (bucket) bucket.push(s);
+        else bySig.set(sig, [s]);
+      }
+      const parts = [...bySig.values()];
+      if (parts.length > 1) changed = true;
+      for (const p of parts) next.push(p);
+    }
+    blocks = next;
+    rounds.push({
+      index: round,
+      label: changed
+        ? `Round ${round}: a block split, now ${next.length} groups`
+        : `Round ${round}: every block is closed — no split left`,
+      blocks,
+      changed,
+    });
+    if (!changed) break;
+  }
+
+  const labelOf = new Map<string, string>();
+  for (const b of blocks) {
+    const label = classLabel(b);
+    for (const s of b) labelOf.set(s, label);
+  }
+  const reducedStates = blocks.map((b) => classLabel(b));
+  const reducedDelta: Record<string, Record<string, string>> = {};
+  for (const b of blocks) {
+    const label = classLabel(b);
+    reducedDelta[label] = {};
+    for (const c of spec.classes) {
+      reducedDelta[label][c.key] = labelOf.get(spec.delta[b[0]][c.key]) ?? label;
+    }
+  }
+  const reducedAccepting = blocks
+    .filter((b) => b.some((s) => spec.accepting.includes(s)))
+    .map((b) => classLabel(b));
+  const reduced: DfaSpec = {
+    ...spec,
+    states: reducedStates,
+    start: labelOf.get(spec.start) ?? spec.start,
+    accepting: reducedAccepting,
+    delta: reducedDelta,
+    describe: (input, ok, st) =>
+      ok
+        ? `ACCEPTED: "${input || 'λ'}" ended in ${st} ∈ F of the reduced machine.`
+        : `REJECTED: "${input || 'λ'}" ended in ${st} ∉ F of the reduced machine.`,
+  };
+
+  let wordsChecked = 0;
+  let wordMismatches = 0;
+  const classKeys = spec.classes.map((c) => c.key);
+  const compare = (prefix: string[]) => {
+    wordsChecked += 1;
+    const before = spec.accepting.includes(simulateDfaKeys(spec, prefix));
+    const after = reduced.accepting.includes(simulateDfaKeys(reduced, prefix));
+    if (before !== after) wordMismatches += 1;
+    if (prefix.length < 5) for (const k of classKeys) compare([...prefix, k]);
+  };
+  compare([]);
+
+  return {
+    reachable: live,
+    unreachable: spec.states.filter((s) => !seen.has(s)),
+    rounds,
+    classes: blocks,
+    reduced,
+    merged: live.length - blocks.length,
+    minimal: live.length === blocks.length,
+    wordsChecked,
+    wordMismatches,
+  };
+}
+
+export interface DfaConformance {
+  tested: number;
+  maxLen: number;
+  mismatches: { keys: string[]; expected: boolean; got: boolean }[];
+  ok: boolean;
+}
+
+/** Enumerate every class-key word up to `maxLen` and compare the table against the language. */
+export function checkDfaAgainstLanguage(spec: DfaSpec, maxLen = 5): DfaConformance {
+  const keys = spec.classes.map((c) => c.key);
+  const mismatches: DfaConformance['mismatches'] = [];
+  let tested = 0;
+  const walk = (prefix: string[]) => {
+    tested += 1;
+    const got = spec.accepting.includes(simulateDfaKeys(spec, prefix));
+    const expected = spec.acceptsKeys(prefix);
+    if (got !== expected) mismatches.push({ keys: [...prefix], expected, got });
+    if (prefix.length < maxLen) {
+      for (const k of keys) walk([...prefix, k]);
+    }
+  };
+  walk([]);
+  return { tested, maxLen, mismatches, ok: mismatches.length === 0 };
 }
 
 export type MealyId = 'threeOnes' | 'unitDelay' | 'binaryAdder';

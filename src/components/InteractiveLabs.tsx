@@ -19,15 +19,19 @@ import { GraphPropertiesLab } from './GraphPropertiesLab';
 import { LogicGateLab } from './LogicGateLab';
 import {
   DIJKSTRA_PRESETS,
+  DFA_SPECS,
   MST_COORDS,
   MST_EDGES,
   MST_NODES,
-  runDfa,
+  checkDfaAgainstLanguage,
+  minimizeDfa,
+  runDfaSpec,
   runDijkstra,
   runMealy,
   runMst,
   runTuringMachine,
   type DfaId,
+  type DfaSpec,
   type DijkstraPresetId,
   type MealyId,
   type TMProgramId,
@@ -67,6 +71,11 @@ const MEALY_DEFAULTS: Record<MealyId, { sample: string; presets: string[] }> = {
   binaryAdder: { sample: '110101 + 010110', presets: ['110101 + 010110', '01100 + 10011'] },
 };
 
+const describeEditedDfa: DfaSpec['describe'] = (input, accepted, finalState) =>
+  accepted
+    ? `ACCEPTED: "${input || 'λ'}" ended in ${finalState} ∈ F of your table.`
+    : `REJECTED: "${input || 'λ'}" ended in ${finalState} ∉ F of your table.`;
+
 export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: InteractiveLabsProps) {
   const [activeLab, setActiveLab] = useState<LabId>(initialLab);
 
@@ -105,7 +114,20 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
   const [automataMode, setAutomataMode] = useState<'dfa' | 'mealy'>('dfa');
   const [dfaId, setDfaId] = useState<DfaId>('ends01');
   const [dfaInput, setDfaInput] = useState<string>('1001');
-  const dfaResult = useMemo(() => runDfa(dfaId, dfaInput), [dfaId, dfaInput]);
+  const [dfaDelta, setDfaDelta] = useState<Record<string, Record<string, string>> | null>(null);
+  const dfaBase = DFA_SPECS[dfaId];
+  const dfaSpec = useMemo<DfaSpec>(
+    () => (dfaDelta ? { ...dfaBase, delta: dfaDelta, describe: describeEditedDfa } : dfaBase),
+    [dfaBase, dfaDelta]
+  );
+  const dfaResult = useMemo(() => runDfaSpec(dfaSpec, dfaInput), [dfaSpec, dfaInput]);
+  const dfaConformance = useMemo(() => checkDfaAgainstLanguage(dfaSpec, 5), [dfaSpec]);
+  const dfaMinimization = useMemo(() => minimizeDfa(dfaSpec), [dfaSpec]);
+  const setDfaCell = (state: string, key: string, target: string) =>
+    setDfaDelta((prev) => {
+      const base = prev ?? dfaBase.delta;
+      return { ...base, [state]: { ...base[state], [key]: target } };
+    });
 
   const [mealyId, setMealyId] = useState<MealyId>('threeOnes');
   const [mealyInput, setMealyInput] = useState<string>('10111');
@@ -485,6 +507,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
                       const next = e.target.value as DfaId;
                       setDfaId(next);
                       setDfaInput(DFA_DEFAULTS[next].sample);
+                      setDfaDelta(null);
                     }}
                     className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   >
@@ -568,6 +591,204 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
                         )}
                       </tbody>
                     </table>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                          Transition table f(state, symbol)
+                        </h4>
+                        <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                          {dfaSpec.language} — every cell is editable, so you can build a machine from
+                          scratch and have the lab check it against the definition.
+                        </p>
+                      </div>
+                      {dfaDelta && (
+                        <button
+                          type="button"
+                          onClick={() => setDfaDelta(null)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                        >
+                          <RotateCcw size={13} />
+                          Reset to course table
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+                      <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
+                        <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
+                          <tr>
+                            <th className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">state</th>
+                            {dfaSpec.classes.map((c) => (
+                              <th key={c.key} className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">
+                                {c.key}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200 bg-white text-slate-700 dark:divide-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                          {dfaSpec.states.map((s) => (
+                            <tr key={s}>
+                              <td className="px-3 py-2 font-bold text-slate-900 dark:text-slate-100">
+                                {s}
+                                {s === dfaSpec.start && (
+                                  <span className="ml-2 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
+                                    start
+                                  </span>
+                                )}
+                                {dfaSpec.accepting.includes(s) && (
+                                  <span className="ml-2 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                                    final
+                                  </span>
+                                )}
+                              </td>
+                              {dfaSpec.classes.map((c) => (
+                                <td key={c.key} className="px-2 py-1.5">
+                                  <select
+                                    aria-label={`f(${s}, ${c.key})`}
+                                    value={dfaSpec.delta[s][c.key]}
+                                    onChange={(e) => setDfaCell(s, c.key, e.target.value)}
+                                    className={`w-full rounded-md border px-2 py-1 font-mono text-xs focus:outline-none ${
+                                      dfaSpec.accepting.includes(dfaSpec.delta[s][c.key])
+                                        ? 'border-teal-300 bg-teal-50 text-teal-900 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-200'
+                                        : 'border-slate-300 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                                    }`}
+                                  >
+                                    {dfaSpec.states.map((t) => (
+                                      <option key={t} value={t}>
+                                        {t}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div
+                      className={`mt-3 rounded-lg border p-3 text-xs leading-relaxed ${
+                        dfaConformance.ok
+                          ? 'border-teal-200 bg-teal-50/70 text-teal-900 dark:border-teal-900/70 dark:bg-teal-950/35 dark:text-teal-200'
+                          : 'border-red-200 bg-red-50 text-red-800 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300'
+                      }`}
+                    >
+                      {dfaConformance.ok ? (
+                        <>
+                          Language check passed: all {dfaConformance.tested} words up to length{' '}
+                          {dfaConformance.maxLen} give the same verdict as the definition of L.
+                        </>
+                      ) : (
+                        <>
+                          <span className="font-semibold">
+                            {dfaConformance.mismatches.length} of {dfaConformance.tested} words up to
+                            length {dfaConformance.maxLen} disagree with the definition.
+                          </span>{' '}
+                          {dfaConformance.mismatches.slice(0, 3).map((m, i) => (
+                            <span key={i} className="mr-2 font-mono">
+                              {m.keys.length
+                                ? m.keys.join(m.keys[0].length === 1 ? '' : ' ')
+                                : 'λ'}{' '}
+                              →{' '}
+                              {m.got ? 'your table accepts' : 'your table rejects'}, L{' '}
+                              {m.expected ? 'accepts' : 'rejects'}
+                            </span>
+                          ))}
+                        </>
+                      )}
+                    </div>
+
+                    <div className="mt-3 grid gap-3 lg:grid-cols-2">
+                      <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                        <h5 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                          State equivalence (Myhill–Nerode)
+                        </h5>
+                        <ol className="mt-2 space-y-2">
+                          {dfaMinimization.rounds.map((r) => (
+                            <li key={r.index} className="text-xs text-slate-700 dark:text-slate-300">
+                              <span className="font-semibold">{r.label}</span>
+                              <div className="mt-1 flex flex-wrap gap-1.5 font-mono">
+                                {r.blocks.map((b, i) => (
+                                  <span
+                                    key={i}
+                                    className="rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 dark:border-slate-700 dark:bg-slate-800"
+                                  >
+                                    {`{ ${b.join(' , ')} }`}
+                                  </span>
+                                ))}
+                              </div>
+                            </li>
+                          ))}
+                        </ol>
+                        {dfaMinimization.unreachable.length > 0 && (
+                          <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">
+                            Unreachable from the start state: {dfaMinimization.unreachable.join(', ')} —
+                            they are dropped by the reduction.
+                          </p>
+                        )}
+                      </div>
+                      <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                        <h5 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                          Reduced machine
+                        </h5>
+                        {dfaMinimization.minimal && dfaMinimization.unreachable.length === 0 ? (
+                          <p className="mt-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                            All {dfaMinimization.classes.length} reachable states are pairwise
+                            distinguishable, so this table is already minimal. No two states can be
+                            merged without changing L(M).
+                          </p>
+                        ) : (
+                          <>
+                            <p className="mt-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                              {dfaMinimization.merged > 0
+                                ? `${dfaMinimization.merged} state${dfaMinimization.merged > 1 ? 's' : ''} merge${dfaMinimization.merged > 1 ? '' : 's'} → ${dfaMinimization.classes.length} states remain; all ${dfaMinimization.wordsChecked} words up to length 5 still get the same verdict (${dfaMinimization.wordMismatches} disagreements).`
+                                : `${dfaMinimization.classes.length} reachable states after dropping the unreachable ones.`}
+                            </p>
+                            <div className="mt-2 overflow-x-auto rounded border border-slate-200 dark:border-slate-700">
+                              <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
+                                <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
+                                  <tr>
+                                    <th className="border-b border-slate-200 px-2 py-1.5 dark:border-slate-700">block</th>
+                                    {dfaSpec.classes.map((c) => (
+                                      <th key={c.key} className="border-b border-slate-200 px-2 py-1.5 dark:border-slate-700">
+                                        {c.key}
+                                      </th>
+                                    ))}
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-200 bg-white text-slate-700 dark:divide-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                                  {dfaMinimization.classes.map((b) => {
+                                    const label = `⟨${b.join(',')}⟩`;
+                                    return (
+                                      <tr key={label}>
+                                        <td className="px-2 py-1.5 font-bold text-slate-900 dark:text-slate-100">
+                                          {label}
+                                          {b.includes(dfaSpec.start) && (
+                                            <span className="ml-1 text-[10px] font-semibold text-blue-700 dark:text-blue-300">→</span>
+                                          )}
+                                          {b.some((s) => dfaSpec.accepting.includes(s)) && (
+                                            <span className="ml-1 text-[10px] font-semibold text-teal-700 dark:text-teal-300">◎</span>
+                                          )}
+                                        </td>
+                                        {dfaSpec.classes.map((c) => (
+                                          <td key={c.key} className="px-2 py-1.5">
+                                            {dfaMinimization.reduced.delta[label]?.[c.key] ?? '—'}
+                                          </td>
+                                        ))}
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </>
               )}
