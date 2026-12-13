@@ -210,7 +210,7 @@ test('compendium contains all 12 tickets, 36 questions, >= 4.5 handwritten pages
       }
     }
   }
-  assert.equal(strategyCallouts, 24, 'raises as more questions gain a strategy callout');
+  assert.equal(strategyCallouts, 31, 'raises as more questions gain a strategy callout');
 
   assert.equal(totalQuestions, 36);
 });

@@ -185,6 +185,16 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             ],
             finalAnswer: 'Clears any n-bit word in n + 1 transitions using only 1 working state S1 and 1 stop state S0.',
           },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Write three columns, not one: the step number, the configuration with the head cell bracketed, and the exact quintuple you looked up. The tape alone proves nothing — the rule is the evidence that you read (state, symbol) instead of guessing the answer. Labs → “Turing Machine Tape” prints those same three columns, and every row is clickable, so you can jump back to the line you want to copy.',
+              'Follow the head, not the number. Mark which cell is under it on every line and check it moves exactly one cell (or zero for N). The incrementer spends its first four lines doing nothing but walking right over 1, 0, 1, 1 — students who can already see the carry coming skip the scan phase and lose those marks.',
+              'Predict the shape before you run it: +1 only turns a suffix of trailing 1s into 0s and the first 0 (or blank) to their left into a 1, so 1011 becomes 1100 in 10 steps and 111 becomes 1000 in 8 — the leading blank supplies the extra digit. If your tape still holds a 1 to the right of a digit you changed, you applied one quintuple twice.',
+              'Then verify it: load “Binary Incrementer (n → n + 1) — Ticket 5”, type 1011 and step with Prev / Next or Animate — the header names the quintuple used and the verdict line reads 1011₂ (11) → 1100₂ (12). Swap to “Prepend “0” to Word — Ticket 5 Exam Supplement” with 101 for the two-line official variant. Note the tape is drawn, not clickable: the input box is the only thing you edit. Type 1021 or leave it empty and the lab refuses with “Enter a binary number of 1–12 bits (0 and 1 only)” rather than inventing a run — the same discipline the protocol demands, since an undefined (state, symbol) pair is a fact to check, not to paper over.',
+            ],
+          },
         ],
       },
       {
@@ -562,6 +572,16 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             conclusion:
               'Even when two graphs are connected and share the exact same order, size, and k-regular degree sequence, cycle length (girth) and planarity separate them: Prism ≇ K₃,₃.',
           },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Decide which direction you are proving before you write a line. To show G₁ ≅ G₂ you must exhibit φ as explicit pairs and check every edge of G₁ lands on an edge of G₂ — and because |E₁| = |E₂|, that also settles all the non-edges, so say that in one sentence rather than leaving the marker to infer it. To show G₁ ≇ G₂ you need exactly one invariant where they disagree; hunting for a bijection that fails proves nothing.',
+              'Spend the invariants cheapest first: |V|, |E|, degree sequence, number of components, then girth and triangle counts, then χ, radius/diameter and planarity. Both disproofs on this page survive the first three checks — C₆ and C₃ ∪ C₃ are each 2-regular on 6 vertices with 6 edges, and the prism and K₃,₃ are each 3-regular on 6 vertices with 9 edges — so an answer that stops at “same degree sequence” is exactly where the mark is lost.',
+              'Use the matrix form as a check on yourself: A₂ = P · A₁ · Pᵀ says nothing more than “G₂ is G₁ with the rows and columns renamed”. Labs → “Graph Metrics” prints those renamed readings for whichever course graph is loaded — |V|, |E|, ∑d(v) = 2|E|, δ, Δ, rad, diam, Center, Periphery, χ and the degree sequence on the Metrics cards, the pair-by-pair common-neighbour counts on the 2-Step Walks A² tab — so any two graphs that differ anywhere must differ on a reading too.',
+              'Then draw both pictures on the Build Your Own plate (Graph Metrics → “Build Your Own Graph”, up to v₁₄). With Connect two, ring five corners 1-2-3-4-5-1 and read v, e / Σd(v) = 2e / components / radius / diameter / centre / cut vertices; then add the chords 1-3, 3-5, 5-2, 2-4, 4-1 and tap the rim pairs again to delete them. Every reading is unchanged while the red × crossings stay — crossings belong to your drawing, the readings belong to the graph, and that is the pentagon ≅ pentagram proof. For the hard direction, Plane Maps loads “Complete bipartite K₃,₃” with nine crossings and the verdict that it has no triangles, so the bound to cite is e ≤ 2v − 4 = 8 while e = 9: a bound on the graph, which is what actually separates it from a planar prism.',
+            ],
+          },
         ],
       },
     ],
@@ -669,6 +689,17 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
               'Databases & Filesystems: B+ trees guarantee O(log n) disk lookups; UNIX/Windows directory hierarchies and HTML DOM are rooted trees; chemistry uses trees to enumerate alkane isomers (e.g., butane vs. isobutane).',
               'Data Compression & Sorting Bounds: Huffman coding builds an optimal prefix-free binary tree; comparison sorting of 3 distinct elements forms a 6-leaf decision tree.',
               'Networking & Utility Design: Kruskal’s MST minimizes fiber-optic / power-grid cabling cost; IEEE 802.1D Spanning Tree Protocol prevents Ethernet broadcast storms.',
+            ],
+          },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Lead with the counts, not the picture: n vertices, n − 1 edges, connected, acyclic — any two of those force the third, and the six characterizations are that implication run in every direction. Name which one you are working from (“there is a unique simple path between every pair”) instead of drawing a tree and hoping it reads as one.',
+              'Use the arithmetic as a self-check before you draw anything: a forest on n vertices with k components has n − k edges, a full m-ary tree with i internal vertices has n = m·i + 1 and L = (m − 1)i + 1, and every tree satisfies ∑d(v) = 2(n − 1). That is exactly the C₄H₁₀ argument — 14 atoms and 13 bonds is a tree, and looking only at carbon leaves just two degree patterns, (2, 2, 1, 1) for butane and (3, 1, 1, 1) for isobutane.',
+              'Prove the leaves from a longest path, never from the picture: an endpoint of a longest simple path has degree 1, because any other neighbour would either extend the path or close a cycle. That one sentence is the Leaf Existence Theorem and it is what earns the “main facts” marks for “every tree with n ≥ 2 has at least two leaves”.',
+              'Then run both greedy algorithms and explain why the answers differ. In Labs → “Dijkstra, MST & Max-Flow”, the MST section switches between Kruskal’s Algorithm (Add Cheapest Acyclic) and Reverse-Delete (Remove Heaviest Cycle Edge) and steps one edge at a time: Kruskal prints “Add (A, B) of weight 3 — connects two disjoint components (1/5 edges)” and “Skip (C, E) of weight 4 — would form a cycle!”, Reverse-Delete prints “Delete heaviest cycle edge (B, E) of weight 10 — graph remains connected”, and both stop at total 24 — but with different trees (AB, CD, DE, BC, EF against AB, DE, CE, BC, EF). Point at the weight-4 tie, because that is the non-uniqueness the question is testing.',
+              'For the structural facts, use the plate: Labs → “Graph Metrics” → “Build Your Own Graph” prints components, radius / diameter, centre and cut vertices, so n corners joined by n − 1 edges that still report one component is a tree by inspection — and deleting any edge of it drops the plate to two components, which is characterization (5) made visible. The 3D lab’s “3D Full Binary Decision Tree (Height h = 3)” is the sorting picture: |V| = 15, |E| = 14, 8 leaves, so 2ʰ ≥ 6 forces h ≥ 3 comparisons.',
             ],
           },
         ],
@@ -862,6 +893,17 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             conclusion:
               'Maj(x, y, z) ∈ S (self-dual) and Maj ∈ M (monotone), making it a cornerstone example for Post’s Theorem in Ticket 9.',
           },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Give the count and the reason, not just the number: 2ⁿ rows and each row free to be 0 or 1, so there are 2^(2ⁿ) functions — 2, 4, 16, 256, 65,536 for n = 0…4. The same doubling is why n = 2 already fills the 16-row table above, and quoting the chain is what turns “256” into a supported answer.',
+              'Settle essential versus dummy by pairing rows instead of reading the formula: x is essential exactly where some row differs from the row with x flipped, so on the vector α(f) you compare the two halves for x, stride-2 pairs for y, and neighbours for z. A variable that never changes the output is fictitious and disappears from every canonical form — and say which comparison you made, because that is the proof.',
+              'Keep all three forms attached to one vector: PDNF is the disjunction of the minterms where f = 1 (no 1-rows means the constant 0), PCNF is the conjunction of the maxterms where f = 0 (no 0-rows means the constant 1), and the Zhegalkin polynomial comes from the Pascal XOR triangle whose left column is the coefficient list. Only the ANF needs no negation, so it is the form to reach for when a question bans ¬.',
+              'For the dual, show the two definitions agreeing rather than picking one silently: f* = ¬f(¬x, ¬y, ¬z) is the vector read backwards and flipped, while the Duality Principle’s swap ∧ ↔ ∨ and 0 ↔ 1 is the same map seen from the formula. Self-dual means the two vectors are identical — which is precisely why Maj = (0, 0, 0, 1, 0, 1, 1, 1) passes, every opposite pair summing to 1, while x → y fails.',
+              'Then rehearse it where the vector is the input: Labs → “Boolean ANF & Post” lets you click any bit of the 8-row truth table or load a preset such as “Majority Maj(x,y,z) = xy ∨ yz ∨ xz” and “Linear Parity x ⊕ y ⊕ z”, and the PDNF, PCNF, Pascal XOR triangle, dual vector, the Essential Variables card (each of x, y, z printed as Essential or Dummy) and the Post classes T₀, T₁, S, M, L all rebuild at once. Press “Load Dual f*”: a self-dual function is the one whose picture refuses to change, and implication visibly does change — the worked example above, checked in a single tap. Note L reads off the ANF degree (linear ⇔ degree ≤ 1), so parity is in L and Maj is not.',
+            ],
+          },
         ],
       },
     ],
@@ -970,6 +1012,17 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             conclusion:
               'Together, Adders, MUXes, Decoders, Comparators, Majority Voters, and Latches form the complete foundation of digital computer architecture.',
           },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Open with the model, not the drawing: a combinational network is a DAG whose sources are the primary inputs, whose internal nodes are gates from a stated basis Ω, and whose sinks are the outputs. Say acyclic first, because memorylessness and the finite propagation delay both follow from it — and it is the sentence that separates this answer from the SR-latch contrast at the end.',
+              'Report the two costs separately, because they are marked separately: size S(C) counts gates (silicon area, power) while depth D(C) is the longest input-to-output path (the critical path, hence the clock period). Then define fan-in (inputs entering one gate) and fan-out (downstream gate inputs driven by one wire) and keep them out of the depth argument — a wire can have fan-out 3 without adding a single gate of delay.',
+              'Read the 7-gate catalogue as vectors plus one asymmetry. Every gate is its truth vector, and NAND (1, 1, 1, 0) is just the AND vector (0, 0, 0, 1) flipped while NOR (1, 0, 0, 0) is the OR vector (0, 1, 1, 1) flipped. The asymmetry is the cost of the two universal bases: ¬x costs 1 either way, x ∧ y costs 2 NANDs but 3 NORs, x ∨ y costs 3 NANDs but 2 NORs, and XOR is 4 NANDs against 5 NORs. Quote the count — “NAND-only” without a number is a claim, not a synthesis.',
+              'For the standard blocks write the output equations before anything else: full-adder S = x ⊕ y ⊕ c_in and C_out = (x ∧ y) ∨ (c_in ∧ (x ⊕ y)), then check 2·C_out + S = x + y + c_in on every row; MUX Y = (¬s ∧ d₀) ∨ (s ∧ d₁), which is Shannon’s expansion around s and is why a MUX tree realizes any function; 2-to-4 decoder outputs are the four minterms of (a₁, a₀), so exactly one is 1; comparator Eq = (a₁ ↔ b₁) ∧ (a₀ ↔ b₀), 3 gates and depth 2.',
+              'Then check yourself in Labs → “Logic Gates & Circuits”. The Simulator tab holds this ticket’s networks — Figure 8.2, the exam circuit, the 1-bit full-adder, the 2-to-1 MUX, the majority voter — with clickable input pins, a header that prints the gate count and depth, and a clickable truth table locked to the same inputs. The Explorer tab is the 7-gate catalogue with each vector and its NAND/NOR re-synthesis. The Builder tab lets you wire G₁ and G₂ from p, q, r, their negations or the constants and a third gate from those two, then prints the vector α(F), the formula F(p, q, r) and the active-gate count, so a claimed gate count is something you measured. Feedback is the one thing no tab shows, which is exactly the SR-latch point: cross-coupling two NORs creates a directed cycle and level-by-level evaluation stops being defined.',
+            ],
+          },
         ],
       },
       {
@@ -1071,6 +1124,17 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             conclusion:
               'Boolean simplification cuts gate count by 67% (area & power) and doubles maximum clock speed by halving critical-path depth from 4 to 2!',
           },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Label the wires in topological order before you compute a single bit. Level 1 holds the gates fed only by primary inputs (w₁ = B̄), level 2 the gates fed by those (w₂ = A ∧ B̄, w₃ = B ⊕ C, w₄ = ¬(A ∧ C)), level 3 gives w₅, level 4 gives Y. Every line may depend only on a name already written down — a wire computed from a same-level wire is the mistake that quietly corrupts the entire table.',
+              'Fill the table one wire down all 8 rows rather than one row across. A column is one gate evaluated eight times, so a slip appears as a broken pattern (w₄ = ¬(A ∧ C) must be 1 on every row with A = 0, for instance) instead of as an unexplained row. Then hand-check the two spotlight vectors (1,1,0) and (1,0,1) straight off the diagram, which is where a misread gate type gets caught.',
+              'Treat the output vector as the object you are simplifying, not the formula: Figure 8.2 reads (0, 1, 1, 0, 1, 0, 1, 0) and (A ∨ B) ⊕ C gives the same eight bits, so equivalence is a column comparison and not a matter of opinion. Splitting on C is the quickest route — with C = 1 the NAND term forces A = 0 and leaves Ā ∧ B̄ ∧ C, with C = 0 it is inert and (A ∧ B̄) ∨ B collapses to A ∨ B.',
+              'Report the saving in both currencies, because the audit asks for both: size 6 gates → 2 and depth 4 → 2, with the critical path named (B → NOT → AND₁ → OR → AND₂) and each number tied to what it buys — area and power for size, clock period for depth. Fewer gates at the same depth is half an answer.',
+              'Then let the lab grade the claim. In Labs → “Logic Gates & Circuits”, the Simulator tab loads Figure 8.2, the exam circuit and Test #3/#4 with clickable input pins, lit wires, a signal pill on every internal wire and a truth table locked to the same network. On the Builder tab set the target to “Ticket 8 Fig 8.2: (p ∨ q) ⊕ r”, then wire G₁ = p ∨ q and feed G₃ with G₁ and r: the bar prints α(F) = (01101010), the formula, and EQUIVALENT — Matches (p ∨ q) ⊕ r on all 8/8 rows. Wire it wrongly and the panel says NOT EQUIVALENT with how many rows match plus the first disagreeing (p, q, r), and the button beside it throws the switches onto exactly that row — the counterexample is handed to you rather than hunted for. The “NAND-Only Ticket 8” template does the same job for (p ∧ ¬q) ∨ ¬r = (p ↑ ¬q) ↑ r in three gates.',
+            ],
+          },
         ],
       },
       {
@@ -1147,6 +1211,17 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             ],
             conclusion:
               'Changing F to (F₁ × S₂) ∪ (S₁ × F₂) on the exact same transition diagram immediately builds the union L(M₁) ∪ L(M₂)!',
+          },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Name the five components and what each state remembers before you draw: M = (S, I, f, s₀, F), and one clause per state — “s₀ nothing read yet, a name must begin with a letter”, “s₁ a legal identifier so far”, “s₂ already invalid”. The table then follows from the meanings instead of from a picture, and the marker can see that s₂ was reasoned out rather than bolted on.',
+              'Treat completeness as a separate claim from correctness. A missing arrow is an undefined transition, not a rejection, so a machine over two symbol classes needs two arrows out of every state: 3 × 2 = 6 cells for Figure 8.3. Once a trap exists, f(s₂, σ) = s₂ for every σ, which is exactly why “9var” is condemned by its first character and no suffix can repair it.',
+              'Do the complement in the right order: make the machine complete first, then swap F for S \\ F on the same arrows. That single change turns the acceptor into its negation — and it is why s₀ ∈ Fᶜ makes λ accepted by Mᶜ while M rejects it, since the start state is never reached “after reading” anything. Flipping an incomplete table does not negate the language; it changes which words are even defined.',
+              'For products, give the recipe and then two traces, one accepted and one rejected: |S₁| × |S₂| states, start (s₀, s₀), transitions componentwise f((p, q), x) = (f₁(p, x), f₂(q, x)), and F = F₁ × F₂ for the intersection. Then say that the identical diagram with F = (F₁ × S₂) ∪ (S₁ × F₂) is the union — the construction is what you are graded on, so showing w = 001 accepted and w = 01 rejected proves the two halves behave differently.',
+              'Then run the real machine. In Labs → “DFA & Mealy FSM”, the acceptor tab loads “Program identifier lexer [a-zA-Z][a-zA-Z0-9]*”, which is Figure 8.3, and its columns are the symbol classes Letter and Digit rather than single bits — that is why the table has 6 cells. Type 9var and the trace prints f(s₀, Digit) = s₂, f(s₂, Letter) = s₂ … ending REJECTED; clear the field and the row says the empty string λ stayed in the start state s₀. Every cell is a dropdown of states, so you cannot leave an arrow missing while you rebuild a machine, and the panel underneath compares your table against the definition of L over all words up to the length it prints, naming each mismatching word. The State equivalence panel also lists any state unreachable from s₀ — the dead-weight check on the machine you just wrote.',
+            ],
           },
         ],
       },
