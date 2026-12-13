@@ -1,15 +1,53 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
+import { CheckCircle2, RotateCcw, Sparkles, Wand2, XCircle } from 'lucide-react';
 import {
   analyzeBoolean3,
   BOOLEAN_PRESETS,
+  checkKMapCover,
   checkPostCompleteness,
+  KMAP_COLS,
+  solveKMap,
   STANDARD_POST_FUNCTIONS,
   type Bit,
   type PostBasisFunction,
 } from '../utils/labAlgorithms';
 
 const MONOMIAL_LABELS = ['1', 'z', 'y', 'yz', 'x', 'xz', 'xy', 'xyz'] as const;
+
+// Geometry of the 2 x 4 Karnaugh plate, mirrored on the course map: x down the side, yz in Gray code across.
+const K_HEAD_W = 46;
+const K_HEAD_H = 34;
+const K_CELL_W = 78;
+const K_CELL_H = 58;
+const K_GAP = 10;
+const kColX = (c: number) => K_HEAD_W + K_GAP + c * (K_CELL_W + K_GAP);
+const kRowY = (r: number) => K_HEAD_H + K_GAP + r * (K_CELL_H + K_GAP);
+const K_PLATE_W = kColX(3) + K_CELL_W;
+const K_PLATE_H = kRowY(1) + K_CELL_H;
+const K_COLORS = ['#2563eb', '#0d9488', '#c2410c', '#7c3aed', '#be123c', '#4d7c0f', '#0e7490', '#a16207'];
+
+/** Cell index -> column of the Gray-code map (00 01 11 10). */
+const kColOf = (cell: number) => KMAP_COLS.indexOf((cell & 3).toString(2).padStart(2, '0'));
+const kRowOf = (cell: number) => (cell < 4 ? 0 : 1);
+
+/** Contiguous horizontal runs a block occupies, so wrap-around pairs draw as two loops. */
+function kRuns(cells: number[]) {
+  const runs: Array<{ row: number; c0: number; c1: number }> = [];
+  for (const row of [0, 1]) {
+    const cols = cells
+      .filter((c) => kRowOf(c) === row)
+      .map(kColOf)
+      .sort((a, b) => a - b);
+    let i = 0;
+    while (i < cols.length) {
+      let j = i;
+      while (j + 1 < cols.length && cols[j + 1] === cols[j] + 1) j++;
+      runs.push({ row, c0: cols[i], c1: cols[j] });
+      i = j + 1;
+    }
+  }
+  return runs;
+}
 
 export function BooleanPostLab() {
   const [presetId, setPresetId] = useState<string>(BOOLEAN_PRESETS[0].id);
@@ -18,6 +56,22 @@ export function BooleanPostLab() {
   const [includeCustomInBasis, setIncludeCustomInBasis] = useState<boolean>(false);
 
   const analysis = useMemo(() => analyzeBoolean3(vector), [vector]);
+  const kmap = useMemo(() => solveKMap(vector), [vector]);
+  const [pickedIds, setPickedIds] = useState<string[]>([]);
+
+  const picked = kmap.primes.filter((p) => pickedIds.includes(p.id));
+  const kCover = checkKMapCover(vector, picked);
+  const kMinimal =
+    kCover.equivalent && picked.length === kmap.bestTermCount && kCover.literalCount === kmap.bestLiteralCount;
+
+  const applyVector = (next: Bit[], preset: string) => {
+    setPresetId(preset);
+    setVector(next);
+    setPickedIds([]);
+  };
+
+  const toggleGroupId = (id: string) =>
+    setPickedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   const activeBasisFunctions = useMemo<PostBasisFunction[]>(() => {
     const list = STANDARD_POST_FUNCTIONS.filter((fn) => selectedBasisIds.includes(fn.id));
@@ -37,8 +91,10 @@ export function BooleanPostLab() {
   );
 
   const toggleBit = (idx: number) => {
-    setPresetId('custom');
-    setVector((prev) => prev.map((b, i) => (i === idx ? (b === 1 ? 0 : 1) : b)));
+    applyVector(
+      vector.map((b, i) => (i === idx ? ((b === 1 ? 0 : 1) as Bit) : b)),
+      'custom'
+    );
   };
 
   const toggleBasisFn = (id: string) => {
@@ -50,8 +106,7 @@ export function BooleanPostLab() {
   const loadPreset = (id: string) => {
     const found = BOOLEAN_PRESETS.find((p) => p.id === id);
     if (!found) return;
-    setPresetId(found.id);
-    setVector([...found.vector]);
+    applyVector([...found.vector], found.id);
   };
 
   return (
@@ -66,7 +121,8 @@ export function BooleanPostLab() {
           </h2>
           <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
             Click any bit in the 8-row truth table or load an exam preset to compute PDNF, PCNF,
-            Pascal XOR Triangle, Dual f*, essential variables, and Post classes T₀, T₁, S, M, L.
+            Pascal XOR Triangle, Dual f*, essential variables, Post classes T₀, T₁, S, M, L — and
+            minimize f on an interactive 3-variable Karnaugh map.
           </p>
         </div>
 
@@ -101,8 +157,7 @@ export function BooleanPostLab() {
             <button
               type="button"
               onClick={() => {
-                setPresetId('custom');
-                setVector((prev) => prev.map((b) => (b === 1 ? 0 : 1)));
+                applyVector(vector.map((b) => (b === 1 ? 0 : 1)), 'custom');
               }}
               className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
@@ -111,8 +166,7 @@ export function BooleanPostLab() {
             <button
               type="button"
               onClick={() => {
-                setPresetId('custom');
-                setVector([...analysis.dualVector]);
+                applyVector(analysis.dualVector, 'custom');
               }}
               className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
@@ -293,6 +347,248 @@ export function BooleanPostLab() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Karnaugh Map Minimization Workbench */}
+      <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/60">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
+          <div className="min-w-0">
+            <h3 className="font-serif text-base font-bold text-slate-900 dark:text-slate-100">
+              Karnaugh Map &amp; Minimal DNF (Ticket 7 Q2)
+            </h3>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              The plate keeps the course layout: x down the side, yz in Gray code across, so
+              neighbours always differ in one letter. Blocks wrap left&#8596;right, top&#8596;bottom
+              and around the four corners. Tap a 1-cell to flip it, tap a block below to lay the loop.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setPickedIds(kmap.essentialIds)}
+              disabled={kmap.essentialIds.length === 0}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <Sparkles className="h-3 w-3" />
+              Force essentials
+            </button>
+            <button
+              type="button"
+              onClick={() => setPickedIds((kmap.best[0] ?? []).map((t) => t.id))}
+              disabled={kmap.best.length === 0}
+              className="inline-flex items-center gap-1 rounded-lg border border-teal-300 bg-white px-2.5 py-1 text-xs font-semibold text-teal-800 hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-teal-800 dark:bg-slate-800 dark:text-teal-300 dark:hover:bg-teal-950/60"
+            >
+              <Wand2 className="h-3 w-3" />
+              Show a minimal cover
+            </button>
+            <button
+              type="button"
+              onClick={() => setPickedIds([])}
+              disabled={picked.length === 0}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              Clear loops
+            </button>
+          </div>
+        </div>
+
+        {vector.every((b) => b === 0) ? (
+          <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+            No 1-cells: f is identically 0, so the minimal DNF is the constant <span className="font-mono text-blue-700 dark:text-blue-400">f = 0</span> and
+            there is nothing to group. Flip a cell to start a map.
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-start gap-5">
+            <div className="relative shrink-0" style={{ width: K_PLATE_W, height: K_PLATE_H }}>
+              <div
+                className="absolute flex items-center justify-center font-mono text-[11px] text-slate-500 dark:text-slate-400"
+                style={{ left: 0, top: 0, width: K_HEAD_W, height: K_HEAD_H }}
+              >
+                {'x \\ yz'}
+              </div>
+              {KMAP_COLS.map((c, i) => (
+                <div
+                  key={c}
+                  className="absolute flex items-center justify-center rounded-md bg-slate-200 font-mono text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  style={{ left: kColX(i), top: 0, width: K_CELL_W, height: K_HEAD_H }}
+                >
+                  {c}
+                </div>
+              ))}
+              {[0, 1].map((r) => (
+                <div
+                  key={r}
+                  className="absolute flex items-center justify-center rounded-md bg-slate-200 font-mono text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  style={{ left: 0, top: kRowY(r), width: K_HEAD_W, height: K_CELL_H }}
+                >
+                  x={r}
+                </div>
+              ))}
+              {vector.map((b, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => toggleBit(i)}
+                  aria-pressed={b === 1}
+                  aria-label={`Cell m${i} is ${b}`}
+                  className={`absolute flex flex-col items-center justify-center rounded-lg border font-mono transition ${
+                    b === 1
+                      ? 'border-blue-700 bg-blue-700 text-white shadow-xs dark:border-blue-500 dark:bg-blue-600'
+                      : 'border-slate-300 bg-white text-slate-400 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-600 dark:hover:bg-slate-800'
+                  }`}
+                  style={{ left: kColX(kColOf(i)), top: kRowY(kRowOf(i)), width: K_CELL_W, height: K_CELL_H }}
+                >
+                  <span className={`text-[10px] ${b === 1 ? 'text-blue-100' : 'text-slate-500 dark:text-slate-500'}`}>
+                    m{i} {i.toString(2).padStart(3, '0')}
+                  </span>
+                  <span className="text-xl leading-tight font-bold">{b}</span>
+                </button>
+              ))}
+              {picked.flatMap((t, gi) => {
+                const color = K_COLORS[gi % K_COLORS.length];
+                return kRuns(t.cells).map((run, ri) => (
+                  <div
+                    key={`${t.id}-${ri}`}
+                    className="pointer-events-none absolute"
+                    style={{
+                      left: kColX(run.c0) - 5,
+                      top: kRowY(run.row) - 5,
+                      width: kColX(run.c1) + K_CELL_W - kColX(run.c0) + 10,
+                      height: K_CELL_H + 10,
+                      border: `2px solid ${color}`,
+                      borderRadius: 16,
+                      background: `${color}1f`,
+                    }}
+                  >
+                    {ri === 0 && (
+                      <span
+                        className="absolute -top-2 left-2 rounded px-1.5 py-px font-mono text-[10px] font-bold text-white"
+                        style={{ background: color }}
+                      >
+                        {t.term}
+                      </span>
+                    )}
+                  </div>
+                ));
+              })}
+            </div>
+
+            <div className="min-w-[240px] flex-1 space-y-3">
+              <div className="text-xs font-bold tracking-wide text-slate-600 uppercase dark:text-slate-400">
+                Prime implicants ({kmap.primes.length}) — the largest legal blocks
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {kmap.primes.map((p) => {
+                  const gi = pickedIds.indexOf(p.id);
+                  const on = gi >= 0;
+                  const color = on ? K_COLORS[gi % K_COLORS.length] : undefined;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => toggleGroupId(p.id)}
+                      aria-pressed={on}
+                      className={`rounded-lg border px-3 py-1.5 text-left font-mono text-xs transition ${
+                        on
+                          ? 'text-white shadow-xs'
+                          : 'bg-white text-slate-800 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                      style={on ? { borderColor: color, background: color } : { borderColor: '#cbd5e1' }}
+                    >
+                      <div className="flex items-center gap-1.5 font-bold">
+                        {p.term}
+                        {kmap.essentialIds.includes(p.id) && (
+                          <span
+                            className={`rounded px-1 text-[9px] uppercase ${
+                              on ? 'bg-white/25' : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
+                            }`}
+                          >
+                            essential
+                          </span>
+                        )}
+                      </div>
+                      <div className={`text-[10px] ${on ? 'text-white/80' : 'text-slate-500 dark:text-slate-400'}`}>
+                        {p.shape} over {p.cells.map((c) => `m${c}`).join(', ')}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div
+                className={`flex items-start gap-2.5 rounded-lg border p-3.5 text-sm font-semibold ${
+                  kMinimal
+                    ? 'border-teal-300 bg-teal-50 text-teal-900 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-200'
+                    : picked.length === 0
+                      ? 'border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                      : kCover.equivalent
+                        ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200'
+                        : 'border-red-300 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950/50 dark:text-red-200'
+                }`}
+              >
+                {kMinimal ? (
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-700 dark:text-teal-400" />
+                ) : picked.length === 0 ? (
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
+                ) : (
+                  <XCircle
+                    className={`mt-0.5 h-4 w-4 shrink-0 ${
+                      kCover.equivalent ? 'text-amber-700 dark:text-amber-400' : 'text-red-700 dark:text-red-400'
+                    }`}
+                  />
+                )}
+                <span>
+                  {picked.length === 0
+                    ? `Nothing looped yet. The minimum for this map is ${kmap.bestTermCount} term${
+                        kmap.bestTermCount === 1 ? '' : 's'
+                      } using ${kmap.bestLiteralCount} literal${kmap.bestLiteralCount === 1 ? '' : 's'}.`
+                    : kCover.verdict}
+                  {picked.length > 0 && kCover.equivalent && !kMinimal &&
+                    ` It is correct but not minimal — ${kmap.bestTermCount} terms with ${kmap.bestLiteralCount} literals is the smallest.`}
+                </span>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+                  <div className="text-[11px] font-semibold text-slate-500 uppercase dark:text-slate-400">
+                    Your loops
+                  </div>
+                  <div className="mt-1 break-words font-mono text-sm font-bold text-slate-900 dark:text-slate-100">
+                    {kCover.expression === '0' ? '—' : kCover.expression}
+                  </div>
+                  <div className="mt-1 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                    {picked.length} term{picked.length === 1 ? '' : 's'} · {kCover.literalCount} literal
+                    {kCover.literalCount === 1 ? '' : 's'}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-900 dark:bg-blue-950/50">
+                  <div className="text-[11px] font-semibold text-blue-700 uppercase dark:text-blue-300">
+                    Minimal DNF (engine-checked)
+                  </div>
+                  <div className="mt-1 break-words font-mono text-sm font-bold text-blue-900 dark:text-blue-200">
+                    f = {kmap.expression}
+                  </div>
+                  <div className="mt-1 font-mono text-[11px] text-blue-700 dark:text-blue-300">
+                    {kmap.bestTermCount} term{kmap.bestTermCount === 1 ? '' : 's'} · {kmap.bestLiteralCount} literal
+                    {kmap.bestLiteralCount === 1 ? '' : 's'} · {kmap.essentialIds.length}/{kmap.primes.length} essential ·{' '}
+                    {kmap.best.length} minimal cover{kmap.best.length === 1 ? '' : 's'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {vector.some((b) => b === 1) && (
+          <ol className="space-y-1.5 border-t border-slate-200 pt-3 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
+            {kmap.steps.map((step, i) => (
+              <li key={i} className="flex gap-2">
+                <span className="font-mono font-bold text-blue-700 dark:text-blue-400">{i + 1}.</span>
+                <span>{step}</span>
+              </li>
+            ))}
+          </ol>
+        )}
       </div>
 
       {/* Post Functional Completeness Basis Checker */}

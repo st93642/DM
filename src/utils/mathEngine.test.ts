@@ -35,17 +35,22 @@ import {
 import {
   BOOLEAN_PRESETS,
   GRAPH_SANDBOX_PRESETS,
+  KMAP_COLS,
   PLANE_PRESETS,
   SPATIAL_GRAPH_MODELS,
   STANDARD_POST_FUNCTIONS,
   analyzeBoolean3,
   analyzePlaneEmbedding,
+  checkKMapCover,
   checkPostCompleteness,
   computeBfsFromVertex,
   computeGraphMetrics,
   evaluateAnfAt,
+  listKMapImplicants,
   runHavelHakimi,
+  solveKMap,
   validateColoring,
+  type Bit,
   type PlanePresetId,
 } from './labAlgorithms';
 import {
@@ -417,6 +422,157 @@ test('Boolean ANF, Post closed-class analyzer, and functional completeness engin
   const monotoneOnly = checkPostCompleteness(pick(['and', 'or', 'c0', 'c1']));
   assert.equal(monotoneOnly.complete, false);
   assert.deepEqual(monotoneOnly.trappedClasses, ['M']);
+});
+
+test('Karnaugh map engine recovers the course minimal DNFs and the true optimum on every 3-variable function', () => {
+  const BAR = String.fromCharCode(0x0304);
+  const lit = (v: 'x' | 'y' | 'z', on: boolean) => (on ? v : v + BAR);
+  const join = (...terms: string[]) => terms.join(' \u2228 ');
+  const preset = (id: string) => BOOLEAN_PRESETS.find((p) => p.id === id)!.vector as Bit[];
+  const onesOf = (v: readonly Bit[]) => v.flatMap((b, i) => (b ? [i] : []));
+
+  // Ticket 7 Q2 worked answer: f2 = 1 on m0, m3, m7.
+  const f2 = solveKMap(preset('t7-f2'));
+  assert.deepEqual(onesOf(preset('t7-f2')), [0, 3, 7]);
+  assert.deepEqual(f2.primes.map((p) => p.term), [lit('x', false) + lit('y', false) + lit('z', false), 'yz']);
+  assert.equal(f2.expression, join(lit('x', false) + lit('y', false) + lit('z', false), 'yz'));
+  assert.deepEqual(f2.essentialIds, f2.primes.map((p) => p.id));
+  assert.deepEqual([f2.bestTermCount, f2.bestLiteralCount, f2.best.length], [2, 5, 1]);
+
+  // Ticket 7 exam variant m0,m2,m6,m7: yz-bar is a legal prime but redundant in the minimum.
+  const t7 = solveKMap(preset('t7-exam'));
+  assert.deepEqual(
+    t7.primes.map((p) => p.term),
+    [lit('x', false) + lit('z', false), lit('y', true) + lit('z', false), lit('x', true) + lit('y', true)]
+  );
+  assert.equal(t7.expression, join(lit('x', false) + lit('z', false), lit('x', true) + lit('y', true)));
+  assert.equal(t7.bestTermCount, 2);
+  assert.equal(t7.bestLiteralCount, 4);
+  assert.equal(t7.best.length, 1);
+  assert.equal(t7.essentialIds.length, 2);
+  const redundant = t7.primes.find((p) => !t7.essentialIds.includes(p.id))!;
+  assert.equal(checkKMapCover(preset('t7-exam'), t7.primes).equivalent, true);
+  assert.equal(
+    solveKMap(preset('t7-exam')).best.some((cover) => cover.some((t) => t.id === redundant.id)),
+    false
+  );
+
+  // Majority / consensus: three essential pairs, no way down from 6 literals.
+  const maj = solveKMap(preset('maj'));
+  assert.deepEqual(maj.primes.map((p) => p.term), ['yz', 'xz', 'xy']);
+  assert.deepEqual([maj.bestTermCount, maj.bestLiteralCount, maj.essentialIds.length], [3, 6, 3]);
+
+  // Parity: no two 1-cells are adjacent, so every prime is a lone minterm.
+  const parity = solveKMap(preset('parity3'));
+  assert.deepEqual(onesOf(preset('parity3')), [1, 2, 4, 7]);
+  assert.deepEqual(parity.primes.map((p) => p.size), [1, 1, 1, 1]);
+  assert.deepEqual([parity.bestTermCount, parity.bestLiteralCount], [4, 12]);
+
+  // Sheffer stroke: three quads, and De Morgan falls out at 3 literals.
+  const nand = solveKMap(preset('nand3'));
+  assert.deepEqual(nand.primes.map((p) => p.term), [lit('x', false), lit('y', false), lit('z', false)]);
+  assert.equal(nand.expression, join(lit('x', false), lit('y', false), lit('z', false)));
+  assert.deepEqual([nand.bestTermCount, nand.bestLiteralCount], [3, 3]);
+
+  // Ticket 8 network function: (x and not y) or not z.
+  const t8 = solveKMap(preset('t8-exam'));
+  assert.equal(t8.expression, join(lit('z', false), lit('x', true) + lit('y', false)));
+  assert.deepEqual([t8.bestTermCount, t8.bestLiteralCount, t8.essentialIds.length], [2, 3, 2]);
+
+  // Degenerate maps.
+  const zeros = solveKMap([0, 0, 0, 0, 0, 0, 0, 0] as Bit[]);
+  assert.equal(zeros.expression, '0');
+  assert.deepEqual(zeros.primes, []);
+  assert.deepEqual(zeros.best, []);
+  const ones = solveKMap([1, 1, 1, 1, 1, 1, 1, 1] as Bit[]);
+  assert.equal(ones.expression, '1');
+  assert.deepEqual([ones.primes.length, ones.bestTermCount, ones.bestLiteralCount], [1, 1, 0]);
+
+  // The cyclic prime-implicant chart: nothing is forced, two covers tie at 3 terms / 6 literals.
+  const cyclic = solveKMap([1, 1, 1, 0, 0, 1, 1, 1] as Bit[]);
+  assert.equal(cyclic.primes.length, 6);
+  assert.deepEqual(cyclic.primes.map((p) => p.size), [2, 2, 2, 2, 2, 2]);
+  assert.deepEqual(cyclic.essentialIds, []);
+  assert.deepEqual([cyclic.bestTermCount, cyclic.bestLiteralCount, cyclic.best.length], [3, 6, 2]);
+
+  // Gray layout of the plate: adjacent columns and the two rows differ in exactly one letter.
+  const grid = f2.grid;
+  assert.deepEqual(grid, [[0, 1, 3, 2], [4, 5, 7, 6]]);
+  for (let c = 0; c + 1 < 4; c++) {
+    assert.equal(KMAP_COLS[c], (grid[0][c] & 3).toString(2).padStart(2, '0'));
+    const flip = grid[0][c] ^ grid[0][c + 1];
+    assert.equal(flip & (flip - 1), 0);
+    assert.equal(grid[1][c], grid[0][c] + 4);
+  }
+
+  // Independent ground truth: maximal terms by set inclusion (not single-letter relaxation),
+  // then the smallest cover searched over that chart.
+  const terms: Array<{ cells: number[]; lits: number }> = [];
+  for (let mask = 0; mask < 8; mask++) {
+    for (let values = 0; values < 8; values++) {
+      if (values & ~mask) continue;
+      const cells: number[] = [];
+      for (let i = 0; i < 8; i++) if ((i & mask) === (values & mask)) cells.push(i);
+      terms.push({ cells, lits: (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1) });
+    }
+  }
+  for (let v = 0; v < 256; v++) {
+    const vector = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ((v >> i) & 1) as Bit);
+    const ones = onesOf(vector);
+    const sol = solveKMap(vector);
+    if (ones.length === 0) {
+      assert.equal(sol.expression, '0');
+      continue;
+    }
+    const legal = terms.filter((t) => t.cells.every((c) => vector[c] === 1));
+    const chart = legal.filter(
+      (p) => !legal.some((q) => q !== p && q.cells.length > p.cells.length && p.cells.every((c) => q.cells.includes(c)))
+    );
+    let bestTerms = Infinity;
+    let bestLits = Infinity;
+    for (let combo = 1; combo < 1 << chart.length; combo++) {
+      const sel = chart.filter((_, j) => combo & (1 << j));
+      const count = sel.length;
+      const lits = sel.reduce((a, t) => a + t.lits, 0);
+      if (count > bestTerms || (count === bestTerms && lits >= bestLits)) continue;
+      if (!ones.every((c) => sel.some((t) => t.cells.includes(c)))) continue;
+      bestTerms = count;
+      bestLits = lits;
+    }
+    assert.deepEqual(
+      [sol.bestTermCount, sol.bestLiteralCount],
+      [bestTerms, bestLits],
+      `${v}: optimum over the independent chart`
+    );
+    const reach = new Set(sol.primes.flatMap((p) => p.cells));
+    assert.ok(ones.every((c) => reach.has(c)), `${v}: 1-cell unreachable by primes`);
+    for (const cover of sol.best) {
+      assert.deepEqual(
+        [...new Set(cover.flatMap((t) => t.cells))].sort((a, b) => a - b),
+        ones,
+        `${v}: cover ${cover.map((t) => t.term)} does not reproduce f`
+      );
+    }
+    assert.equal(checkKMapCover(vector, sol.best[0]).equivalent, true, `${v}: own cover rejected`);
+  }
+
+  // Every listed implicant really implies f = 1, and only maximal ones are called prime.
+  const imp = listKMapImplicants(preset('t7-exam'));
+  assert.ok(imp.every((t) => t.cells.every((c) => preset('t7-exam')[c] === 1)));
+  assert.ok(imp.length > t7.primes.length);
+  for (const p of t7.primes) {
+    assert.ok(!imp.some((q) => q.cells.length > p.cells.length && p.cells.every((c) => q.cells.includes(c))));
+  }
+
+  // The student checker rejects a short cover and a block that fires on a 0-cell.
+  const short = checkKMapCover(preset('t7-f2'), [f2.primes[1]]);
+  assert.equal(short.equivalent, false);
+  assert.deepEqual(short.missing, [0]);
+  const doctored = { ...f2.primes[1], cells: [3, 7, 4] };
+  const wrong = checkKMapCover(preset('t7-f2'), [f2.primes[0], doctored]);
+  assert.equal(wrong.equivalent, false);
+  assert.deepEqual(wrong.extra, [4]);
+  assert.equal(checkKMapCover(preset('t7-f2'), f2.primes).equivalent, true);
 });
 
 test('Graph metrics, coloring validation, and Havel-Hakimi algorithm match all course examples', () => {

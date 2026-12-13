@@ -259,6 +259,253 @@ export function checkPostCompleteness(functions: PostBasisFunction[]): PostCompl
 }
 
 // ============================================================================
+// 1B. KARNAUGH MAP & MINIMAL DNF (Ticket 7 Q2 · 3 variables, Gray-code map)
+// ============================================================================
+
+const KMAP_VARS = ['x', 'y', 'z'];
+const MACRON = String.fromCharCode(0x0304);
+/** Column order of the course map: yz in Gray code, so neighbours differ in one letter. */
+export const KMAP_COLS = ['00', '01', '11', '10'];
+
+export interface KMapTerm {
+  id: string;
+  /** bit 2 = x, bit 1 = y, bit 0 = z is pinned by this term. */
+  mask: number;
+  values: number;
+  literals: string[];
+  term: string;
+  cells: number[];
+  size: number;
+  shape: 'single' | 'pair' | 'quad' | 'octet';
+}
+
+export interface KMapSolution {
+  ones: number[];
+  grid: number[][];
+  implicants: KMapTerm[];
+  primes: KMapTerm[];
+  essentialIds: string[];
+  best: KMapTerm[][];
+  bestTermCount: number;
+  bestLiteralCount: number;
+  expression: string;
+  steps: string[];
+}
+
+const kMapCellsOf = (mask: number, values: number): number[] => {
+  const cells: number[] = [];
+  for (let i = 0; i < 8; i++) {
+    if ((i & mask) === (values & mask)) cells.push(i);
+  }
+  return cells;
+};
+
+const kMapShape = (size: number): KMapTerm['shape'] =>
+  size === 1 ? 'single' : size === 2 ? 'pair' : size === 4 ? 'quad' : 'octet';
+
+const kMapTermOf = (mask: number, values: number): KMapTerm => {
+  const literals: string[] = [];
+  for (let bit = 2; bit >= 0; bit--) {
+    if (mask & (1 << bit)) {
+      const name = KMAP_VARS[2 - bit];
+      literals.push(values & (1 << bit) ? name : name + MACRON);
+    }
+  }
+  const cells = kMapCellsOf(mask, values);
+  return {
+    id: `${mask}:${values}`,
+    mask,
+    values,
+    literals,
+    term: literals.join('') || '1',
+    cells,
+    size: cells.length,
+    shape: kMapShape(cells.length),
+  };
+};
+
+const mintermLabel = (i: number) => `m${i} (${i.toString(2).padStart(3, '0')})`;
+
+/** Every product term that implies f = 1 on the given truth vector (3 variables). */
+export function listKMapImplicants(vector: readonly Bit[]): KMapTerm[] {
+  const ones = new Set(vector.flatMap((b, i) => (b ? [i] : [])));
+  if (ones.size === 0) return [];
+  const out: KMapTerm[] = [];
+  for (let mask = 0; mask < 8; mask++) {
+    for (let values = 0; values < 8; values++) {
+      if (values & ~mask) continue;
+      const cells = kMapCellsOf(mask, values);
+      if (cells.every((c) => ones.has(c))) out.push(kMapTermOf(mask, values));
+    }
+  }
+  return out;
+}
+
+/** Prime implicants (maximal blocks), the essential ones, and every minimal cover. */
+export function solveKMap(vector: readonly Bit[]): KMapSolution {
+  const ones = vector.flatMap((b, i) => (b ? [i] : []));
+  const grid = [0, 1].map((x) => KMAP_COLS.map((yz) => x * 4 + parseInt(yz, 2)));
+  const implicants = listKMapImplicants(vector);
+  const keys = new Set(implicants.map((t) => t.id));
+
+  const primes = implicants.filter((t) => {
+    for (let bit = 0; bit < 3; bit++) {
+      if (!(t.mask & (1 << bit))) continue;
+      const relaxed = t.mask & ~(1 << bit);
+      if (keys.has(`${relaxed}:${t.values & relaxed}`)) return false;
+    }
+    return true;
+  });
+
+  const varKey = (t: KMapTerm) => {
+    let key = '';
+    for (let bit = 2; bit >= 0; bit--) if (t.mask & (1 << bit)) key += KMAP_VARS[2 - bit];
+    return key;
+  };
+  primes.sort((a, b) => a.cells[0] - b.cells[0] || b.literals.length - a.literals.length || (varKey(a) < varKey(b) ? -1 : varKey(a) > varKey(b) ? 1 : 0));
+
+  const soleCells = (p: KMapTerm) => p.cells.filter((c) => primes.every((q) => q === p || !q.cells.includes(c)));
+  const essential = primes.filter((p) => soleCells(p).length > 0);
+  const essentialIds = essential.map((p) => p.id);
+
+  const coveredBy = (sel: KMapTerm[]) => {
+    const set = new Set<number>();
+    for (const t of sel) for (const c of t.cells) set.add(c);
+    return set;
+  };
+
+  let best: KMapTerm[][] = [];
+  let bestTermCount = Infinity;
+  let bestLiteralCount = Infinity;
+  if (ones.length > 0) {
+    const total = 1 << primes.length;
+    for (let combo = 1; combo < total; combo++) {
+      const sel: KMapTerm[] = [];
+      let bits = 0;
+      let lits = 0;
+      for (let j = 0; j < primes.length; j++) {
+        if (combo & (1 << j)) {
+          sel.push(primes[j]);
+          bits++;
+          lits += primes[j].literals.length;
+        }
+      }
+      if (bits > bestTermCount || (bits === bestTermCount && lits > bestLiteralCount)) continue;
+      const cover = coveredBy(sel);
+      if (!ones.every((c) => cover.has(c))) continue;
+      const better = bits < bestTermCount || (bits === bestTermCount && lits < bestLiteralCount);
+      if (better) {
+        best = [];
+        bestTermCount = bits;
+        bestLiteralCount = lits;
+      } else if (bits !== bestTermCount || lits !== bestLiteralCount) {
+        continue;
+      }
+      best.push(sel);
+    }
+  }
+
+  const expression =
+    ones.length === 0 ? '0' : ones.length === 8 ? '1' : best[0]?.map((t) => t.term).join(' ∨ ') ?? '0';
+
+  const steps: string[] = [];
+  steps.push(
+    ones.length === 0
+      ? 'No 1-cells: the map is identically 0, so there is nothing to group.'
+      : `Mark the ${ones.length} cell${ones.length === 1 ? '' : 's'} where f = 1: ${ones
+          .map(mintermLabel)
+          .join(', ')}.`
+  );
+  if (ones.length === 8) {
+    steps.push('Every cell is 1, so the whole map is one octet and f = 1 with no literals at all.');
+  } else {
+    steps.push(
+      `Largest blocks that stay inside the 1s (${primes.length} prime implicant${
+        primes.length === 1 ? '' : 's'
+      }): ${primes
+        .map((p) => `${p.term} = ${p.shape} over ${p.cells.map((c) => `m${c}`).join(',')}`)
+        .join('; ')}.`
+    );
+    steps.push(
+      essential.length === 0
+        ? 'No prime is forced: every 1-cell is shared by at least two blocks, so the choice of cover matters.'
+        : `Essential prime${essential.length === 1 ? '' : 's'} (${essential.length} of ${primes.length}) — ${essential
+            .map((p) => `${p.term} alone covers ${soleCells(p).map((c) => `m${c}`).join(', ')}`)
+            .join(', while ')}.`
+    );
+    steps.push(
+      `${bestTermCount} term${bestTermCount === 1 ? '' : 's'} with ${bestLiteralCount} literal${
+        bestLiteralCount === 1 ? '' : 's'
+      } is minimal${
+        best.length > 1
+          ? `; ${best.length} equally minimal covers exist: ${best
+              .map((c) => c.map((t) => t.term).join(' ∨ '))
+              .join(' and ')}`
+          : ''
+      }.`
+    );
+  }
+
+  return {
+    ones,
+    grid,
+    implicants,
+    primes,
+    essentialIds,
+    best,
+    bestTermCount: ones.length === 0 || ones.length === 8 ? (ones.length === 8 ? 1 : 0) : bestTermCount,
+    bestLiteralCount: ones.length === 8 ? 0 : ones.length === 0 ? 0 : bestLiteralCount,
+    expression,
+    steps,
+  };
+}
+
+/** Independent check of a cover the student picked themselves. */
+export interface KMapCoverCheck {
+  expression: string;
+  covered: number[];
+  missing: number[];
+  extra: number[];
+  termCount: number;
+  literalCount: number;
+  equivalent: boolean;
+  verdict: string;
+}
+
+export function checkKMapCover(vector: readonly Bit[], sel: readonly KMapTerm[]): KMapCoverCheck {
+  const ones = new Set(vector.flatMap((b, i) => (b ? [i] : [])));
+  const cover = new Set<number>();
+  for (const t of sel) for (const c of t.cells) cover.add(c);
+  const covered = [...cover].sort((a, b) => a - b);
+  const missing = [...ones].filter((c) => !cover.has(c));
+  const extra = covered.filter((c) => !ones.has(c));
+  const literalCount = sel.reduce((a, t) => a + t.literals.length, 0);
+  const equivalent = missing.length === 0 && extra.length === 0;
+  const expression = sel.length === 0 ? '0' : sel.map((t) => t.term).join(' ∨ ');
+  return {
+    expression,
+    covered,
+    missing,
+    extra,
+    termCount: sel.length,
+    literalCount,
+    equivalent,
+    verdict:
+      sel.length === 0
+        ? 'Pick at least one block.'
+        : equivalent
+          ? `Correct: ${expression} matches f on all 8 rows (${sel.length} term${sel.length === 1 ? '' : 's'}, ${literalCount} literal${literalCount === 1 ? '' : 's'}).`
+          : missing.length > 0 && extra.length > 0
+            ? `Not equivalent: it misses ${missing.map((c) => `m${c}`).join(', ')} and also fires on ${extra
+                .map((c) => `m${c}`)
+                .join(', ')} where f = 0.`
+            : missing.length > 0
+              ? `Not equivalent: it misses the 1-cells ${missing.map((c) => `m${c}`).join(', ')}.`
+              : `Not equivalent: it fires on ${extra.map((c) => `m${c}`).join(', ')} where f = 0.`,
+  };
+}
+
+// ============================================================================
 // 2. GRAPH METRICS, COLORING, MATRICES & HAVEL-HAKIMI (Tickets 1, 3, 4, 6, 12)
 // ============================================================================
 

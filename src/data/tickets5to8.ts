@@ -753,6 +753,16 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
               'K-Map immediately yields the minimal DNF f₂(x,y,z) = x̄ȳz̄ ∨ yz — verify any truth vector live in the Boolean ANF & Post Lab!',
           },
           {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Interactive workbench: Tickets 5, 7, 9 & 11 -> Boolean ANF & Post -> the Karnaugh Map plate uses this exact layout (x down the side, yz = 00 01 11 10 across), and tapping any 1-cell re-solves the map instantly.',
+              'Every prime implicant is listed with its shape (single / pair / quad / octet) and the minterms it swallows; place your loops and the checker states whether the DNF equals f and whether it is minimal.',
+              'Minimality is judged as fewest terms first, then fewest literals — a redundant third loop is reported as correct but not minimal, which is exactly where marks are lost.',
+              'Use Force essentials to drop in only the loops that own a private 1-cell, then cover what is left. When the panel says 2 minimal covers exist, either one earns full credit.',
+            ],
+          },
+          {
             type: 'table',
             caption: 'Official Course Exam Variant (Ticket 7): Complete Truth Table for F(x, y, z) = (z ∨ x) → (x ∧ (x → y))',
             headers: ['x', 'y', 'z', 'z ∨ x', 'x → y', 'x ∧ (x → y)', 'F(x, y, z)'],

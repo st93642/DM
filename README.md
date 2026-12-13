@@ -8,7 +8,9 @@ all content is static data in `src/data`, and every diagram is inline SVG.
 
 - **12 exam tickets** (36 answers) with worked solutions in course notation.
 - **30 solved practice-test problems** in a filterable bank (logic, sets, graphs, automata).
-- **7 interactive labs**: 3D Polyhedra & Graphs, Boolean ANF & Post, Graph Metrics
+- **7 interactive labs**: 3D Polyhedra & Graphs, Boolean ANF & Post (truth vectors,
+  Zhegalkin ANF, Post classes + an interactive Karnaugh map with prime-implicant loops and a
+  minimality checker), Graph Metrics
   (colouring, matrices, Havel–Hakimi, plane maps + the geometric dual `G*`), Turing Machine
   Tape, DFA & Mealy FSM (editable transition tables + Myhill–Nerode minimiser), Logic Gates
   & Circuits, Dijkstra & MST. Step-by-step playback with per-step annotations.
@@ -50,7 +52,8 @@ no server framework, no animation library, no PostCSS plugin chain.
 ```
 src/data/        tickets, practice problems, diagram SVGs, type union
 src/utils/       mathEngine.ts (shared lab logic), labAlgorithms.ts (3D graphs, plane
-                 embeddings & geometric dual, Boolean/ANF & Post engines),
+                 embeddings & geometric dual, Karnaugh minimiser, Boolean/ANF & Post
+                 engines),
                  logicGateEngine.ts (gate netlists),
                  examStats.ts (attempt log + readiness), formulaSheet.ts (cram-sheet
                  collector), htmlExporter.ts (standalone export)
