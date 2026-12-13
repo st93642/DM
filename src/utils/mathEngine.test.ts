@@ -364,14 +364,18 @@ test('buildStandaloneExamHtml exports complete offline HTML with Dark Mode, cour
   assert.ok(html.includes('<svg viewBox='));
   assert.ok(html.length > 75000, `Expected substantial expanded HTML output (got ${html.length} bytes)`);
 
-  // Strictly offline: no remote fonts, API paths, or external URLs (except SVG XML namespace if present)
+  // Strictly offline: no remote fonts, API paths, or loaded assets. The footer's school link
+  // is the only external href, and it is a link the reader chooses to follow, never a fetch.
   assert.ok(!html.includes('fonts.googleapis'), 'Exported HTML must not reference Google Fonts');
   assert.ok(!html.includes('fonts.gstatic'), 'Exported HTML must not reference gstatic');
   assert.ok(!html.includes('/api/'), 'Exported HTML must not reference /api/ routes');
   const externalUrls = (html.match(/https?:\/\/[^\s"'<>]+/g) || []).filter(
-    (u) => u !== 'http://www.w3.org/2000/svg'
+    (u) => u !== 'http://www.w3.org/2000/svg' && u !== 'https://sias.lv'
   );
   assert.deepEqual(externalUrls, [], `Unexpected external URLs in offline HTML: ${externalUrls.join(', ')}`);
+  assert.ok(html.includes('<footer class="doc-foot">'), 'Exported HTML needs the credit footer');
+  assert.ok(html.includes('&copy; 2026'), 'Exported footer needs the 2026 line');
+  assert.equal((html.match(/https:\/\/sias\.lv/g) || []).length, 1, 'The school link appears exactly once');
 
   // Course notation consistency: no legacy q-states, transition δ(s,...), or deg(...)
   assert.ok(

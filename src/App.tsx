@@ -775,6 +775,20 @@ export default function App() {
 
         {view === 'labs' && <InteractiveLabs initialLab={activeLab} isDark={isDark} />}
       </main>
+
+      <footer className="mx-auto max-w-[1400px] px-4 pb-8 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-slate-200 pt-4 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+          <span>© 2026 · Discrete Math Compendium — studied offline, nothing leaves this device.</span>
+          <a
+            href="https://sias.lv"
+            target="_blank"
+            rel="noreferrer"
+            className="font-semibold text-blue-700 hover:underline dark:text-blue-400"
+          >
+            sias.lv
+          </a>
+        </div>
+      </footer>
     </div>
   );
 }

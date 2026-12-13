@@ -248,6 +248,8 @@ export function buildStandaloneExamHtml(
   nav.sidebar { width: 290px; height: 100vh; position: sticky; top: 0; overflow-y: auto; background: #0f172a; color: #f8fafc; padding: 24px 16px; flex-shrink: 0; border-right: 1px solid #1e293b; }
   nav.sidebar h1 { font-family: Georgia, "Times New Roman", serif; font-size: 1.15rem; margin: 0 0 6px; color: #ffffff; }
   nav.sidebar .meta { font-size: 0.78rem; color: #94a3b8; margin: 0 0 14px; }
+  footer.doc-foot { max-width: 1120px; margin: 26px auto 0; padding: 14px 24px 30px; border-top: 1px solid var(--line); font-size: 0.78rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: space-between; }
+  footer.doc-foot a { font-weight: 600; color: var(--accent); text-decoration: none; }
   nav.sidebar .btn-row { display: flex; gap: 8px; margin-bottom: 16px; }
   nav.sidebar .print-btn { flex: 1; padding: 8px 10px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; border-radius: 8px; font-weight: 600; font-size: 0.78rem; cursor: pointer; }
   nav.sidebar .print-btn:hover { background: #334155; }
@@ -325,6 +327,10 @@ export function buildStandaloneExamHtml(
     ${ticketSections}
     ${practiceSection}
   </main>
+  <footer class="doc-foot">
+    <span>&copy; 2026 &middot; Discrete Math Compendium &mdash; a self-contained offline study document.</span>
+    <a href="https://sias.lv" target="_blank" rel="noreferrer">sias.lv</a>
+  </footer>
   <script>
     function toggleTheme() {
       var el = document.documentElement;
