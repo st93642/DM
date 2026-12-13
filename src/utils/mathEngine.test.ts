@@ -11,13 +11,17 @@ import {
   checkDfaAgainstLanguage,
   checkNfaAgainstLanguage,
   checkQuant,
+  checkSetIdentity,
   compareTransducers,
   dfaToRegex,
   evaluateCircuit,
   evaluateCircuitPreset,
   evalQuant,
+  evalSetElements,
+  evalSetPattern,
   estimateTicketPages,
   explainQuant,
+  explainSetExpr,
   filterPracticeProblems,
   filterTickets,
   getCircuitPresetTruthTable,
@@ -32,11 +36,21 @@ import {
   nfaSetAfterKeys,
   nfaWitnessPath,
   parseQuant,
+  parseSetExpr,
+  parseSetIdentity,
   parseRegex,
   QUANT_PRESETS,
   QUANT_STRUCTURES,
   quantFreeVars,
   quantText,
+  SET_IDENTITY_PRESETS,
+  SET_PATTERNS,
+  SET_PRESETS,
+  inclusionExclusion,
+  powerSetSample,
+  productSample,
+  setExprText,
+  setRegions,
   regexAcceptsKeys,
   regexText,
   regexToNfaSpec,
@@ -57,6 +71,7 @@ import {
   subsetToDfaSpec,
   type DfaId,
   type QuantStructure,
+  type SetVar,
   type DfaSpec,
   type NfaId,
   type NfaSpec,
@@ -2617,4 +2632,173 @@ test('quantified statements unroll into countable cases and negate rule by rule'
     }
   }
   assert.ok(flipped > 0, 'a variant must make the false universal true, or the sweep proves nothing');
+});
+
+test('set operations are region arithmetic and an identity dies in a named region', () => {
+  const must = (src: string) => {
+    const r = parseSetExpr(src);
+    if (!r.ok) throw new Error(`${src}: ${r.error}`);
+    return r.expr;
+  };
+  const of = (src: string) => {
+    const r = parseSetIdentity(src);
+    if (!r.ok || !r.rhs) throw new Error(`${src}: ${r.ok ? 'no rhs' : r.error}`);
+    return { lhs: r.expr, rhs: r.rhs };
+  };
+  const list = (xs: string[]) => xs.join(',');
+
+  // Worked Example 1 of ticket 2 publishes these lines on U = {1..7}; the plate must agree.
+  const ticket = SET_PRESETS[0];
+  const U = ticket.universe;
+  const sets: Record<SetVar, string[]> = { A: ticket.sets.A, B: ticket.sets.B, C: ticket.sets.C };
+  assert.equal(list(evalSetElements(must('A \\ B'), U, sets)), '1,2');
+  assert.equal(list(evalSetElements(must('B - A'), U, sets)), '5,6');
+  assert.equal(list(evalSetElements(must('A △ B'), U, sets)), '1,2,5,6');
+  assert.equal(list(evalSetElements(must("A'"), U, sets)), '5,6,7');
+  assert.equal(list(evalSetElements(must('Bᶜ'), U, sets)), '1,2,7');
+  assert.equal(list(evalSetElements(must('(A ∪ B)ᶜ'), U, sets)), '7');
+  assert.equal(list(evalSetElements(must('Aᶜ ∩ Bᶜ'), U, sets)), '7');
+  assert.equal(
+    list(evalSetElements(must('U ∖ A'), U, sets)),
+    list(evalSetElements(must('Aᶜ'), U, sets)),
+    'the complement IS a difference',
+  );
+  for (const preset of SET_PRESETS) {
+    for (const v of ['A', 'B', 'C'] as SetVar[]) {
+      assert.ok(preset.sets[v].every((x) => preset.universe.includes(x)), `${preset.id}.${v} is not inside U`);
+    }
+  }
+
+  // Eight regions, every element in exactly one of them.
+  const regions = setRegions(U, sets);
+  assert.equal(regions.length, 8);
+  assert.equal(regions.reduce((n, r) => n + r.elements.length, 0), U.length);
+  assert.equal(list(regions.find((r) => r.pattern.code === '111')!.elements), '4');
+  assert.equal(list(regions.find((r) => r.pattern.code === '000')!.elements), '7');
+  assert.equal(regions.find((r) => r.pattern.code === '001')!.elements.length, 0);
+  assert.equal(
+    SET_PATTERNS.filter((p) => evalSetPattern(must('A ∖ B'), p))
+      .map((p) => p.code)
+      .join(' '),
+    '101 100',
+    'A ∖ B is exactly the regions where A holds and B does not',
+  );
+
+  // Element-level arithmetic is what the student has to be able to write down.
+  const diff = must('A ∖ (B ∪ C)');
+  const lines = explainSetExpr(diff, U, sets);
+  assert.equal(lines.length, 7);
+  assert.equal(lines[0].trace, '(✓ ∖ (✗ ∪ ✗)) = ✓ in');
+  assert.equal(lines[0].pattern.code, '100');
+  assert.equal(lines.find((l) => l.element === '3')!.trace, '(✓ ∖ (✓ ∪ ✗)) = ✗ out');
+  assert.equal(list(evalSetElements(diff, U, sets)), '1', 'only 1 is outside B and C');
+
+  // Laws and traps: twelve of the sixteen hold, and every failure names its regions.
+  const verdicts: Record<string, boolean> = {};
+  const uu = SET_PATTERNS.map((p) => p.code);
+  const regionSets: Record<SetVar, string[]> = {
+    A: uu.filter((c) => c[0] === '1'),
+    B: uu.filter((c) => c[1] === '1'),
+    C: uu.filter((c) => c[2] === '1'),
+  };
+  for (const preset of SET_IDENTITY_PRESETS) {
+    const { lhs, rhs } = of(preset.statement);
+    const chk = checkSetIdentity(lhs, rhs);
+    assert.equal(chk.rows.length, 8);
+    verdicts[preset.id] = chk.holds;
+
+    // Independent path: one element per region refutes exactly the dirty regions.
+    const l = evalSetElements(lhs, uu, regionSets);
+    const r = evalSetElements(rhs, uu, regionSets);
+    const witness = l.filter((x) => !r.includes(x)).concat(r.filter((x) => !l.includes(x)));
+    assert.equal(witness.length, chk.differ.length, preset.id);
+    assert.equal(chk.holds, witness.length === 0, preset.id);
+
+    // Random instances, computed element by element instead of region by region.
+    let equal = 0;
+    const trials = 200;
+    for (let t = 0; t < trials; t += 1) {
+      const pick = () => uu.slice(0, 5).filter(() => Math.random() < 0.5);
+      const ss = { A: pick(), B: pick(), C: pick() };
+      if (evalSetElements(lhs, uu, ss).join() === evalSetElements(rhs, uu, ss).join()) equal += 1;
+    }
+    assert.equal(chk.holds, equal === trials, `${preset.id}: ${equal}/${trials} random instances agreed`);
+  }
+  assert.deepEqual(
+    Object.entries(verdicts)
+      .filter(([, v]) => !v)
+      .map(([k]) => k)
+      .sort(),
+    ['demSwapped', 'diffOverInter', 'diffSym', 'unionDiff'],
+    'the four traps must fail and nothing else may',
+  );
+  assert.equal(verdicts.xorAssoc, true, '△ really is associative');
+  assert.equal(verdicts.xorDistr, true, '∩ distributes over △');
+  assert.equal(SET_IDENTITY_PRESETS.length, 16);
+
+  const trap = of('A ∖ (B ∩ C) = (A ∖ B) ∩ (A ∖ C)');
+  assert.match(checkSetIdentity(trap.lhs, trap.rhs).note, /^false in 2 regions — start with A ∩ B ∩ C/);
+  const law = of('(A ∪ B)ᶜ = Aᶜ ∩ Bᶜ');
+  assert.match(checkSetIdentity(law.lhs, law.rhs).note, /^true in all eight regions/);
+
+  // Printing keeps apart the readings the course keeps apart.
+  assert.equal(setExprText(must("A - (B + C)'")), 'A ∖ (B ∪ C)ᶜ');
+  assert.equal(setExprText(must('A ∩ (B ∪ C)')), 'A ∩ (B ∪ C)', 'a looser connective keeps its brackets');
+  assert.equal(setExprText(must('A ∪ (B ∩ C)')), 'A ∪ B ∩ C', 'a tighter one does not need them');
+  assert.notEqual(setExprText(must('A △ (B △ C)')), setExprText(must('(A △ B) △ C')));
+  assert.equal(setExprText(must('(Aᶜ)ᶜ')), '(Aᶜ)ᶜ');
+  assert.equal(setExprText(must('A ∖ B ∩ C')), '(A ∖ B) ∩ C', '∖ and ∩ share a level and run left to right');
+
+  // Malformed input is refused in words the student can act on.
+  for (const [src, re] of [
+    ['A B', /nothing can follow/],
+    ['A = B', /is not part of set notation/],
+    ['(A ∩ B', /never closed/],
+    ['A ∪', /ends early/],
+    ['D ∪ A', /is not part of set notation/],
+    ['A ∩ )', /cannot start/],
+    ['', /no expression/],
+  ] as [string, RegExp][]) {
+    const r = parseSetExpr(src);
+    assert.equal(r.ok, false, src);
+    if (!r.ok) assert.match(r.error, re, src);
+  }
+  assert.equal(parseSetIdentity('A ∪ B').ok, false);
+
+  // Counts the ticket quotes: inclusion–exclusion checked against the union actually built.
+  const ie = inclusionExclusion(U, sets);
+  assert.equal(ie.arithmetic, '4 + 4 + 3 − 2 − 2 − 2 + 1 = 6');
+  assert.equal(ie.union.join(','), '1,2,3,4,5,6', 'the union is listed in order');
+  assert.equal(ie.ok, true);
+  const nested = SET_PRESETS[2];
+  const ie2 = inclusionExclusion(nested.universe, nested.sets);
+  assert.equal(ie2.arithmetic, '2 + 4 + 3 − 2 − 1 − 2 + 1 = 5');
+  assert.equal(ie2.union.length, 5);
+  assert.equal(ie2.ok, true);
+
+  // |𝒫(A)| = 2^|A| and |A × B| = |A|·|B|, with the listing capped but the count exact.
+  const power = powerSetSample(sets.A);
+  assert.equal(power.total, 16);
+  assert.equal(power.listed.length, 16);
+  assert.equal(power.truncated, false);
+  assert.deepEqual(power.listed[0], []);
+  assert.deepEqual(power.listed[1], ['1'], 'the listing runs from the smallest subsets up');
+  assert.deepEqual(power.listed[15], ['1', '2', '3', '4']);
+  const big = powerSetSample(U, 8);
+  assert.equal(big.total, 128);
+  assert.equal(big.listed.length, 8);
+  assert.equal(big.truncated, true);
+  assert.deepEqual(big.listed.map((x) => x.length), [0, 1, 1, 1, 1, 1, 1, 2], 'a capped listing still starts at ∅');
+  assert.deepEqual(big.listed[7], ['1', '2'], 'the cap cuts the two-element subsets in order');
+  assert.equal(powerSetSample([]).total, 1, '𝒫(∅) = {∅}');
+  const times = productSample(sets.A, sets.B);
+  assert.equal(times.total, 16, '4 · 4');
+  assert.equal(times.listed.length, 16);
+  assert.equal(times.listed[0], '(1, 3)');
+  assert.equal(times.listed[15], '(4, 6)');
+  assert.equal(productSample([], sets.B).total, 0);
+  const capped = productSample(sets.A, sets.B, 5);
+  assert.equal(capped.total, 16);
+  assert.equal(capped.listed.length, 5);
+  assert.equal(capped.truncated, true);
 });

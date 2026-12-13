@@ -999,6 +999,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
         estimatedPages: 1.7,
         summary:
           'Constructive vs. non-constructive existence proofs, domain sensitivity of ∃x P(x), formalizing "at least one", "at least two", "exactly one (∃!)", and step-by-step worked formalization + truth verification + negation problems.',
+        labLink: 'boolean',
         sections: [
           {
             type: 'definition',
@@ -1092,6 +1093,16 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             ],
             conclusion:
               'Notice the quantifier on P(x) flipped from ∀x to ∃x because it sat inside the premise (antecedent) of an implication!',
+          },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'An ∃ claim is answered with a NAME. Over D = {2, 3, 4, 5, 6} the sentence ∃x (P(x) ∧ Q(x)) is literally a five-term disjunction: P(2)∧Q(2) ∨ … ∨ P(6)∧Q(6), and the witness is whichever term came out ✓. A constructive existence proof is that line written by hand; a counting argument such as pigeonhole proves ∃ without naming anything, so label it non-constructive instead of inventing a witness the marker cannot verify.',
+              '“At least two” and “exactly one” are built from ≠, not from new symbols: at least two is ∃x ∃y (P(x) ∧ P(y) ∧ x ≠ y), exactly one is ∃x (P(x) ∧ ∀y (P(y) → y = x)). The second one is two obligations — something has P, and nothing else does — which is why writing only the first conjunct loses the mark.',
+              'Domain sensitivity is the real risk here. ∃y ∀x is the stronger claim — it needs ONE y that serves everything — yet on Divisibility over {1, 2, 3, 4, 6, 12} both ∀x ∃y Dvd(x, y) and ∃y ∀x Dvd(x, y) come out true, because 12 is a multiple of every element present. On Numbers 2–6 with P(x) = “x is prime” the pair ∀x P(x) and ∃x P(x) splits instead: false and true, since 4 and 6 break the first while 2, 3 and 5 carry the second. Write the domain beside the truth value, and negate with ¬∃x ≡ ∀x¬ and ¬∀x ≡ ∃x¬ rather than dropping ¬ onto the predicate.',
+              'The Interactive Lab linked from this ticket (the “Boolean ANF & Post” tab) ends with a predicates bench over three countable domains: it unrolls every ∀ and ∃ into the cases it really is, prints the witness or the counterexample, and takes typed input in plain ASCII (forall x (P(x) -> Q(x)), with != for ≠) when your keyboard lacks the glyphs. Commit to true or false before it reveals the verdict.',
+            ],
           },
         ],
       },

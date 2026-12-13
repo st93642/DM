@@ -2946,6 +2946,582 @@ export const QUANT_PRESETS: QuantPreset[] = [
 ];
 
 // ============================================================================
+// 3C. SETS AS MEMBERSHIP PATTERNS (finite universe — Ticket 2 Q3)
+// ============================================================================
+//
+// Every question in this ticket is answered by asking one thing of each element of U: which of
+// A, B, C is it in? There are eight answers, so a set identity is either true in all eight
+// regions or false, and the region where it fails is the counterexample the marker wants.
+
+export type SetVar = 'A' | 'B' | 'C';
+
+export const SET_VARS: SetVar[] = ['A', 'B', 'C'];
+
+/** One of the eight ways an element can sit relative to A, B and C. */
+export interface SetPattern {
+  code: string;
+  label: string;
+  reading: string;
+  bits: Record<SetVar, boolean>;
+}
+
+const patternOf = (inA: boolean, inB: boolean, inC: boolean): SetPattern => {
+  const bar = (name: SetVar, inside: boolean) => (inside ? name : `${name}̄`);
+  const bits = { A: inA, B: inB, C: inC };
+  const held = SET_VARS.filter((v) => bits[v]);
+  const out = SET_VARS.filter((v) => !bits[v]);
+  return {
+    code: `${inA ? 1 : 0}${inB ? 1 : 0}${inC ? 1 : 0}`,
+    label: SET_VARS.map((v) => bar(v, bits[v])).join(' ∩ '),
+    reading: held.length
+      ? `in ${held.join(' and ')}${out.length ? `, not in ${out.join(' or ')}` : ''}`
+      : 'in none of them',
+    bits,
+  };
+};
+
+/** Ordered outermost-first so a Venn plate can read its regions in a fixed order. */
+export const SET_PATTERNS: SetPattern[] = [
+  patternOf(true, true, true),
+  patternOf(true, true, false),
+  patternOf(true, false, true),
+  patternOf(false, true, true),
+  patternOf(true, false, false),
+  patternOf(false, true, false),
+  patternOf(false, false, true),
+  patternOf(false, false, false),
+];
+
+export type SetExpr =
+  | { kind: 'univ' }
+  | { kind: 'empty' }
+  | { kind: 'var'; name: SetVar }
+  | { kind: 'not'; child: SetExpr }
+  | { kind: 'and' | 'or' | 'diff' | 'xor'; left: SetExpr; right: SetExpr };
+
+export const sv = (name: SetVar): SetExpr => ({ kind: 'var', name });
+export const suniv: SetExpr = { kind: 'univ' };
+export const sempty: SetExpr = { kind: 'empty' };
+
+const SRANK = { or: 1, and: 2, not: 3, atom: 4 } as const;
+
+const rankOfSet = (e: SetExpr): number =>
+  e.kind === 'or' || e.kind === 'xor'
+    ? SRANK.or
+    : e.kind === 'and' || e.kind === 'diff'
+      ? SRANK.and
+      : e.kind === 'not'
+        ? SRANK.not
+        : SRANK.atom;
+
+/** Renders with each variable replaced by ✓/✗ for one region, so the answer is arithmetic. */
+export function setExprTrace(expr: SetExpr, pattern: SetPattern): string {
+  const go = (e: SetExpr): string => {
+    switch (e.kind) {
+      case 'univ':
+        return '✓';
+      case 'empty':
+        return '✗';
+      case 'var':
+        return pattern.bits[e.name] ? '✓' : '✗';
+      case 'not': {
+        const inner = go(e.child);
+        return `¬${inner === '✓' || inner === '✗' ? inner : `(${inner})`}`;
+      }
+      case 'and':
+        return `(${go(e.left)} ∩ ${go(e.right)})`;
+      case 'or':
+        return `(${go(e.left)} ∪ ${go(e.right)})`;
+      case 'diff':
+        return `(${go(e.left)} ∖ ${go(e.right)})`;
+      case 'xor':
+        return `(${go(e.left)} △ ${go(e.right)})`;
+    }
+  };
+  return `${go(expr)} = ${evalSetPattern(expr, pattern) ? '✓ in' : '✗ out'}`;
+}
+
+/** Writes the expression back in course notation, bracketing only where the reading needs it. */
+export function setExprText(expr: SetExpr): string {
+  const show = (e: SetExpr, min: number): string => {
+    const out = raw(e);
+    // Same-rank operands keep their brackets so (A △ B) △ C is not printed as A △ B △ C.
+    const binary = e.kind === 'and' || e.kind === 'or' || e.kind === 'diff' || e.kind === 'xor';
+    return rankOfSet(e) < min || (binary && rankOfSet(e) === min) ? `(${out})` : out;
+  };
+  const raw = (e: SetExpr): string => {
+    switch (e.kind) {
+      case 'univ':
+        return 'U';
+      case 'empty':
+        return '∅';
+      case 'var':
+        return e.name;
+      case 'not': {
+        const inner = raw(e.child);
+        return e.child.kind === 'var' || e.child.kind === 'univ' || e.child.kind === 'empty'
+          ? `${inner}ᶜ`
+          : `(${inner})ᶜ`;
+      }
+      case 'and':
+        return `${show(e.left, SRANK.and)} ∩ ${show(e.right, SRANK.and)}`;
+      case 'diff':
+        return `${show(e.left, SRANK.and)} ∖ ${show(e.right, SRANK.and)}`;
+      case 'or':
+        return `${show(e.left, SRANK.or)} ∪ ${show(e.right, SRANK.or)}`;
+      case 'xor':
+        return `${show(e.left, SRANK.or)} △ ${show(e.right, SRANK.or)}`;
+    }
+  };
+  return raw(expr);
+}
+
+/** True when this element’s region belongs to the set the expression names. */
+export function evalSetPattern(expr: SetExpr, pattern: SetPattern): boolean {
+  switch (expr.kind) {
+    case 'univ':
+      return true;
+    case 'empty':
+      return false;
+    case 'var':
+      return pattern.bits[expr.name];
+    case 'not':
+      return !evalSetPattern(expr.child, pattern);
+    case 'and':
+      return evalSetPattern(expr.left, pattern) && evalSetPattern(expr.right, pattern);
+    case 'or':
+      return evalSetPattern(expr.left, pattern) || evalSetPattern(expr.right, pattern);
+    case 'xor':
+      return evalSetPattern(expr.left, pattern) !== evalSetPattern(expr.right, pattern);
+    case 'diff':
+      return evalSetPattern(expr.left, pattern) && !evalSetPattern(expr.right, pattern);
+  }
+}
+
+const patternFor = (element: string, sets: Record<SetVar, string[]>): SetPattern => {
+  const of = (v: SetVar) => sets[v].includes(element);
+  return SET_PATTERNS.find(
+    (p) => p.bits.A === of('A') && p.bits.B === of('B') && p.bits.C === of('C'),
+  )!;
+};
+
+/** The elements of U that the expression picks, in universe order. */
+export function evalSetElements(
+  expr: SetExpr,
+  universe: string[],
+  sets: Record<SetVar, string[]>,
+): string[] {
+  return universe.filter((el) => evalSetPattern(expr, patternFor(el, sets)));
+}
+
+export interface SetRegion {
+  pattern: SetPattern;
+  elements: string[];
+}
+
+/** The eight Venn regions with whatever actually landed in them. */
+export function setRegions(universe: string[], sets: Record<SetVar, string[]>): SetRegion[] {
+  return SET_PATTERNS.map((pattern) => ({
+    pattern,
+    elements: universe.filter((el) => patternFor(el, sets).code === pattern.code),
+  }));
+}
+
+export interface SetElementVerdict {
+  element: string;
+  pattern: SetPattern;
+  holds: boolean;
+  trace: string;
+}
+
+/** Element by element: the region it lives in and the ✓/✗ arithmetic that decides it. */
+export function explainSetExpr(
+  expr: SetExpr,
+  universe: string[],
+  sets: Record<SetVar, string[]>,
+): SetElementVerdict[] {
+  return universe.map((element) => {
+    const pattern = patternFor(element, sets);
+    return { element, pattern, holds: evalSetPattern(expr, pattern), trace: setExprTrace(expr, pattern) };
+  });
+}
+
+const SET_OPS: Record<string, '∪' | '∩' | '∖' | '△'> = {
+  '+': '∪',
+  '|': '∪',
+  '∪': '∪',
+  '*': '∩',
+  '&': '∩',
+  '∩': '∩',
+  '-': '∖',
+  '\\': '∖',
+  '∖': '∖',
+  '^': '△',
+  '△': '△',
+};
+
+const SET_ATOMS: Record<string, 'U' | '∅'> = {
+  U: 'U',
+  u: 'U',
+  '∅': '∅',
+  '{}': '∅',
+  '0': '∅',
+  '1': 'U',
+};
+
+const VAR_ALIASES: Record<string, SetVar> = {
+  A: 'A',
+  a: 'A',
+  B: 'B',
+  b: 'B',
+  C: 'C',
+  c: 'C',
+};
+
+type SetTok =
+  | { kind: 'lparen' }
+  | { kind: 'rparen' }
+  | { kind: 'atom'; value: 'U' | '∅' }
+  | { kind: 'var'; name: SetVar }
+  | { kind: 'op'; op: '∪' | '∩' | '∖' | '△' }
+  | { kind: 'not' }
+  | { kind: 'postnot' };
+
+const token = (ch: string): SetTok | string => {
+  if (ch === '(') return { kind: 'lparen' };
+  if (ch === ')') return { kind: 'rparen' };
+  if (ch === '¬' || ch === '!') return { kind: 'not' };
+  if (ch === 'ᶜ' || ch === "'") return { kind: 'postnot' };
+  const op = SET_OPS[ch];
+  if (op) return { kind: 'op', op };
+  const atom = SET_ATOMS[ch];
+  if (atom) return { kind: 'atom', value: atom };
+  const name = VAR_ALIASES[ch];
+  if (name) return { kind: 'var', name };
+  return `“${ch}” is not part of set notation here — use ∪ ∩ ∖ △ ᶜ ( ) and A, B, C, U, ∅`;
+};
+
+const tokenizeSet = (raw: string): SetTok[] | string => {
+  const toks: SetTok[] = [];
+  let i = 0;
+  while (i < raw.length) {
+    const ch = raw[i];
+    if (/\s/.test(ch)) {
+      i += 1;
+      continue;
+    }
+    if (ch === '{' && raw[i + 1] === '}') {
+      toks.push({ kind: 'atom', value: '∅' });
+      i += 2;
+      continue;
+    }
+    const t = token(ch);
+    if (typeof t === 'string') return t;
+    toks.push(t);
+    i += 1;
+  }
+  return toks;
+};
+
+export type SetParse = { ok: true; expr: SetExpr } | { ok: false; error: string };
+
+/** Parses `A ∖ (B ∪ C)ᶜ` and the ASCII forms `A - (B + C)'`; ∩/∖ bind tighter than ∪/△. */
+export function parseSetExpr(src: string): SetParse {
+  const toks = tokenizeSet(src);
+  if (typeof toks === 'string') return { ok: false, error: toks };
+  if (!toks.length) return { ok: false, error: 'there is no expression to read' };
+  let at = 0;
+  const peek = () => toks[at];
+  const fail = (msg: string): SetParse => ({ ok: false, error: msg });
+
+  const atom = (): SetExpr | string => {
+    const t = peek();
+    if (!t) return 'the expression ends early';
+    if (t.kind === 'atom') {
+      at += 1;
+      return t.value === 'U' ? suniv : sempty;
+    }
+    if (t.kind === 'var') {
+      at += 1;
+      return sv(t.name);
+    }
+    if (t.kind === 'not') {
+      at += 1;
+      const inner = atom();
+      return typeof inner === 'string' ? inner : { kind: 'not', child: inner };
+    }
+    if (t.kind === 'lparen') {
+      at += 1;
+      const inner = low();
+      if (typeof inner === 'string') return inner;
+      if (!peek() || peek()!.kind !== 'rparen') return 'this ( was never closed';
+      at += 1;
+      return inner;
+    }
+    return `“${describe(t)}” cannot start a set expression`;
+  };
+
+  const describe = (t: SetTok): string => {
+    if (t.kind === 'op') return t.op;
+    if (t.kind === 'rparen') return ')';
+    if (t.kind === 'lparen') return '(';
+    if (t.kind === 'postnot') return 'ᶜ';
+    if (t.kind === 'not') return '¬';
+    if (t.kind === 'var') return t.name;
+    return t.value;
+  };
+
+  const post = (): SetExpr | string => {
+    let left = atom();
+    if (typeof left === 'string') return left;
+    while (peek() && peek()!.kind === 'postnot') {
+      at += 1;
+      left = { kind: 'not', child: left };
+    }
+    return left;
+  };
+
+  const high = (): SetExpr | string => {
+    let left = post();
+    if (typeof left === 'string') return left;
+    for (;;) {
+      const t = peek();
+      if (!t || t.kind !== 'op' || (t.op !== '∩' && t.op !== '∖')) break;
+      at += 1;
+      const right = post();
+      if (typeof right === 'string') return right;
+      left = t.op === '∩' ? { kind: 'and', left, right } : { kind: 'diff', left, right };
+    }
+    return left;
+  };
+
+  function low(): SetExpr | string {
+    let left = high();
+    if (typeof left === 'string') return left;
+    for (;;) {
+      const t = peek();
+      if (!t || t.kind !== 'op' || (t.op !== '∪' && t.op !== '△')) break;
+      at += 1;
+      const right = high();
+      if (typeof right === 'string') return right;
+      left = t.op === '∪' ? { kind: 'or', left, right } : { kind: 'xor', left, right };
+    }
+    return left;
+  }
+
+  const parsed = low();
+  if (typeof parsed === 'string') return fail(parsed);
+  if (at < toks.length)
+    return fail(`nothing can follow “${describe(toks[at])}” — put ∪ ∩ ∖ △ between two sets`);
+  return { ok: true, expr: parsed };
+}
+
+/** Splits `LHS = RHS` and parses both halves. */
+export function parseSetIdentity(src: string): SetParse & { rhs?: SetExpr } {
+  const idx = src.indexOf('=');
+  if (idx < 0) return { ok: false, error: 'an identity has one = sign, e.g. A ∖ B = A ∩ Bᶜ' };
+  const lhs = parseSetExpr(src.slice(0, idx));
+  if (!lhs.ok) return lhs;
+  const rhs = parseSetExpr(src.slice(idx + 1));
+  if (!rhs.ok) return rhs;
+  return { ok: true, expr: lhs.expr, rhs: rhs.expr };
+}
+
+export interface SetRegionRow {
+  pattern: SetPattern;
+  lhs: boolean;
+  rhs: boolean;
+}
+
+export interface SetIdentityCheck {
+  lhs: string;
+  rhs: string;
+  holds: boolean;
+  rows: SetRegionRow[];
+  differ: SetRegionRow[];
+  note: string;
+}
+
+/**
+ * Compares two expressions in all eight membership regions. Eight regions is the whole free
+ * algebra on three sets, so a clean sweep is a proof, not a sample — and one dirty region is the
+ * counterexample set to write on the page.
+ */
+export function checkSetIdentity(lhs: SetExpr, rhs: SetExpr): SetIdentityCheck {
+  const rows = SET_PATTERNS.map((pattern) => ({
+    pattern,
+    lhs: evalSetPattern(lhs, pattern),
+    rhs: evalSetPattern(rhs, pattern),
+  }));
+  const differ = rows.filter((r) => r.lhs !== r.rhs);
+  return {
+    lhs: setExprText(lhs),
+    rhs: setExprText(rhs),
+    holds: differ.length === 0,
+    rows,
+    differ,
+    note: differ.length
+      ? `false in ${differ.length} region${differ.length === 1 ? '' : 's'} — start with ${differ[0].pattern.label} (${differ[0].pattern.reading})`
+      : 'true in all eight regions, so it holds for every universe and every choice of A, B, C',
+  };
+}
+
+export interface SetIdentityPreset {
+  id: string;
+  name: string;
+  statement: string;
+}
+
+/** Neutral names: the verdict is computed, never read off the label. */
+export const SET_IDENTITY_PRESETS: SetIdentityPreset[] = [
+  { id: 'demUnion', name: 'De Morgan over a union', statement: '(A ∪ B)ᶜ = Aᶜ ∩ Bᶜ' },
+  { id: 'demInter', name: 'De Morgan over an intersection', statement: '(A ∩ B)ᶜ = Aᶜ ∪ Bᶜ' },
+  { id: 'diffAsInter', name: 'Difference as an intersection', statement: 'A ∖ B = A ∩ Bᶜ' },
+  { id: 'xorAsUnion', name: 'Symmetric difference, both ways', statement: 'A △ B = (A ∪ B) ∖ (A ∩ B)' },
+  { id: 'xorPieces', name: 'Symmetric difference from two differences', statement: 'A △ B = (A ∖ B) ∪ (B ∖ A)' },
+  { id: 'distrInter', name: '∩ over ∪', statement: 'A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C)' },
+  { id: 'distrUnion', name: '∪ over ∩', statement: 'A ∪ (B ∩ C) = (A ∪ B) ∩ (A ∪ C)' },
+  { id: 'absorbUnion', name: 'Absorption, union form', statement: 'A ∪ (A ∩ B) = A' },
+  { id: 'absorbInter', name: 'Absorption, intersection form', statement: 'A ∩ (A ∪ B) = A' },
+  { id: 'involution', name: 'Complement twice', statement: '(Aᶜ)ᶜ = A' },
+  { id: 'xorAssoc', name: '△ is associative', statement: 'A △ (B △ C) = (A △ B) △ C' },
+  { id: 'xorDistr', name: '∩ over △', statement: 'A ∩ (B △ C) = (A ∩ B) △ (A ∩ C)' },
+  { id: 'diffOverInter', name: '∖ over ∩', statement: 'A ∖ (B ∩ C) = (A ∖ B) ∩ (A ∖ C)' },
+  { id: 'diffSym', name: '∖ is symmetric', statement: 'A ∖ B = B ∖ A' },
+  { id: 'unionDiff', name: '∪ over ∖', statement: 'A ∪ (B ∖ C) = (A ∪ B) ∖ (A ∪ C)' },
+  { id: 'demSwapped', name: 'De Morgan with the connectives swapped', statement: '(A ∩ B)ᶜ = Aᶜ ∩ Bᶜ' },
+];
+
+export interface SetSizes {
+  singles: { label: string; count: number }[];
+  pairs: { label: string; count: number }[];
+  triple: number;
+  union: string[];
+  formula: string;
+  arithmetic: string;
+  ok: boolean;
+}
+
+/** |A ∪ B ∪ C| counted the ticket’s way and checked against the union actually built. */
+const compareElements = (p: string, q: string): number => {
+  const np = Number(p);
+  const nq = Number(q);
+  if (Number.isFinite(np) && Number.isFinite(nq) && np !== nq) return np - nq;
+  return p < q ? -1 : p > q ? 1 : 0;
+};
+
+export function inclusionExclusion(universe: string[], sets: Record<SetVar, string[]>): SetSizes {
+  const at = (v: SetVar) => evalSetElements(sv(v), universe, sets);
+  const inter = (a: string[], b: string[]) => a.filter((x) => b.includes(x));
+  const uni = (a: string[], b: string[]) => a.concat(b.filter((x) => !a.includes(x)));
+  const [A, B, C] = [at('A'), at('B'), at('C')];
+  const ab = inter(A, B);
+  const ac = inter(A, C);
+  const bc = inter(B, C);
+  const abc = inter(ab, C);
+  const union = uni(uni(A, B), C).sort(compareElements);
+  const total =
+    A.length + B.length + C.length - ab.length - ac.length - bc.length + abc.length;
+  return {
+    singles: [
+      { label: '|A|', count: A.length },
+      { label: '|B|', count: B.length },
+      { label: '|C|', count: C.length },
+    ],
+    pairs: [
+      { label: '|A ∩ B|', count: ab.length },
+      { label: '|A ∩ C|', count: ac.length },
+      { label: '|B ∩ C|', count: bc.length },
+    ],
+    triple: abc.length,
+    union,
+    formula: '|A ∪ B ∪ C| = |A| + |B| + |C| − |A ∩ B| − |A ∩ C| − |B ∩ C| + |A ∩ B ∩ C|',
+    arithmetic: `${A.length} + ${B.length} + ${C.length} − ${ab.length} − ${ac.length} − ${bc.length} + ${abc.length} = ${total}`,
+    ok: total === union.length,
+  };
+}
+
+export interface SetCounted {
+  total: number;
+  listed: string[][];
+  truncated: boolean;
+}
+
+/** 𝒫(A) listed until the plate fills up; the count is always 2^|A|, not the listed length. */
+export function powerSetSample(elements: string[], cap = 16): SetCounted {
+  const all: string[][] = [];
+  const n = Math.min(elements.length, 6);
+  const walk = (i: number, chosen: string[]) => {
+    if (i === n) {
+      all.push(chosen);
+      return;
+    }
+    walk(i + 1, chosen);
+    walk(i + 1, [...chosen, elements[i]]);
+  };
+  walk(0, []);
+  // Smallest subsets first, so a truncated listing still shows the ones a student writes down.
+  all.sort((p, q) => {
+    if (p.length !== q.length) return p.length - q.length;
+    for (let i = 0; i < p.length; i += 1) {
+      const c = compareElements(p[i], q[i]);
+      if (c !== 0) return c;
+    }
+    return 0;
+  });
+  const listed = all.slice(0, cap);
+  return { total: 2 ** elements.length, listed, truncated: 2 ** elements.length > listed.length };
+}
+
+export interface SetProduct {
+  total: number;
+  listed: string[];
+  truncated: boolean;
+}
+
+export function productSample(a: string[], b: string[], cap = 18): SetProduct {
+  const listed: string[] = [];
+  for (const x of a) {
+    for (const y of b) {
+      if (listed.length < cap) listed.push(`(${x}, ${y})`);
+    }
+  }
+  return { total: a.length * b.length, listed, truncated: a.length * b.length > listed.length };
+}
+
+export interface SetPreset {
+  id: string;
+  name: string;
+  universe: string[];
+  sets: Record<SetVar, string[]>;
+  note: string;
+}
+
+export const SET_PRESETS: SetPreset[] = [
+  {
+    id: 'ticket',
+    name: 'The ticket’s own sets',
+    universe: ['1', '2', '3', '4', '5', '6', '7'],
+    sets: { A: ['1', '2', '3', '4'], B: ['3', '4', '5', '6'], C: ['2', '4', '6'] },
+    note: 'A ∖ B = {1, 2}, B ∖ A = {5, 6} and (A ∪ B)ᶜ = {7} are the published lines of Worked Example 1 — check them here before trusting the arithmetic.',
+  },
+  {
+    id: 'disjoint',
+    name: 'Disjoint pair',
+    universe: ['1', '2', '3', '4', '5', '6'],
+    sets: { A: ['1', '2', '3'], B: ['4', '5', '6'], C: ['2', '5'] },
+    note: 'A ∩ B = ∅, so |A ∪ B| = |A| + |B| with nothing subtracted — the inclusion–exclusion term vanishes rather than the sets.',
+  },
+  {
+    id: 'nested',
+    name: 'Nested chain A ⊆ B',
+    universe: ['1', '2', '3', '4', '5'],
+    sets: { A: ['2', '3'], B: ['1', '2', '3', '4'], C: ['3', '4', '5'] },
+    note: 'When A ⊆ B the difference A ∖ B is empty and A ∩ B = A, which is how a marker recognises that you understood ⊆ instead of just drawing two circles.',
+  },
+];
+
+// ============================================================================
 // 4. DIJKSTRA SHORTEST PATH (Multi-Preset) & MINIMUM SPANNING TREE (MST)
 // ============================================================================
 

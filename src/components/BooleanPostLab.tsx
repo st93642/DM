@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, RotateCcw, Sparkles, Wand2, XCircle } from 'lucide-react';
 import { QuantifierBench } from './QuantifierBench';
+import { SetAlgebraBench } from './SetAlgebraBench';
 import {
   analyzeBoolean3,
   BOOLEAN_PRESETS,
@@ -751,6 +752,8 @@ export function BooleanPostLab() {
       </div>
 
       <QuantifierBench />
+
+      <SetAlgebraBench />
     </section>
   );
 }

@@ -227,7 +227,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
     {
       id: 'boolean',
       label: 'Boolean ANF & Post',
-      subtitle: 'Tickets 4, 7, 9 & 11',
+      subtitle: 'Tickets 2, 4, 7, 9 & 11',
       icon: <Binary className="h-4 w-4" />,
     },
     {

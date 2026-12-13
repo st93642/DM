@@ -624,6 +624,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
         estimatedPages: 1.5,
         summary:
           'Fundamental set operations, Cartesian product and power sets, Boolean algebra of sets (De Morgan & Distributive laws with element-chasing proof), Inclusion-Exclusion Principle, and worked cardinality problems.',
+        labLink: 'boolean',
         sections: [
           {
             type: 'definition',
@@ -692,6 +693,17 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             ],
             conclusion:
               'In general 𝒫(A) ∪ 𝒫(B) ⊆ 𝒫(A ∪ B), with equality if and only if A ⊆ B or B ⊆ A.',
+          },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Read every operation as three yes/no answers. An element of U is asked “in A?”, “in B?”, “in C?”, so three sets split U into 2³ = 8 regions and each operation is just a rule for those ✓/✗ triples. That is why “check the picture” can be a proof: a law holds for all sets iff it holds in all eight regions, and one region where the two columns disagree is already a counterexample universe.',
+              'Never treat ∖ as a new connective — rewrite it first: A \\ B = A ∩ B̄, so the test for A ∖ B is just “in A AND NOT in B”, and A △ B = (A \\ B) ∪ (B \\ A) is “in A XOR in B”. Then De Morgan, distributivity and the complement-as-difference identity U ∖ A = Aᶜ follow from the propositional rules you already use. Worked Example 1 publishes A \\ B = {1, 2}, B \\ A = {5, 6}, Ā = {5, 6, 7}, (A ∪ B)ᶜ = {7} = Ā ∩ B̄ on U = {1…7}; reproduce those four lines before trusting a shortcut.',
+              'Memorise the four traps by the region that kills them. A ∖ (B ∩ C) = (A ∖ B) ∩ (A ∖ C) fails in A ∩ B ∩ C̄ and in A ∩ B̄ ∩ C — ∖ only reaches through a connective by flipping it (∪ → ∩, ∩ → ∪). A ∖ B = B ∖ A fails wherever exactly one of A, B holds. (A ∪ B) ∖ (A ∪ C) throws away all of A while A ∪ (B ∖ C) keeps it. And (A ∩ B)ᶜ = Aᶜ ∩ Bᶜ is the swapped-connective version of De Morgan — same four regions, opposite claim.',
+              'Count before you calculate: |A ∪ B| = |A| + |B| − |A ∩ B| and the three-set version must land on the union you can actually list, Worked Example 1’s 4 + 4 − 2 = 6. Likewise |𝒫(A)| = 2^{|A|} (so 𝒫({}) has exactly one member, the empty set) and |A × B| = |A| · |B| counts ORDERED pairs, so (1, 3) and (3, 1) are two different members — list them when the sets are small and the mistake cannot hide.',
+              'The Interactive Lab linked from this ticket (the “Boolean ANF & Post” tab) ends with a sets bench: tap elements between A, B, C and watch the eight region counts, type an expression in ASCII (“A - (B + C)’” works) and read the ✓/✗ arithmetic per element, then tap any of the sixteen laws and traps to see the region table prove or refute it and hand you a counterexample U, A, B, C.',
+            ],
           },
         ],
       },
