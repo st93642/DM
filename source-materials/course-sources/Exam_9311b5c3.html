@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Discrete Mathematics, Graph Theory, Logic & Automata — Complete 12-Ticket Study Guide</title>
+<style>
+  :root {
+    --bg:#f8fafc; --surface:#ffffff; --ink:#0f172a; --muted:#475569;
+    --primary:#1d4ed8; --primary-light:#dbeafe; --accent:#0f766e; --accent-light:#ccfbf1;
+    --amber:#b45309; --amber-light:#fef3c7; --purple:#6d28d9; --purple-light:#ede9fe;
+    --border:#e2e8f0; --code-bg:#f1f5f9;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif; background:var(--bg); color:var(--ink); line-height:1.65; display:flex; }
+  nav.sidebar { width:265px; height:100vh; position:sticky; top:0; overflow-y:auto; background:#0f172a; color:#f8fafc; padding:20px 14px; flex-shrink:0; border-right:1px solid #1e293b; }
+  nav.sidebar h2 { font-size:1.05rem; margin:0 0 4px 0; color:#93c5fd; }
+  nav.sidebar p.sub { font-size:0.76rem; color:#94a3b8; margin:0 0 14px 0; }
+  nav.sidebar a { display:block; color:#cbd5e1; text-decoration:none; padding:6px 9px; border-radius:6px; font-size:0.83rem; margin-bottom:3px; transition:0.15s; }
+  nav.sidebar a:hover { background:#1e293b; color:#fff; }
+  nav.sidebar a span.tnum { display:inline-block; width:64px; font-weight:700; color:#60a5fa; }
+  .toolbar { display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+  .btn { cursor:pointer; border:none; border-radius:7px; padding:8px 13px; font-weight:700; font-size:0.82rem; transition:0.15s; }
+  .btn-dl { background:#2563eb; color:#fff; }
+  .btn-dl:hover { background:#1d4ed8; }
+  .btn-pr { background:#0f766e; color:#fff; }
+  .btn-pr:hover { background:#115e59; }
+  main.content { flex:1; max-width:1060px; padding:32px 40px 80px 40px; margin:0 auto; }
+  header.hero { background:linear-gradient(135deg,#1e3a8a 0%,#0f766e 100%); color:#fff; padding:30px 34px; border-radius:16px; margin-bottom:32px; box-shadow:0 10px 25px rgba(15,23,42,0.12); }
+  header.hero h1 { margin:0 0 8px 0; font-size:1.85rem; line-height:1.25; }
+  header.hero p { margin:0; color:#e0f2fe; font-size:0.98rem; }
+  section.ticket { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:28px 32px; margin-bottom:36px; box-shadow:0 4px 12px rgba(15,23,42,0.04); }
+  .ticket-header { display:flex; align-items:center; justify-content:space-between; border-bottom:2px solid var(--primary-light); padding-bottom:10px; margin-bottom:22px; flex-wrap:wrap; gap:8px; }
+  .ticket-badge { background:var(--primary); color:#fff; font-weight:700; font-size:1.1rem; padding:5px 15px; border-radius:8px; }
+  .ticket-topics { font-size:0.86rem; color:var(--muted); font-weight:600; }
+  .question-block { margin-bottom:28px; padding-bottom:22px; border-bottom:1px dashed var(--border); }
+  .question-block:last-child { margin-bottom:0; padding-bottom:0; border-bottom:none; }
+  h3.q-title { font-size:1.22rem; color:#1e3a8a; margin:0 0 12px 0; display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+  span.q-num { background:var(--primary-light); color:var(--primary); font-size:0.82rem; padding:2px 9px; border-radius:999px; font-weight:700; }
+  span.q-tag { font-size:0.72rem; text-transform:uppercase; letter-spacing:0.05em; padding:2px 8px; border-radius:4px; font-weight:700; }
+  .tag-theory { background:#dbeafe; color:#1e40af; }
+  .tag-prac { background:#fef3c7; color:#92400e; }
+  h4 { margin:15px 0 7px 0; color:#0f172a; font-size:1rem; }
+  p { margin:0 0 10px 0; }
+  ul, ol { margin:0 0 12px 0; padding-left:22px; }
+  li { margin-bottom:4px; }
+  .def-box { background:#f8fafc; border-left:4px solid var(--primary); padding:12px 16px; border-radius:0 8px 8px 0; margin:12px 0; }
+  .thm-box { background:var(--purple-light); border-left:4px solid var(--purple); padding:12px 16px; border-radius:0 8px 8px 0; margin:12px 0; }
+  .app-box { background:var(--accent-light); border-left:4px solid var(--accent); padding:11px 16px; border-radius:0 8px 8px 0; margin:14px 0 4px 0; font-size:0.92rem; }
+  .prac-box { background:#fffbeb; border:1px solid #fde68a; border-left:4px solid var(--amber); padding:13px 18px; border-radius:8px; margin:12px 0; }
+  .fig-wrap { background:#fff; border:1px solid var(--border); border-radius:10px; padding:14px; margin:14px 0; text-align:center; }
+  .fig-wrap svg { max-width:100%; height:auto; }
+  .fig-cap { font-size:0.82rem; color:var(--muted); margin-top:6px; font-style:italic; }
+  table.data-table { border-collapse:collapse; margin:12px 0; font-size:0.9rem; width:auto; min-width:55%; }
+  table.data-table.full { width:100%; }
+  table.data-table th, table.data-table td { border:1px solid #cbd5e1; padding:6px 10px; text-align:center; }
+  table.data-table th { background:#f1f5f9; font-weight:700; color:#1e293b; }
+  table.data-table td.left, table.data-table th.left { text-align:left; }
+  table.matrix { border-collapse:collapse; margin:10px auto; font-family:'Cambria Math','Consolas',monospace; font-size:0.95rem; }
+  table.matrix th, table.matrix td { padding:5px 12px; text-align:center; border:1px solid #e2e8f0; }
+  table.matrix th { background:#eff6ff; color:#1d4ed8; font-weight:700; }
+  code { background:var(--code-bg); padding:2px 5px; border-radius:4px; font-family:'Consolas',monospace; font-size:0.89em; }
+  .overline { text-decoration:overline; }
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+  @media (max-width:900px) { body{flex-direction:column;} nav.sidebar{width:100%;height:auto;position:static;} main.content{padding:18px;} .grid-2{grid-template-columns:1fr;} }
+  @media print { nav.sidebar, .toolbar { display:none !important; } main.content { max-width:100%; padding:0; } section.ticket { page-break-inside:avoid; box-shadow:none; } }
+</style>
+<script>
+function downloadSelf() {
+  const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "discrete_math_tickets_guide.html";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+</script>
+</head>
+<body>
+<nav class="sidebar">
+  <h2>Exam Study Guide</h2>
+  <p class="sub">12 Tickets &bull; 36 Detailed Answers &bull; 23 Vector Diagrams</p>
+  <div class="toolbar">
+    <button class="btn btn-dl" onclick="downloadSelf()">&#11015; Download .HTML</button>
+    <button class="btn btn-pr" onclick="window.print()">&#128424; Save PDF</button>
+  </div>
+  <a href="#ticket-1"><span class="tnum">Ticket 1</span> Digraphs, Adj. Matrix, FSM</a>
+  <a href="#ticket-2"><span class="tnum">Ticket 2</span> Network Flows, Dijkstra, Sets</a>
+  <a href="#ticket-3"><span class="tnum">Ticket 3</span> Euler, Coloring, Incidence, Logic</a>
+  <a href="#ticket-4"><span class="tnum">Ticket 4</span> Undirected Graphs, Degrees, FOL</a>
+  <a href="#ticket-5"><span class="tnum">Ticket 5</span> Algorithms, TM Protocol, Tables</a>
+  <a href="#ticket-6"><span class="tnum">Ticket 6</span> FSA, Build DFA, Isomorphism</a>
+  <a href="#ticket-7"><span class="tnum">Ticket 7</span> Trees, Boolean Eval &amp; Theory</a>
+  <a href="#ticket-8"><span class="tnum">Ticket 8</span> Logic Circuits, Eval, Acceptors</a>
+  <a href="#ticket-9"><span class="tnum">Ticket 9</span> FSA Languages, Degrees, Post</a>
+  <a href="#ticket-10"><span class="tnum">Ticket 10</span> Mealy/Moore, Simple TM, Repr.</a>
+  <a href="#ticket-11"><span class="tnum">Ticket 11</span> TM Theory, Functions, Logic Laws</a>
+  <a href="#ticket-12"><span class="tnum">Ticket 12</span> Radius/Hamilton, &exist; Logic, TM I/O</a>
+</nav>
+
+<main class="content">
+<header class="hero">
+  <h1>Discrete Mathematics, Graph Theory, Mathematical Logic &amp; Automata</h1>
+  <p>Complete 12-Ticket Theoretical &amp; Practical Compendium — Formal Definitions, Theorems, Custom SVG Diagrams, Step-by-Step Worked Solutions, and Real-World Engineering Applications.</p>
+</header>
+
+<!-- ==================== TICKET 1 ==================== -->
+<section class="ticket" id="ticket-1">
+  <div class="ticket-header">
+    <span class="ticket-badge">Ticket 1</span>
+    <span class="ticket-topics">1. Directed graphs &bull; 2. Adjacency matrix &bull; 3. Finite-state machine</span>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q1</span> Directed Graphs. Examples. <span class="q-tag tag-theory">Theory &amp; Visuals</span></h3>
+    <div class="def-box">
+      <strong>Definition (Directed Graph / Digraph):</strong> A <em>directed graph</em> is an ordered pair <i>G = (V, E)</i>, where <i>V</i> is a finite non-empty set of <strong>vertices</strong> and <i>E &sube; V &times; V</i> is a set of ordered pairs of vertices called <strong>directed edges (arcs)</strong>. For an arc <i>e = (u, v)</i>, <i>u</i> is the <em>initial vertex (tail)</em> and <i>v</i> is the <em>terminal vertex (head)</em>, drawn as <i>u &rarr; v</i>.
+    </div>
+    <ul>
+      <li><strong>Self-loop &amp; Multidigraph:</strong> An arc <i>(v, v)</i> is a <em>self-loop</em>. Allowing multiple parallel arcs with identical tail and head yields a <em>directed multigraph</em>.</li>
+      <li><strong>In-Degree &amp; Out-Degree:</strong> <strong>deg<sup>&minus;</sup>(<i>v</i>)</strong> counts arcs entering <i>v</i>; <strong>deg<sup>+</sup>(<i>v</i>)</strong> counts arcs leaving <i>v</i>. A vertex with deg<sup>&minus;</sup>(<i>v</i>) = 0 is a <strong>source</strong>; deg<sup>+</sup>(<i>v</i>) = 0 is a <strong>sink</strong>.</li>
+      <li><strong>Connectivity &amp; DAGs:</strong> A digraph is <em>strongly connected</em> if directed paths exist in both directions between all vertex pairs, and <em>weakly connected</em> if its underlying undirected graph is connected. A digraph without directed cycles is a <strong>Directed Acyclic Graph (DAG)</strong>, which always admits a <em>topological sort</em>.</li>
+    </ul>
+    <div class="thm-box">
+      <strong>Handshaking Lemma for Digraphs:</strong> &sum;<sub><i>v &isin; V</i></sub> deg<sup>&minus;</sup>(<i>v</i>) = &sum;<sub><i>v &isin; V</i></sub> deg<sup>+</sup>(<i>v</i>) = |<i>E</i>|.
+    </div>
+    <div class="fig-wrap">
+      <svg viewBox="0 0 620 215" width="590" height="205" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="a1" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#1d4ed8"/></marker></defs>
+        <line x1="92" y1="98" x2="218" y2="52" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#a1)"/>
+        <line x1="92" y1="122" x2="218" y2="168" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#a1)"/>
+        <line x1="242" y1="68" x2="242" y2="152" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#a1)"/>
+        <path d="M262 42 Q335 18 402 42" fill="none" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#a1)"/>
+        <path d="M402 56 Q335 78 262 56" fill="none" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#a1)"/>
+        <line x1="264" y1="176" x2="400" y2="64" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#a1)"/>
+        <line x1="442" y1="58" x2="532" y2="100" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#a1)"/>
+        <line x1="266" y1="180" x2="530" y2="122" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#a1)"/>
+        <path d="M412 27 C395 -8,452 -8,432 27" fill="none" stroke="#0f766e" stroke-width="2.2" marker-end="url(#a1)"/>
+        <g font-family="Segoe UI,sans-serif" font-weight="700" font-size="14" text-anchor="middle">
+          <circle cx="70" cy="110" r="22" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.5"/><text x="70" y="115">v₁</text><text x="70" y="148" font-size="11" fill="#0f766e">(Source)</text>
+          <circle cx="242" cy="46" r="22" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.5"/><text x="242" y="51">v₂</text>
+          <circle cx="242" cy="178" r="22" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.5"/><text x="242" y="183">v₃</text>
+          <circle cx="422" cy="46" r="22" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.5"/><text x="422" y="51">v₄</text>
+          <circle cx="554" cy="110" r="22" fill="#fef3c7" stroke="#b45309" stroke-width="2.5"/><text x="554" y="115">v₅</text><text x="554" y="148" font-size="11" fill="#b45309">(Sink)</text>
+        </g>
+      </svg>
+      <div class="fig-cap">Figure 1.1: Digraph G with |V|=5, |E|=9, source v₁, sink v₅, antiparallel arcs (v₂,v₄)/(v₄,v₂), and self-loop (v₄,v₄).</div>
+    </div>
+    <div class="app-box"><strong>Real-World Applications:</strong> Google PageRank hyperlink graph, Git commit &amp; build-system dependency DAGs (<code>npm</code>, <code>Bazel</code>), social follower networks, and financial transaction cycle detection.</div>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q2</span> Construct an Adjacency Matrix for a Given Graph. <span class="q-tag tag-prac">Practical Worked Example</span></h3>
+    <p>For a graph <i>G = (V, E)</i> with ordered vertices <i>v<sub>1</sub>, &dots;, v<sub>n</sub></i>, the <strong>adjacency matrix</strong> <i>A = [a<sub>ij</sub>]<sub>n&times;n</sub></i> has <i>a<sub>ij</sub> = 1</i> if <i>(v<sub>i</sub>, v<sub>j</sub>) &isin; E</i> and <i>0</i> otherwise. Property: <i>(A<sup>k</sup>)<sub>ij</sub></i> equals the number of walks of length <i>k</i> from <i>v<sub>i</sub></i> to <i>v<sub>j</sub></i>.</p>
+    <div class="prac-box">
+      <strong>Problem:</strong> Construct the 5&times;5 adjacency matrix <i>A</i> for Figure 1.1 above with <i>E = {(v<sub>1</sub>,v<sub>2</sub>), (v<sub>1</sub>,v<sub>3</sub>), (v<sub>2</sub>,v<sub>3</sub>), (v<sub>2</sub>,v<sub>4</sub>), (v<sub>3</sub>,v<sub>4</sub>), (v<sub>3</sub>,v<sub>5</sub>), (v<sub>4</sub>,v<sub>2</sub>), (v<sub>4</sub>,v<sub>4</sub>), (v<sub>4</sub>,v<sub>5</sub>)}</i>.
+    </div>
+    <table class="matrix">
+      <tr><th><i>A</i></th><th>v₁</th><th>v₂</th><th>v₃</th><th>v₄</th><th>v₅</th><th style="background:#fef3c7;color:#92400e;">Row &sum; = deg⁺</th></tr>
+      <tr><th>v₁</th><td>0</td><td><b>1</b></td><td><b>1</b></td><td>0</td><td>0</td><td>2</td></tr>
+      <tr><th>v₂</th><td>0</td><td>0</td><td><b>1</b></td><td><b>1</b></td><td>0</td><td>2</td></tr>
+      <tr><th>v₃</th><td>0</td><td>0</td><td>0</td><td><b>1</b></td><td><b>1</b></td><td>2</td></tr>
+      <tr><th>v₄</th><td>0</td><td><b>1</b></td><td>0</td><td><b>1</b></td><td><b>1</b></td><td>3</td></tr>
+      <tr><th>v₅</th><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr><th style="background:#dcfce7;color:#166534;">Col &sum; = deg⁻</th><td>0</td><td>2</td><td>2</td><td>3</td><td>2</td><td style="background:#e0f2fe;font-weight:700;">Total = 9 = |E|</td></tr>
+    </table>
+    <p><em>Observation:</em> The self-loop <i>(v<sub>4</sub>, v<sub>4</sub>)</i> appears on the diagonal <i>a<sub>44</sub> = 1</i>; row sums give out-degrees, column sums give in-degrees. (For an undirected simple graph, <i>A = A<sup>T</sup></i> is symmetric.)</p>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q3</span> Finite-State Machine (FSM). <span class="q-tag tag-theory">Theory &amp; Visuals</span></h3>
+    <div class="def-box">
+      <strong>Definition:</strong> A <strong>Finite-State Machine</strong> is a 6-tuple <i>M = (S, I, O, f, g, s<sub>0</sub>)</i> modeling sequential computation with finite memory: finite state set <i>S</i>, input alphabet <i>I</i>, output alphabet <i>O</i>, transition function <i>f : S &times; I &rarr; S</i>, output function <i>g</i> (<i>S &times; I &rarr; O</i> for Mealy or <i>S &rarr; O</i> for Moore), and initial state <i>s<sub>0</sub> &isin; S</i>.
+    </div>
+    <div class="fig-wrap">
+      <svg viewBox="0 0 560 170" width="530" height="162" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="af1" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#0f172a"/></marker></defs>
+        <line x1="35" y1="92" x2="108" y2="92" stroke="#0f172a" stroke-width="2.2" marker-end="url(#af1)"/><text x="55" y="82" font-size="12" font-weight="600">Start</text>
+        <path d="M135 52 C110 5,190 5,165 52" fill="none" stroke="#b45309" stroke-width="2" marker-end="url(#af1)"/><text x="150" y="15" font-size="11.5" text-anchor="middle" fill="#b45309" font-weight="700">Push / StayLocked</text>
+        <path d="M192 76 Q285 36 375 76" fill="none" stroke="#0f766e" stroke-width="2.2" marker-end="url(#af1)"/><text x="284" y="48" font-size="12" text-anchor="middle" fill="#0f766e" font-weight="700">Coin / Unlock</text>
+        <path d="M375 108 Q285 148 192 108" fill="none" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#af1)"/><text x="284" y="148" font-size="12" text-anchor="middle" fill="#1d4ed8" font-weight="700">Push / Pass &amp; Lock</text>
+        <path d="M405 52 C380 5,460 5,435 52" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#af1)"/><text x="425" y="15" font-size="11.5" text-anchor="middle" fill="#6d28d9" font-weight="700">Coin / ReturnCoin</text>
+        <circle cx="152" cy="92" r="40" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.5"/><text x="152" y="96" font-weight="700" font-size="13.5" text-anchor="middle">Locked</text>
+        <circle cx="418" cy="92" r="40" fill="#dcfce7" stroke="#0f766e" stroke-width="2.5"/><text x="418" y="96" font-weight="700" font-size="13.5" text-anchor="middle">Unlocked</text>
+      </svg>
+      <div class="fig-cap">Figure 1.2: Subway turnstile controller FSM (arcs show Input / Output).</div>
+    </div>
+    <div class="app-box"><strong>Real-World Applications:</strong> TCP connection states (<code>SYN_SENT</code>, <code>ESTABLISHED</code>), traffic light &amp; elevator PLCs, CPU control units, and game AI behavior states.</div>
+  </div>
+</section>
+
+<!-- ==================== TICKET 2 ==================== -->
+<section class="ticket" id="ticket-2">
+  <div class="ticket-header">
+    <span class="ticket-badge">Ticket 2</span>
+    <span class="ticket-topics">1. Networks &amp; Flows &bull; 2. Shortest Path &bull; 3. Operations with Sets</span>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q1</span> Networks. Flows Through Networks. <span class="q-tag tag-theory">Theory &amp; Visuals</span></h3>
+    <div class="def-box">
+      <strong>Flow Network:</strong> A tuple <i>N = (V, E, c, s, t)</i> with arc capacities <i>c(u, v) &ge; 0</i>, source <i>s</i>, and sink <i>t</i>. A feasible <strong>flow</strong> <i>f : E &rarr; &#8477;<sub>&ge;0</sub></i> satisfies:
+      <br>1) <strong>Capacity Constraint:</strong> 0 &le; <i>f(u, v)</i> &le; <i>c(u, v)</i> for all <i>(u, v) &isin; E</i>.
+      <br>2) <strong>Flow Conservation:</strong> &sum;<sub><i>u</i></sub> <i>f(u, v)</i> = &sum;<sub><i>w</i></sub> <i>f(v, w)</i> for every internal node <i>v &notin; {s, t}</i>.
+    </div>
+    <div class="thm-box">
+      <strong>Max-Flow Min-Cut Theorem (Ford &amp; Fulkerson, 1956):</strong> The maximum flow value max |<i>f</i>| from <i>s</i> to <i>t</i> equals the minimum capacity <i>c(S, T)</i> over all <i>s-t</i> cuts <i>(S, T)</i>. Computed via augmenting paths in residual graph <i>G<sub>f</sub></i> (Edmonds–Karp <i>O(|V||E|<sup>2</sup>)</i>).
+    </div>
+    <div class="fig-wrap">
+      <svg viewBox="0 0 640 230" width="600" height="215" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="afn" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0,9 3.5,0 7" fill="#1e3a8a"/></marker>
+          <marker id="asat" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0,9 3.5,0 7" fill="#dc2626"/></marker>
+        </defs>
+        <path d="M125 15 C155 105,295 92,295 220" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="7,5"/>
+        <text x="155" y="20" fill="#dc2626" font-size="12" font-weight="700">Min-Cut S={s,b} | T={a,c,d,t} (Cap = 10+9 = 19)</text>
+        <line x1="88" y1="104" x2="202" y2="54" stroke="#dc2626" stroke-width="2.8" marker-end="url(#asat)"/><text x="130" y="66" fill="#dc2626" font-weight="700" font-size="12">10/10</text>
+        <line x1="88" y1="126" x2="202" y2="178" stroke="#1e3a8a" stroke-width="2.2" marker-end="url(#afn)"/><text x="128" y="172" fill="#1e3a8a" font-weight="700" font-size="12">9/10</text>
+        <line x1="224" y1="66" x2="224" y2="162" stroke="#64748b" stroke-width="1.8" marker-end="url(#afn)"/><text x="202" y="118" fill="#64748b" font-size="11.5">0/2</text>
+        <line x1="246" y1="44" x2="392" y2="44" stroke="#1e3a8a" stroke-width="2.2" marker-end="url(#afn)"/><text x="318" y="36" fill="#1e3a8a" font-weight="700" font-size="12" text-anchor="middle">4/4</text>
+        <line x1="244" y1="56" x2="396" y2="172" stroke="#1e3a8a" stroke-width="2.2" marker-end="url(#afn)"/><text x="336" y="110" fill="#1e3a8a" font-weight="700" font-size="12">6/8</text>
+        <line x1="246" y1="186" x2="392" y2="186" stroke="#dc2626" stroke-width="2.8" marker-end="url(#asat)"/><text x="322" y="205" fill="#dc2626" font-weight="700" font-size="12" text-anchor="middle">9/9</text>
+        <line x1="416" y1="164" x2="416" y2="68" stroke="#1e3a8a" stroke-width="2.2" marker-end="url(#afn)"/><text x="440" y="120" fill="#1e3a8a" font-weight="700" font-size="12">5/6</text>
+        <line x1="436" y1="54" x2="544" y2="104" stroke="#1e3a8a" stroke-width="2.2" marker-end="url(#afn)"/><text x="502" y="70" fill="#1e3a8a" font-weight="700" font-size="12">9/10</text>
+        <line x1="436" y1="176" x2="544" y2="126" stroke="#1e3a8a" stroke-width="2.2" marker-end="url(#afn)"/><text x="502" y="170" fill="#1e3a8a" font-weight="700" font-size="12">10/10</text>
+        <g font-weight="700" font-size="13.5" text-anchor="middle">
+          <circle cx="68" cy="115" r="20" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.4"/><text x="68" y="120">s</text>
+          <circle cx="224" cy="44" r="20" fill="#f8fafc" stroke="#1e3a8a" stroke-width="2.2"/><text x="224" y="49">a</text>
+          <circle cx="224" cy="186" r="20" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.2"/><text x="224" y="191">b</text>
+          <circle cx="416" cy="44" r="20" fill="#f8fafc" stroke="#1e3a8a" stroke-width="2.2"/><text x="416" y="49">c</text>
+          <circle cx="416" cy="186" r="20" fill="#f8fafc" stroke="#1e3a8a" stroke-width="2.2"/><text x="416" y="191">d</text>
+          <circle cx="566" cy="115" r="20" fill="#dcfce7" stroke="#0f766e" stroke-width="2.4"/><text x="566" y="120">t</text>
+        </g>
+      </svg>
+      <div class="fig-cap">Figure 2.1: Optimal flow |f| = 19 equals capacity of saturated minimum cut ({s,b}, {a,c,d,t}).</div>
+    </div>
+    <div class="app-box"><strong>Real-World Applications:</strong> Oil/water pipelines, MPLS network bandwidth routing, airline crew bipartite matching, and computer-vision image segmentation.</div>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q2</span> Shortest Path in a Graph. <span class="q-tag tag-prac">Theory &amp; Worked Dijkstra Trace</span></h3>
+    <p><strong>Dijkstra's Algorithm</strong> computes single-source shortest paths in graphs with non-negative edge weights (<i>w(e) &ge; 0</i>) in <i>O((|V|+|E|) log |V|)</i> by repeatedly settling the unvisited vertex <i>u</i> with minimum tentative distance <i>d[u]</i> and relaxing edges <i>d[v] = min(d[v], d[u] + w(u,v))</i>.</p>
+    <div class="fig-wrap">
+      <svg viewBox="0 0 600 195" width="560" height="182" xmlns="http://www.w3.org/2000/svg">
+        <line x1="70" y1="96" x2="210" y2="40" stroke="#94a3b8" stroke-width="2"/><text x="130" y="56" font-size="13" fill="#475569" font-weight="700">4</text>
+        <line x1="210" y1="154" x2="370" y2="40" stroke="#94a3b8" stroke-width="2"/><text x="275" y="92" font-size="13" fill="#475569" font-weight="700">8</text>
+        <line x1="210" y1="154" x2="370" y2="154" stroke="#94a3b8" stroke-width="2"/><text x="290" y="172" font-size="13" fill="#475569" font-weight="700">10</text>
+        <line x1="370" y1="40" x2="520" y2="96" stroke="#94a3b8" stroke-width="2"/><text x="452" y="58" font-size="13" fill="#475569" font-weight="700">6</text>
+        <g stroke="#16a34a" stroke-width="4">
+          <line x1="70" y1="96" x2="210" y2="154"/><line x1="210" y1="154" x2="210" y2="40"/>
+          <line x1="210" y1="40" x2="370" y2="40"/><line x1="370" y1="40" x2="370" y2="154"/><line x1="370" y1="154" x2="520" y2="96"/>
+        </g>
+        <g font-size="13.5" fill="#15803d" font-weight="700">
+          <text x="128" y="144">2</text><text x="193" y="102">1</text><text x="290" y="30">5</text><text x="382" y="102">2</text><text x="455" y="142">3</text>
+        </g>
+        <g font-weight="700" font-size="13" text-anchor="middle">
+          <circle cx="70" cy="96" r="21" fill="#dcfce7" stroke="#16a34a" stroke-width="2.8"/><text x="70" y="100">A(0)</text>
+          <circle cx="210" cy="40" r="21" fill="#dcfce7" stroke="#16a34a" stroke-width="2.8"/><text x="210" y="44">B(3)</text>
+          <circle cx="210" cy="154" r="21" fill="#dcfce7" stroke="#16a34a" stroke-width="2.8"/><text x="210" y="158">C(2)</text>
+          <circle cx="370" cy="40" r="21" fill="#dcfce7" stroke="#16a34a" stroke-width="2.8"/><text x="370" y="44">D(8)</text>
+          <circle cx="370" cy="154" r="21" fill="#dcfce7" stroke="#16a34a" stroke-width="2.8"/><text x="370" y="158">E(10)</text>
+          <circle cx="520" cy="96" r="21" fill="#dcfce7" stroke="#16a34a" stroke-width="2.8"/><text x="520" y="100">F(13)</text>
+        </g>
+      </svg>
+    </div>
+    <table class="data-table full">
+      <tr><th>Step</th><th>Settled</th><th>d[A]</th><th>d[B]</th><th>d[C]</th><th>d[D]</th><th>d[E]</th><th>d[F]</th><th class="left">Edge Relaxations</th></tr>
+      <tr><td>1</td><td><b>A(0)</b></td><td>0</td><td>4<sub>A</sub></td><td><b>2<sub>A</sub></b></td><td>&infin;</td><td>&infin;</td><td>&infin;</td><td class="left">B&larr;4, C&larr;2</td></tr>
+      <tr><td>2</td><td><b>C(2)</b></td><td>0</td><td><b>3<sub>C</sub></b></td><td>2</td><td>10<sub>C</sub></td><td>12<sub>C</sub></td><td>&infin;</td><td class="left">B improved 4&rarr;3 via C; D&larr;10; E&larr;12</td></tr>
+      <tr><td>3</td><td><b>B(3)</b></td><td>0</td><td>3</td><td>2</td><td><b>8<sub>B</sub></b></td><td>12<sub>C</sub></td><td>&infin;</td><td class="left">D improved 10&rarr;8 via B</td></tr>
+      <tr><td>4</td><td><b>D(8)</b></td><td>0</td><td>3</td><td>2</td><td>8</td><td><b>10<sub>D</sub></b></td><td>14<sub>D</sub></td><td class="left">E improved 12&rarr;10 via D; F&larr;14</td></tr>
+      <tr><td>5</td><td><b>E(10)</b></td><td>0</td><td>3</td><td>2</td><td>8</td><td>10</td><td><b>13<sub>E</sub></b></td><td class="left">F improved 14&rarr;13 via E (Optimal path: A&rarr;C&rarr;B&rarr;D&rarr;E&rarr;F)</td></tr>
+    </table>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q3</span> Operations with Sets. Examples. <span class="q-tag tag-theory">Theory &amp; Visuals</span></h3>
+    <p>Let <i>A = {1,2,3,4}</i>, <i>B = {3,4,5,6}</i> inside universal set <i>U = {1..7}</i>:</p>
+    <ul>
+      <li><strong>Union:</strong> <i>A &cup; B = {x &mid; x&isin;A &or; x&isin;B} = {1,2,3,4,5,6}</i>. &emsp; <strong>Intersection:</strong> <i>A &cap; B = {x &mid; x&isin;A &and; x&isin;B} = {3,4}</i>.</li>
+      <li><strong>Difference:</strong> <i>A \ B = {x &mid; x&isin;A &and; x&notin;B} = {1,2}</i>. &emsp; <strong>Symmetric Difference:</strong> <i>A &triangle; B = (A\B)&cup;(B\A) = {1,2,5,6}</i>.</li>
+      <li><strong>Complement:</strong> <span class="overline"><i>A</i></span> = <i>U \ A = {5,6,7}</i>. &emsp; <strong>Power Set:</strong> |<i>&#8472;(A)</i>| = 2<sup>|A|</sup> = 16. &emsp; <strong>Inclusion–Exclusion:</strong> |<i>A&cup;B</i>| = |<i>A</i>|+|<i>B</i>|&minus;|<i>A&cap;B</i>|.</li>
+    </ul>
+    <div class="fig-wrap">
+      <svg viewBox="0 0 640 130" width="600" height="122" xmlns="http://www.w3.org/2000/svg">
+        <defs><clipPath id="ca2"><circle cx="222" cy="54" r="28"/></clipPath><clipPath id="ca4"><circle cx="542" cy="54" r="28"/></clipPath></defs>
+        <rect x="8" y="8" width="144" height="92" rx="6" fill="#f8fafc" stroke="#94a3b8"/>
+        <circle cx="62" cy="54" r="28" fill="#93c5fd" stroke="#1d4ed8" stroke-width="1.8"/><circle cx="98" cy="54" r="28" fill="#93c5fd" stroke="#1d4ed8" stroke-width="1.8"/><circle cx="62" cy="54" r="28" fill="none" stroke="#1d4ed8" stroke-width="1.8"/>
+        <text x="80" y="118" font-size="12" font-weight="700" text-anchor="middle">Union A &cup; B</text>
+        <rect x="168" y="8" width="144" height="92" rx="6" fill="#f8fafc" stroke="#94a3b8"/>
+        <circle cx="258" cy="54" r="28" fill="#6ee7b7" clip-path="url(#ca2)"/><circle cx="222" cy="54" r="28" fill="none" stroke="#0f766e" stroke-width="1.8"/><circle cx="258" cy="54" r="28" fill="none" stroke="#0f766e" stroke-width="1.8"/>
+        <text x="240" y="118" font-size="12" font-weight="700" text-anchor="middle">Intersection A &cap; B</text>
+        <rect x="328" y="8" width="144" height="92" rx="6" fill="#f8fafc" stroke="#94a3b8"/>
+        <circle cx="382" cy="54" r="28" fill="#fcd34d"/><circle cx="418" cy="54" r="28" fill="#f8fafc"/><circle cx="382" cy="54" r="28" fill="none" stroke="#b45309" stroke-width="1.8"/><circle cx="418" cy="54" r="28" fill="none" stroke="#b45309" stroke-width="1.8"/>
+        <text x="400" y="118" font-size="12" font-weight="700" text-anchor="middle">Difference A \ B</text>
+        <rect x="488" y="8" width="144" height="92" rx="6" fill="#f8fafc" stroke="#94a3b8"/>
+        <circle cx="542" cy="54" r="28" fill="#c4b5fd"/><circle cx="578" cy="54" r="28" fill="#c4b5fd"/><circle cx="578" cy="54" r="28" fill="#f8fafc" clip-path="url(#ca4)"/><circle cx="542" cy="54" r="28" fill="none" stroke="#6d28d9" stroke-width="1.8"/><circle cx="578" cy="54" r="28" fill="none" stroke="#6d28d9" stroke-width="1.8"/>
+        <text x="560" y="118" font-size="12" font-weight="700" text-anchor="middle">Symm. Diff. A &triangle; B</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TICKET 3 ==================== -->
+<section class="ticket" id="ticket-3">
+  <div class="ticket-header">
+    <span class="ticket-badge">Ticket 3</span>
+    <span class="ticket-topics">1. Connected, Euler &amp; Coloring &bull; 2. Incidence Matrix &bull; 3. Logical Operations</span>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q1</span> Connected Graphs. Euler Graphs. Graphs Coloring. <span class="q-tag tag-theory">Theory &amp; Visuals</span></h3>
+    <ul>
+      <li><strong>Connected Graphs:</strong> An undirected graph is connected if a path exists between every pair of vertices; otherwise it decomposes into maximal <em>connected components</em>. Cut-edges are <em>bridges</em>; cut-vertices are <em>articulation points</em>.</li>
+      <li><strong>Euler Graphs (Euler's Theorem, 1736):</strong> A connected multigraph has an <strong>Eulerian circuit</strong> (closed trail traversing every edge once) iff <strong>every vertex has even degree</strong>, and an open <strong>Eulerian trail</strong> iff <strong>exactly two vertices have odd degree</strong>.</li>
+      <li><strong>Graph Coloring:</strong> A proper <i>k</i>-coloring assigns colors to vertices so adjacent vertices differ; minimum colors = <strong>chromatic number <i>&chi;(G)</i></strong>. Bipartite graphs have <i>&chi;(G)=2</i> (no odd cycles); planar graphs satisfy <strong><i>&chi;(G) &le; 4</i> (Four Color Theorem)</strong>.</li>
+    </ul>
+    <div class="fig-wrap">
+      <svg viewBox="0 0 640 185" width="600" height="175" xmlns="http://www.w3.org/2000/svg">
+        <text x="150" y="18" font-size="12.5" font-weight="700" text-anchor="middle">Königsberg Bridges (Degrees 5,3,3,3 &rArr; Not Eulerian)</text>
+        <path d="M65 92 Q115 35 165 40" fill="none" stroke="#475569" stroke-width="2.2"/><path d="M75 92 Q130 68 165 48" fill="none" stroke="#475569" stroke-width="2.2"/>
+        <path d="M65 102 Q115 158 165 154" fill="none" stroke="#475569" stroke-width="2.2"/><path d="M75 102 Q130 128 165 146" fill="none" stroke="#475569" stroke-width="2.2"/>
+        <line x1="85" y1="97" x2="235" y2="97" stroke="#475569" stroke-width="2.2"/><line x1="175" y1="45" x2="242" y2="92" stroke="#475569" stroke-width="2.2"/><line x1="175" y1="150" x2="242" y2="102" stroke="#475569" stroke-width="2.2"/>
+        <g font-weight="700" font-size="11.5" text-anchor="middle">
+          <circle cx="70" cy="97" r="19" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/><text x="70" y="101">A(5)</text>
+          <circle cx="172" cy="45" r="19" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/><text x="172" y="49">B(3)</text>
+          <circle cx="172" cy="150" r="19" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/><text x="172" y="154">C(3)</text>
+          <circle cx="248" cy="97" r="19" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/><text x="248" y="101">D(3)</text>
+        </g>
+        <line x1="315" y1="15" x2="315" y2="175" stroke="#cbd5e1" stroke-dasharray="5,4"/>
+        <text x="480" y="18" font-size="12.5" font-weight="700" text-anchor="middle">Proper 4-Coloring of Wheel W₅ (&chi; = 4)</text>
+        <g stroke="#475569" stroke-width="2">
+          <polygon points="480,36 550,82 524,156 436,156 410,82" fill="none"/>
+          <line x1="480" y1="102" x2="480" y2="36"/><line x1="480" y1="102" x2="550" y2="82"/><line x1="480" y1="102" x2="524" y2="156"/><line x1="480" y1="102" x2="436" y2="156"/><line x1="480" y1="102" x2="410" y2="82"/>
+        </g>
+        <g font-weight="700" font-size="11.5" text-anchor="middle">
+          <circle cx="480" cy="36" r="15" fill="#93c5fd" stroke="#1d4ed8" stroke-width="2"/><text x="480" y="40">C1</text>
+          <circle cx="550" cy="82" r="15" fill="#86efac" stroke="#15803d" stroke-width="2"/><text x="550" y="86">C2</text>
+          <circle cx="524" cy="156" r="15" fill="#93c5fd" stroke="#1d4ed8" stroke-width="2"/><text x="524" y="160">C1</text>
+          <circle cx="436" cy="156" r="15" fill="#86efac" stroke="#15803d" stroke-width="2"/><text x="436" y="160">C2</text>
+          <circle cx="410" cy="82" r="15" fill="#fde047" stroke="#a16207" stroke-width="2"/><text x="410" y="86">C3</text>
+          <circle cx="480" cy="102" r="15" fill="#f9a8d4" stroke="#be185d" stroke-width="2"/><text x="480" y="106">C4</text>
+        </g>
+      </svg>
+    </div>
+    <div class="app-box"><strong>Real-World Applications:</strong> DNA genome assembly (De Bruijn Eulerian trails), compiler CPU register allocation (coloring variable interference graphs), and exam scheduling.</div>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q2</span> Construct Incidence Matrix for a Given Graph. <span class="q-tag tag-prac">Practical Worked Example</span></h3>
+    <p>The <i>|V| &times; |E|</i> <strong>incidence matrix</strong> <i>B = [b<sub>ij</sub>]</i> sets <i>b<sub>ij</sub>=1</i> if <i>v<sub>i</sub></i> is incident to undirected edge <i>e<sub>j</sub></i> (<i>2</i> for a loop); for a directed graph, <i>b<sub>ij</sub> = &minus;1</i> (tail/leaves), <i>+1</i> (head/enters), or <i>0</i>.</p>
+    <div class="fig-wrap">
+      <svg viewBox="0 0 580 155" width="540" height="145" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="ainc" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0,9 3.5,0 7" fill="#0f766e"/></marker></defs>
+        <text x="135" y="16" font-size="12" font-weight="700" text-anchor="middle">Undirected G₁</text>
+        <g stroke="#1d4ed8" stroke-width="2"><line x1="60" y1="46" x2="210" y2="46"/><line x1="60" y1="46" x2="60" y2="128"/><line x1="60" y1="128" x2="210" y2="46"/><line x1="210" y1="46" x2="210" y2="128"/><line x1="60" y1="128" x2="210" y2="128"/></g>
+        <g font-size="11.5" fill="#1d4ed8" font-weight="700"><text x="135" y="39">e₁</text><text x="42" y="90">e₂</text><text x="125" y="83">e₃</text><text x="220" y="90">e₄</text><text x="135" y="144">e₅</text></g>
+        <g font-weight="700" font-size="12" text-anchor="middle">
+          <circle cx="60" cy="46" r="15" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/><text x="60" y="50">v₁</text>
+          <circle cx="210" cy="46" r="15" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/><text x="210" y="50">v₂</text>
+          <circle cx="60" cy="128" r="15" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/><text x="60" y="132">v₃</text>
+          <circle cx="210" cy="128" r="15" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/><text x="210" y="132">v₄</text>
+        </g>
+        <text x="435" y="16" font-size="12" font-weight="700" text-anchor="middle">Directed G₂</text>
+        <g stroke="#0f766e" stroke-width="2">
+          <line x1="376" y1="46" x2="492" y2="46" marker-end="url(#ainc)"/><line x1="360" y1="62" x2="360" y2="110" marker-end="url(#ainc)"/>
+          <line x1="374" y1="120" x2="495" y2="54" marker-end="url(#ainc)"/><line x1="510" y1="62" x2="510" y2="110" marker-end="url(#ainc)"/><line x1="494" y1="128" x2="378" y2="128" marker-end="url(#ainc)"/>
+        </g>
+        <g font-size="11.5" fill="#0f766e" font-weight="700"><text x="435" y="39">e₁</text><text x="342" y="90">e₂</text><text x="425" y="83">e₃</text><text x="520" y="90">e₄</text><text x="435" y="144">e₅</text></g>
+        <g font-weight="700" font-size="12" text-anchor="middle">
+          <circle cx="360" cy="46" r="15" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/><text x="360" y="50">v₁</text>
+          <circle cx="510" cy="46" r="15" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/><text x="510" y="50">v₂</text>
+          <circle cx="360" cy="128" r="15" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/><text x="360" y="132">v₃</text>
+          <circle cx="510" cy="128" r="15" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/><text x="510" y="132">v₄</text>
+        </g>
+      </svg>
+    </div>
+    <div class="grid-2">
+      <table class="matrix">
+        <tr><th><i>B</i>(G₁)</th><th>e₁</th><th>e₂</th><th>e₃</th><th>e₄</th><th>e₅</th><th>deg</th></tr>
+        <tr><th>v₁</th><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>2</td></tr>
+        <tr><th>v₂</th><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>3</td></tr>
+        <tr><th>v₃</th><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td><td>3</td></tr>
+        <tr><th>v₄</th><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td><td>2</td></tr>
+      </table>
+      <table class="matrix">
+        <tr><th><i>B</i>(G₂)</th><th>e₁</th><th>e₂</th><th>e₃</th><th>e₄</th><th>e₅</th></tr>
+        <tr><th>v₁</th><td>&minus;1</td><td>&minus;1</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><th>v₂</th><td>+1</td><td>0</td><td>+1</td><td>&minus;1</td><td>0</td></tr>
+        <tr><th>v₃</th><td>0</td><td>+1</td><td>&minus;1</td><td>0</td><td>+1</td></tr>
+        <tr><th>v₄</th><td>0</td><td>0</td><td>0</td><td>+1</td><td>&minus;1</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q3</span> Logical Operations. Examples. <span class="q-tag tag-theory">Theory &amp; Truth Table</span></h3>
+    <p>Propositional logic combines atomic statements (<code>0</code>=False, <code>1</code>=True) via logical connectives: Negation (<code>&not;p</code>), Conjunction (<code>p &and; q</code>), Inclusive Disjunction (<code>p &or; q</code>), Exclusive OR (<code>p &oplus; q</code>), Implication (<code>p &rarr; q</code>, false <em>only</em> when <i>p=1, q=0</i>), Biconditional (<code>p &harr; q</code>), NAND (<code>p &uarr; q</code>), and NOR (<code>p &darr; q</code>).</p>
+    <table class="data-table full">
+      <tr><th><i>p</i></th><th><i>q</i></th><th>&not;<i>p</i></th><th><i>p &and; q</i></th><th><i>p &or; q</i></th><th><i>p &oplus; q</i></th><th><i>p &rarr; q</i></th><th><i>p &harr; q</i></th><th><i>p &uarr; q</i></th><th><i>p &darr; q</i></th></tr>
+      <tr><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+      <tr><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td></tr>
+      <tr><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td><td><b>0</b></td><td>0</td><td>1</td><td>0</td></tr>
+      <tr><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ==================== TICKET 4 ==================== -->
+<section class="ticket" id="ticket-4">
+  <div class="ticket-header">
+    <span class="ticket-badge">Ticket 4</span>
+    <span class="ticket-topics">1. Undirected Graphs &bull; 2. Vertex Degrees &bull; 3. Predicates &amp; Quantifiers</span>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q1</span> Undirected Graphs. Edges and Vertices. <span class="q-tag tag-theory">Theory &amp; Visuals</span></h3>
+    <p>An <strong>undirected graph</strong> <i>G = (V, E)</i> consists of vertex set <i>V</i> (order <i>n=|V|</i>) and unordered vertex pairs <i>e = {u, v} &isin; E</i> (size <i>m=|E|</i>). Important families include Complete graphs <i>K<sub>n</sub></i> (<i>n(n&minus;1)/2</i> edges), Cycles <i>C<sub>n</sub></i>, and Complete Bipartite graphs <i>K<sub>r,s</sub></i> (<i>r&middot;s</i> edges).</p>
+    <div class="fig-wrap">
+      <svg viewBox="0 0 620 145" width="580" height="136" xmlns="http://www.w3.org/2000/svg">
+        <text x="95" y="16" font-size="12" font-weight="700" text-anchor="middle">Simple Graph</text>
+        <g stroke="#1d4ed8" stroke-width="2"><line x1="45" y1="40" x2="145" y2="40"/><line x1="45" y1="40" x2="45" y2="118"/><line x1="45" y1="118" x2="145" y2="118"/><line x1="145" y1="40" x2="145" y2="118"/><line x1="45" y1="40" x2="145" y2="118"/></g>
+        <g fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"><circle cx="45" cy="40" r="9"/><circle cx="145" cy="40" r="9"/><circle cx="45" cy="118" r="9"/><circle cx="145" cy="118" r="9"/></g>
+        <text x="310" y="16" font-size="12" font-weight="700" text-anchor="middle">Complete Graph K₅ (10 edges)</text>
+        <g stroke="#6d28d9" stroke-width="1.8"><polygon points="310,32 360,70 340,128 280,128 260,70" fill="none"/><line x1="310" y1="32" x2="340" y2="128"/><line x1="310" y1="32" x2="280" y2="128"/><line x1="360" y1="70" x2="280" y2="128"/><line x1="360" y1="70" x2="260" y2="70"/><line x1="340" y1="128" x2="260" y2="70"/></g>
+        <g fill="#ede9fe" stroke="#6d28d9" stroke-width="2"><circle cx="310" cy="32" r="8"/><circle cx="360" cy="70" r="8"/><circle cx="340" cy="128" r="8"/><circle cx="280" cy="128" r="8"/><circle cx="260" cy="70" r="8"/></g>
+        <text x="515" y="16" font-size="12" font-weight="700" text-anchor="middle">Bipartite K₃,₂</text>
+        <g stroke="#0f766e" stroke-width="1.8"><line x1="460" y1="40" x2="565" y2="58"/><line x1="460" y1="40" x2="565" y2="108"/><line x1="460" y1="80" x2="565" y2="58"/><line x1="460" y1="80" x2="565" y2="108"/><line x1="460" y1="120" x2="565" y2="58"/><line x1="460" y1="120" x2="565" y2="108"/></g>
+        <g fill="#ccfbf1" stroke="#0f766e" stroke-width="2"><circle cx="460" cy="40" r="8"/><circle cx="460" cy="80" r="8"/><circle cx="460" cy="120" r="8"/></g>
+        <g fill="#fef3c7" stroke="#b45309" stroke-width="2"><circle cx="565" cy="58" r="8"/><circle cx="565" cy="108" r="8"/></g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q2</span> Compute Degrees of Vertices of a Given Graph. <span class="q-tag tag-prac">Practical Worked Example</span></h3>
+    <p>In an undirected graph, <strong>deg(<i>v</i>)</strong> counts incident edges with <strong>each self-loop contributing +2</strong>. By the <strong>Handshaking Lemma</strong>, &sum;<sub><i>v&isin;V</i></sub> deg(<i>v</i>) = 2|<i>E</i>|, so the count of odd-degree vertices is always even.</p>
+    <div class="fig-wrap">
+      <svg viewBox="0 0 580 160" width="540" height="150" xmlns="http://www.w3.org/2000/svg">
+        <path d="M65 66 C35 16,110 16,85 66" fill="none" stroke="#dc2626" stroke-width="2.2"/><text x="74" y="21" font-size="11" fill="#dc2626" font-weight="700">loop (+2)</text>
+        <line x1="76" y1="84" x2="205" y2="46" stroke="#1d4ed8" stroke-width="2.2"/><line x1="76" y1="84" x2="205" y2="132" stroke="#1d4ed8" stroke-width="2.2"/><line x1="205" y1="46" x2="205" y2="132" stroke="#1d4ed8" stroke-width="2.2"/>
+        <path d="M222 40 Q290 16 358 40" fill="none" stroke="#0f766e" stroke-width="2.2"/><path d="M222 52 Q290 74 358 52" fill="none" stroke="#0f766e" stroke-width="2.2"/>
+        <line x1="375" y1="46" x2="465" y2="124" stroke="#1d4ed8" stroke-width="2.2"/>
+        <g font-weight="700" font-size="12.5" text-anchor="middle">
+          <circle cx="76" cy="84" r="18" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.2"/><text x="76" y="88">v₁</text>
+          <circle cx="205" cy="46" r="18" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.2"/><text x="205" y="50">v₂</text>
+          <circle cx="205" cy="132" r="18" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.2"/><text x="205" y="136">v₃</text>
+          <circle cx="375" cy="46" r="18" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.2"/><text x="375" y="50">v₄</text>
+          <circle cx="465" cy="124" r="18" fill="#fef3c7" stroke="#b45309" stroke-width="2.2"/><text x="465" y="128">v₅(Leaf)</text>
+          <circle cx="535" cy="56" r="18" fill="#f1f5f9" stroke="#64748b" stroke-width="2.2"/><text x="535" y="60">v₆(0)</text>
+        </g>
+      </svg>
+    </div>
+    <p><strong>Computed Degrees (|V|=6, |E|=7):</strong> deg(v₁) = 2(loop)+2 = <b>4</b>; deg(v₂) = <b>4</b> (two parallel edges to v₄); deg(v₃) = <b>2</b>; deg(v₄) = <b>3</b>; deg(v₅) = <b>1</b> (pendant leaf); deg(v₆) = <b>0</b> (isolated). Sum = 4+4+2+3+1+0 = <b>14 = 2 &times; 7 = 2|E|</b> &check;.</p>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q3</span> Predicates and Quantifiers. Examples. <span class="q-tag tag-theory">Theory &amp; Examples</span></h3>
+    <p>A <strong>predicate</strong> <i>P(x)</i> over domain <i>D</i> becomes a proposition upon binding <i>x</i> by substitution or quantification: <strong>Universal &forall;<i>x P(x)</i></strong> ("for every <i>x</i>") and <strong>Existential &exist;<i>x P(x)</i></strong> ("there exists an <i>x</i>").</p>
+    <div class="thm-box">
+      <strong>Quantifier Negation (De Morgan):</strong> &not;(&forall;<i>x P(x)</i>) &equiv; &exist;<i>x</i> &not;<i>P(x)</i> &emsp;and&emsp; &not;(&exist;<i>x P(x)</i>) &equiv; &forall;<i>x</i> &not;<i>P(x)</i>.<br>
+      <strong>Nested Order:</strong> Over &#8477;, &forall;<i>x</i> &exist;<i>y (x+y=0)</i> is <b>True</b> (<i>y=&minus;x</i>), whereas &exist;<i>y</i> &forall;<i>x (x+y=0)</i> is <b>False</b>.
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TICKET 5 ==================== -->
+<section class="ticket" id="ticket-5">
+  <div class="ticket-header">
+    <span class="ticket-badge">Ticket 5</span>
+    <span class="ticket-topics">1. Algorithms &amp; Turing Machine &bull; 2. TM Protocol &bull; 3. Truth Tables</span>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q1</span> Algorithms. Turing Machine. <span class="q-tag tag-theory">Theory &amp; Visuals</span></h3>
+    <p>An <strong>algorithm</strong> is a finite, definite, effective procedure mapping inputs to outputs. Alan Turing (1936) formalized effective computability via the 7-tuple <strong>Turing Machine</strong> <i>M = (Q, &Sigma;, &Gamma;, &delta;, q<sub>0</sub>, B, F)</i> with transition function <i>&delta; : (Q\F) &times; &Gamma; &rarr; Q &times; &Gamma; &times; {L, R, N}</i>. By the <strong>Church–Turing Thesis</strong>, TMs capture all algorithmic computation; the <strong>Halting Problem</strong> proves undecidable problems exist.</p>
+    <div class="fig-wrap">
+      <svg viewBox="0 0 600 150" width="560" height="140" xmlns="http://www.w3.org/2000/svg">
+        <g stroke="#334155" stroke-width="1.8" fill="#f8fafc">
+          <rect x="60" y="18" width="54" height="40"/><rect x="114" y="18" width="54" height="40"/><rect x="168" y="18" width="54" height="40"/><rect x="222" y="18" width="54" height="40"/>
+          <rect x="276" y="18" width="54" height="40" fill="#fef3c7" stroke="#b45309" stroke-width="2.6"/>
+          <rect x="330" y="18" width="54" height="40"/><rect x="384" y="18" width="54" height="40"/><rect x="438" y="18" width="54" height="40"/><rect x="492" y="18" width="54" height="40"/>
+        </g>
+        <g font-family="Consolas,monospace" font-size="17" font-weight="700" text-anchor="middle">
+          <text x="87" y="44">&hellip;</text><text x="141" y="44">B</text><text x="195" y="44">1</text><text x="249" y="44">0</text>
+          <text x="303" y="44" fill="#b45309">1</text><text x="357" y="44">1</text><text x="411" y="44">B</text><text x="465" y="44">B</text><text x="519" y="44">&hellip;</text>
+        </g>
+        <polygon points="303,62 293,78 313,78" fill="#b45309"/><line x1="303" y1="78" x2="303" y2="96" stroke="#b45309" stroke-width="3"/>
+        <rect x="205" y="96" width="196" height="42" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.2"/>
+        <text x="303" y="115" font-size="12.5" font-weight="700" text-anchor="middle" fill="#1e3a8a">Finite-State Control (State q₁)</text>
+        <text x="303" y="130" font-size="11" text-anchor="middle" fill="#1d4ed8">&delta;(q, X) = (p, Y, L/R/N)</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q2</span> Write Protocol for a Given Turing Machine. <span class="q-tag tag-prac">Practical Worked Protocol</span></h3>
+    <div class="prac-box">
+      <strong>Binary Incrementer TM (<i>n &mapsto; n + 1</i>):</strong> Rules: <i>&delta;(q<sub>0</sub>,0)=(q<sub>0</sub>,0,R)</i>, <i>&delta;(q<sub>0</sub>,1)=(q<sub>0</sub>,1,R)</i>, <i>&delta;(q<sub>0</sub>,B)=(q<sub>1</sub>,B,L)</i>; Carry state <i>q<sub>1</sub></i>: <i>&delta;(q<sub>1</sub>,1)=(q<sub>1</sub>,0,L)</i>, <i>&delta;(q<sub>1</sub>,0)=(q<sub>2</sub>,1,L)</i>, <i>&delta;(q<sub>1</sub>,B)=(q<sub>f</sub>,1,N)</i>; Rewind <i>q<sub>2</sub></i>: <i>&delta;(q<sub>2</sub>,0/1)=(q<sub>2</sub>,0/1,L)</i>, <i>&delta;(q<sub>2</sub>,B)=(q<sub>f</sub>,B,R)</i>.<br>
+      <strong>Complete Protocol on Input <code>1011</code> (11<sub>10</sub> &rarr; 12<sub>10</sub> = <code>1100</code>):</strong><br>
+      <code><b>q₀</b>1011</code> &vdash; <code>1<b>q₀</b>011</code> &vdash; <code>10<b>q₀</b>11</code> &vdash; <code>101<b>q₀</b>1</code> &vdash; <code>1011<b>q₀</b>B</code> &vdash; <code>101<b>q₁</b>1</code> &vdash; <code>10<b>q₁</b>10</code> &vdash; <code>1<b>q₁</b>000</code> &vdash; <code><b>q₂</b>1100</code> &vdash; <code><b>q₂</b>B1100</code> &vdash; <code><b>q<sub>f</sub></b>1100</code> (HALT &check;).
+    </div>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q3</span> Truth Tables and Logical Expressions. <span class="q-tag tag-prac">Theory &amp; Tautology Proof</span></h3>
+    <p>Formulas classify as <strong>Tautology</strong> (always 1), <strong>Contradiction</strong> (always 0), or <strong>Contingency</strong>. Below is the truth table for <em>Hypothetical Syllogism</em> <i>((p &rarr; q) &and; (q &rarr; r)) &rarr; (p &rarr; r)</i>:</p>
+    <table class="data-table full">
+      <tr><th><i>p</i></th><th><i>q</i></th><th><i>r</i></th><th><i>p &rarr; q</i></th><th><i>q &rarr; r</i></th><th><i>(p&rarr;q)&and;(q&rarr;r)</i></th><th><i>p &rarr; r</i></th><th><b>Final Formula</b></th></tr>
+      <tr><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td><b>1</b></td></tr>
+      <tr><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td><b>1</b></td></tr>
+      <tr><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>1</td><td><b>1</b></td></tr>
+      <tr><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td><b>1</b></td></tr>
+      <tr><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td><b>1</b></td></tr>
+      <tr><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td><b>1</b></td></tr>
+      <tr><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td><b>1</b></td></tr>
+      <tr><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td><b>1</b></td></tr>
+    </table>
+    <p>All 8 rows evaluate to <code>1</code> &rArr; proven <strong>Tautology</strong>.</p>
+  </div>
+</section>
+
+<!-- ==================== TICKET 6 ==================== -->
+<section class="ticket" id="ticket-6">
+  <div class="ticket-header">
+    <span class="ticket-badge">Ticket 6</span>
+    <span class="ticket-topics">1. Finite-State Automata &bull; 2. Construct Simple FSA &bull; 3. Graph Equivalence</span>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q1</span> Finite-State Automata. Description. <span class="q-tag tag-theory">Theory</span></h3>
+    <div class="def-box">
+      <strong>DFA (5-Tuple):</strong> <i>A = (Q, &Sigma;, &delta;, q<sub>0</sub>, F)</i> with finite states <i>Q</i>, alphabet <i>&Sigma;</i>, deterministic transition <i>&delta; : Q &times; &Sigma; &rarr; Q</i>, start state <i>q<sub>0</sub></i>, and accepting states <i>F &sube; Q</i>. An <strong>NFA</strong> allows <i>&delta; : Q &times; (&Sigma;&cup;{&epsilon;}) &rarr; &#8472;(Q)</i>; by the <strong>Rabin–Scott Powerset Construction</strong>, every NFA converts to an equivalent DFA recognizing the same Regular Language.
+    </div>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q2</span> Construct Simple Finite-State Automaton. <span class="q-tag tag-prac">Worked Design</span></h3>
+    <p><strong>Task:</strong> Design a DFA over <i>&Sigma; = {0, 1}</i> accepting all binary strings ending in <code>01</code>. States track longest suffix matching <code>01</code>: <i>q<sub>0</sub></i> (<code>&epsilon;</code>), <i>q<sub>1</sub></i> (<code>0</code>), <i>q<sub>2</sub> &isin; F</i> (<code>01</code>):</p>
+    <div class="fig-wrap">
+      <svg viewBox="0 0 560 160" width="520" height="150" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="ad6" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#0f172a"/></marker></defs>
+        <line x1="25" y1="82" x2="82" y2="82" stroke="#0f172a" stroke-width="2.2" marker-end="url(#ad6)"/>
+        <path d="M98 55 C82 12,142 12,126 55" fill="none" stroke="#1d4ed8" stroke-width="2" marker-end="url(#ad6)"/><text x="112" y="16" font-size="12.5" font-weight="700" text-anchor="middle">1</text>
+        <line x1="140" y1="82" x2="248" y2="82" stroke="#0f172a" stroke-width="2.2" marker-end="url(#ad6)"/><text x="194" y="74" font-size="12.5" font-weight="700" text-anchor="middle">0</text>
+        <path d="M264 55 C248 12,308 12,292 55" fill="none" stroke="#1d4ed8" stroke-width="2" marker-end="url(#ad6)"/><text x="278" y="16" font-size="12.5" font-weight="700" text-anchor="middle">0</text>
+        <line x1="306" y1="82" x2="414" y2="82" stroke="#0f766e" stroke-width="2.4" marker-end="url(#ad6)"/><text x="360" y="74" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0f766e">1</text>
+        <path d="M424 106 Q360 140 298 106" fill="none" stroke="#b45309" stroke-width="2" marker-end="url(#ad6)"/><text x="360" y="138" font-size="12.5" font-weight="700" text-anchor="middle" fill="#b45309">0</text>
+        <path d="M442 110 C390 162,165 162,118 110" fill="none" stroke="#dc2626" stroke-width="2" marker-end="url(#ad6)"/><text x="278" y="156" font-size="12.5" font-weight="700" text-anchor="middle" fill="#dc2626">1</text>
+        <circle cx="112" cy="82" r="27" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.3"/><text x="112" y="87" font-weight="700" text-anchor="middle">q₀</text>
+        <circle cx="278" cy="82" r="27" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.3"/><text x="278" y="87" font-weight="700" text-anchor="middle">q₁</text>
+        <circle cx="446" cy="82" r="27" fill="#dcfce7" stroke="#0f766e" stroke-width="2.4"/><circle cx="446" cy="82" r="21" fill="none" stroke="#0f766e" stroke-width="1.9"/><text x="446" y="87" font-weight="700" text-anchor="middle">q₂</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q3</span> Graph Equivalence (Isomorphism). <span class="q-tag tag-theory">Theory &amp; Visuals</span></h3>
+    <p>Graphs <i>G<sub>1</sub> &cong; G<sub>2</sub></i> are <strong>isomorphic</strong> iff a bijection <i>&phi; : V<sub>1</sub> &rarr; V<sub>2</sub></i> satisfies <i>{u,v} &isin; E<sub>1</sub> &iff; {&phi;(u),&phi;(v)} &isin; E<sub>2</sub></i>. <strong>Graph invariants</strong> (|<i>V</i>|, |<i>E</i>|, degree sequence, component count, cycle lengths, <i>&chi;(G)</i>, spectrum) must match:</p>
+    <div class="fig-wrap">
+      <svg viewBox="0 0 640 170" width="600" height="160" xmlns="http://www.w3.org/2000/svg">
+        <text x="155" y="16" font-size="12" font-weight="700" text-anchor="middle" fill="#0f766e">Isomorphic: Pentagon &cong; Pentagram (&phi;: 1&rarr;a,2&rarr;c,3&rarr;e,4&rarr;b,5&rarr;d)</text>
+        <polygon points="75,38 120,72 102,126 48,126 30,72" fill="none" stroke="#0f766e" stroke-width="2.2"/>
+        <g font-size="10.5" font-weight="700" text-anchor="middle">
+          <circle cx="75" cy="38" r="11" fill="#ccfbf1" stroke="#0f766e"/><text x="75" y="42">1</text>
+          <circle cx="120" cy="72" r="11" fill="#ccfbf1" stroke="#0f766e"/><text x="120" y="76">2</text>
+          <circle cx="102" cy="126" r="11" fill="#ccfbf1" stroke="#0f766e"/><text x="102" y="130">3</text>
+          <circle cx="48" cy="126" r="11" fill="#ccfbf1" stroke="#0f766e"/><text x="48" y="130">4</text>
+          <circle cx="30" cy="72" r="11" fill="#ccfbf1" stroke="#0f766e"/><text x="30" y="76">5</text>
+        </g>
+        <text x="155" y="92" font-size="20" font-weight="700" fill="#0f766e">&cong;</text>
+        <polygon points="235,38 253,126 190,72 280,72 217,126" fill="none" stroke="#0f766e" stroke-width="2.2"/>
+        <g font-size="10.5" font-weight="700" text-anchor="middle">
+          <circle cx="235" cy="38" r="11" fill="#ccfbf1" stroke="#0f766e"/><text x="235" y="42">a</text>
+          <circle cx="280" cy="72" r="11" fill="#ccfbf1" stroke="#0f766e"/><text x="280" y="76">b</text>
+          <circle cx="253" cy="126" r="11" fill="#ccfbf1" stroke="#0f766e"/><text x="253" y="130">c</text>
+          <circle cx="217" cy="126" r="11" fill="#ccfbf1" stroke="#0f766e"/><text x="217" y="130">d</text>
+          <circle cx="190" cy="72" r="11" fill="#ccfbf1" stroke="#0f766e"/><text x="190" y="76">e</text>
+        </g>
+        <line x1="322" y1="12" x2="322" y2="160" stroke="#cbd5e1" stroke-dasharray="5,4"/>
+        <text x="485" y="16" font-size="12" font-weight="700" text-anchor="middle" fill="#dc2626">Non-Isomorphic: C₆ &#8775; C₃ &cup; C₃ (1 vs 2 components)</text>
+        <polygon points="400,42 434,64 434,108 400,130 366,108 366,64" fill="none" stroke="#dc2626" stroke-width="2.2"/>
+        <text x="466" y="92" font-size="20" font-weight="700" fill="#dc2626">&#8775;</text>
+        <polygon points="525,42 552,88 498,88" fill="none" stroke="#dc2626" stroke-width="2.2"/>
+        <polygon points="592,84 619,130 565,130" fill="none" stroke="#dc2626" stroke-width="2.2"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TICKET 7 ==================== -->
+<section class="ticket" id="ticket-7">
+  <div class="ticket-header">
+    <span class="ticket-badge">Ticket 7</span>
+    <span class="ticket-topics">1. Trees &amp; Main Facts &bull; 2. Compute Boolean Values &bull; 3. Boolean Functions</span>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q1</span> Trees. Examples. Main Facts. <span class="q-tag tag-theory">Theory &amp; Visuals</span></h3>
+    <div class="thm-box">
+      <strong>Six Equivalent Characterizations of a Tree <i>T</i> on <i>n</i> vertices:</strong> (1) Connected &amp; acyclic; (2) Connected &amp; |<i>E</i>| = <i>n &minus; 1</i>; (3) Acyclic &amp; |<i>E</i>| = <i>n &minus; 1</i>; (4) Unique simple path between every pair <i>u, v</i>; (5) Minimally connected (every edge is a bridge); (6) Maximally acyclic. Every tree with <i>n &ge; 2</i> has &ge; 2 leaves, is 2-colorable, and there are <i>n<sup>n&minus;2</sup></i> labeled trees (Cayley).
+    </div>
+    <div class="fig-wrap">
+      <svg viewBox="0 0 600 165" width="560" height="154" xmlns="http://www.w3.org/2000/svg">
+        <text x="135" y="16" font-size="12" font-weight="700" text-anchor="middle">Free Tree (n=7, |E|=6, 5 green leaves)</text>
+        <g stroke="#1d4ed8" stroke-width="2.2"><line x1="55" y1="54" x2="120" y2="88"/><line x1="55" y1="126" x2="120" y2="88"/><line x1="120" y1="88" x2="195" y2="88"/><line x1="195" y1="88" x2="245" y2="50"/><line x1="195" y1="88" x2="245" y2="88"/><line x1="195" y1="88" x2="245" y2="130"/></g>
+        <g fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"><circle cx="120" cy="88" r="10"/><circle cx="195" cy="88" r="10"/></g>
+        <g fill="#dcfce7" stroke="#15803d" stroke-width="2"><circle cx="55" cy="54" r="10"/><circle cx="55" cy="126" r="10"/><circle cx="245" cy="50" r="10"/><circle cx="245" cy="88" r="10"/><circle cx="245" cy="130" r="10"/></g>
+        <text x="455" y="16" font-size="12" font-weight="700" text-anchor="middle">Rooted Syntax Tree: (a + b) &times; c</text>
+        <g stroke="#6d28d9" stroke-width="2.2"><line x1="455" y1="42" x2="395" y2="90"/><line x1="455" y1="42" x2="515" y2="90"/><line x1="395" y1="90" x2="355" y2="138"/><line x1="395" y1="90" x2="435" y2="138"/></g>
+        <g font-weight="700" font-size="12.5" text-anchor="middle">
+          <circle cx="455" cy="42" r="15" fill="#fef3c7" stroke="#b45309" stroke-width="2"/><text x="455" y="47">&times;</text>
+          <circle cx="395" cy="90" r="15" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/><text x="395" y="95">+</text>
+          <circle cx="515" cy="90" r="15" fill="#dcfce7" stroke="#15803d" stroke-width="2"/><text x="515" y="95">c</text>
+          <circle cx="355" cy="138" r="15" fill="#dcfce7" stroke="#15803d" stroke-width="2"/><text x="355" y="143">a</text>
+          <circle cx="435" cy="138" r="15" fill="#dcfce7" stroke="#15803d" stroke-width="2"/><text x="435" y="143">b</text>
+        </g>
+      </svg>
+    </div>
+    <div class="app-box"><strong>Real-World Applications:</strong> Filesystems, HTML DOM, B+ database indexes, Huffman compression, compiler ASTs, and Ethernet Spanning Tree Protocol (STP).</div>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q2</span> Compute Values of Given Boolean Functions. <span class="q-tag tag-prac">Worked Evaluation</span></h3>
+    <p>Evaluate <i>f<sub>1</sub>(x,y,z) = ((x &and; <span class="overline">y</span>) &or; (<span class="overline">x</span> &and; z)) &oplus; (y &and; z)</i> and <i>f<sub>2</sub>(x,y,z) = (x &rarr; y) &and; <span class="overline">(y &oplus; z)</span></i> across all 8 inputs:</p>
+    <table class="data-table full">
+      <tr><th><i>x</i></th><th><i>y</i></th><th><i>z</i></th><th><i>x&and;<span class="overline">y</span></i></th><th><i><span class="overline">x</span>&and;z</i></th><th><i>y&and;z</i></th><th><b><i>f₁</i></b></th><th><i>x&rarr;y</i></th><th><i><span class="overline">y&oplus;z</span></i></th><th><b><i>f₂</i></b></th></tr>
+      <tr><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td><b>0</b></td><td>1</td><td>1</td><td><b>1</b></td></tr>
+      <tr><td>0</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td><b>1</b></td><td>1</td><td>0</td><td><b>0</b></td></tr>
+      <tr><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td><b>0</b></td><td>1</td><td>0</td><td><b>0</b></td></tr>
+      <tr><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td><td><b>0</b></td><td>1</td><td>1</td><td><b>1</b></td></tr>
+      <tr><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td><b>1</b></td><td>0</td><td>1</td><td><b>0</b></td></tr>
+      <tr><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td><td><b>1</b></td><td>0</td><td>0</td><td><b>0</b></td></tr>
+      <tr><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td><b>0</b></td><td>1</td><td>0</td><td><b>0</b></td></tr>
+      <tr><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td><td><b>1</b></td><td>1</td><td>1</td><td><b>1</b></td></tr>
+    </table>
+    <p>Truth vectors: <i>&alpha;(f<sub>1</sub>)</i> = <code>(0100 1101)</code>; &emsp; <i>&alpha;(f<sub>2</sub>)</i> = <code>(1001 0001)</code>, so PDNF of <i>f<sub>2</sub> = <span class="overline">x</span><span class="overline">y</span><span class="overline">z</span> &or; <span class="overline">x</span>yz &or; xyz</i>.</p>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q3</span> Boolean Functions. <span class="q-tag tag-theory">Theory</span></h3>
+    <p>An <i>n</i>-variable Boolean function <i>f : {0,1}<sup>n</sup> &rarr; {0,1}</i> is one of <strong>2<sup>2<sup><i>n</i></sup></sup></strong> possible truth mappings (16 for <i>n=2</i>; 256 for <i>n=3</i>). Canonical representations include <strong>PDNF</strong> (OR of minterms where <i>f=1</i>), <strong>PCNF</strong> (AND of maxterms where <i>f=0</i>), and the negation-free <strong>Zhegalkin Polynomial (ANF)</strong> over <i>{&oplus;, &and;, 1}</i>. Universal single-operator bases: <code>{NAND}</code> and <code>{NOR}</code>.</p>
+  </div>
+</section>
+
+<!-- ==================== TICKET 8 ==================== -->
+<section class="ticket" id="ticket-8">
+  <div class="ticket-header">
+    <span class="ticket-badge">Ticket 8</span>
+    <span class="ticket-topics">1. Logical Networks &bull; 2. Compute Network Output &bull; 3. FSA Acceptors</span>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q1</span> Logical Networks. Examples. <span class="q-tag tag-theory">Theory &amp; Half-Adder SVG</span></h3>
+    <p>A <strong>combinational logical network</strong> is a memoryless DAG of logic gates realizing Boolean functions. Example: <strong>Half-Adder</strong> computing 1-bit binary addition (Sum <i>S = x &oplus; y</i>, Carry <i>C = x &and; y</i>):</p>
+    <div class="fig-wrap">
+      <svg viewBox="0 0 520 140" width="480" height="130" xmlns="http://www.w3.org/2000/svg">
+        <g stroke="#1e293b" stroke-width="2" fill="none">
+          <line x1="55" y1="38" x2="215" y2="38"/><line x1="115" y1="38" x2="115" y2="96"/><line x1="115" y1="96" x2="220" y2="96"/>
+          <line x1="55" y1="68" x2="215" y2="68"/><line x1="155" y1="68" x2="155" y2="118"/><line x1="155" y1="118" x2="220" y2="118"/>
+          <line x1="286" y1="53" x2="375" y2="53"/><line x1="282" y1="107" x2="375" y2="107"/>
+        </g>
+        <path d="M208 28 Q222 53 208 78" fill="none" stroke="#1d4ed8" stroke-width="2.3"/>
+        <path d="M218 28 Q232 53 218 78 Q262 78 286 53 Q262 28 218 28 Z" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.3"/>
+        <text x="246" y="57" font-size="11" font-weight="700" text-anchor="middle">XOR</text>
+        <path d="M220 86 L252 86 A21 21 0 0 1 252 128 L220 128 Z" fill="#dcfce7" stroke="#0f766e" stroke-width="2.3"/>
+        <text x="246" y="111" font-size="11" font-weight="700" text-anchor="middle">AND</text>
+        <g font-weight="700" font-size="13"><text x="35" y="43">x</text><text x="35" y="73">y</text><text x="385" y="57" fill="#1d4ed8">S = x &oplus; y</text><text x="385" y="112" fill="#0f766e">C = x &and; y</text></g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q2</span> Compute Output of a Given Logical Network. <span class="q-tag tag-prac">Worked Circuit Analysis</span></h3>
+    <div class="fig-wrap">
+      <svg viewBox="0 0 640 218" width="590" height="200" xmlns="http://www.w3.org/2000/svg">
+        <g stroke="#334155" stroke-width="2" fill="none">
+          <line x1="45" y1="38" x2="215" y2="38"/><line x1="80" y1="38" x2="80" y2="166"/><line x1="80" y1="166" x2="215" y2="166"/>
+          <line x1="45" y1="90" x2="115" y2="90"/><line x1="98" y1="90" x2="98" y2="112"/><line x1="98" y1="112" x2="212" y2="112"/>
+          <line x1="162" y1="90" x2="185" y2="90"/><line x1="185" y1="90" x2="185" y2="58"/><line x1="185" y1="58" x2="215" y2="58"/>
+          <line x1="45" y1="138" x2="212" y2="138"/><line x1="64" y1="138" x2="64" y2="190"/><line x1="64" y1="190" x2="215" y2="190"/>
+          <line x1="275" y1="48" x2="345" y2="48"/><line x1="345" y1="48" x2="345" y2="78"/><line x1="345" y1="78" x2="375" y2="78"/>
+          <line x1="280" y1="125" x2="345" y2="125"/><line x1="345" y1="125" x2="345" y2="100"/><line x1="345" y1="100" x2="375" y2="100"/>
+          <line x1="440" y1="89" x2="475" y2="89"/><line x1="475" y1="89" x2="475" y2="120"/><line x1="475" y1="120" x2="500" y2="120"/>
+          <line x1="285" y1="178" x2="475" y2="178"/><line x1="475" y1="178" x2="475" y2="144"/><line x1="475" y1="144" x2="500" y2="144"/>
+          <line x1="560" y1="132" x2="605" y2="132"/>
+        </g>
+        <polygon points="115,76 152,90 115,104" fill="#fef3c7" stroke="#b45309" stroke-width="2"/><circle cx="157" cy="90" r="5" fill="#fef3c7" stroke="#b45309" stroke-width="2"/><text x="127" y="94" font-size="9" font-weight="700">NOT</text>
+        <path d="M215 28 L250 28 A20 20 0 0 1 250 68 L215 68 Z" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/><text x="242" y="52" font-size="10" font-weight="700" text-anchor="middle">AND</text>
+        <path d="M206 103 Q218 125 206 147" fill="none" stroke="#6d28d9" stroke-width="2"/><path d="M214 103 Q226 125 214 147 Q256 147 280 125 Q256 103 214 103 Z" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/><text x="242" y="129" font-size="10" font-weight="700" text-anchor="middle">XOR</text>
+        <path d="M215 158 L250 158 A20 20 0 0 1 250 198 L215 198 Z" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/><circle cx="276" cy="178" r="5" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/><text x="242" y="182" font-size="9.5" font-weight="700" text-anchor="middle">NAND</text>
+        <path d="M372 68 Q385 89 372 110 Q414 110 440 89 Q414 68 372 68 Z" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/><text x="403" y="93" font-size="10" font-weight="700" text-anchor="middle">OR</text>
+        <path d="M500 112 L535 112 A20 20 0 0 1 535 152 L500 152 Z" fill="#dcfce7" stroke="#15803d" stroke-width="2.3"/><text x="526" y="136" font-size="10" font-weight="700" text-anchor="middle">AND</text>
+        <g font-weight="700" font-size="12.5"><text x="24" y="42">A</text><text x="24" y="94">B</text><text x="24" y="142">C</text><text x="612" y="137" font-size="14" fill="#15803d">Y</text></g>
+      </svg>
+    </div>
+    <p><strong>Derived Formula:</strong> <i>Y(A,B,C) = ((A &and; <span class="overline">B</span>) &or; (B &oplus; C)) &and; <span class="overline">(A &and; C)</span></i>.<br>
+    &bull; At <code>(1,1,0)</code>: <i>A&and;<span class="overline">B</span>=0</i>, <i>B&oplus;C=1 &rArr; OR=1</i>; <i>NAND(1,0)=1 &rArr; <b>Y = 1</b></i>.<br>
+    &bull; At <code>(1,0,1)</code>: <i>A&and;<span class="overline">B</span>=1</i>, <i>B&oplus;C=1 &rArr; OR=1</i>; <i>NAND(1,1)=0 &rArr; <b>Y = 0</b></i>. Full output vector across <code>000..111</code>: <code>(0, 1, 1, 0, 1, 0, 1, 0)</code>.</p>
+  </div>
+
+  <div class="question-block">
+    <h3 class="q-title"><span class="q-num">Q3</span> Finite-State Automata Acceptors. <span class="q-tag tag-theory">Theory &amp; Visuals</span></h3>
+    <p>An <strong>FSA Acceptor</strong> outputs a binary decision: string <i>w &isin; &Sigma;<sup>*</sup></i> is <strong>accepted</strong> iff <i>&delta;&#770;(q<sub>0</sub>, w) &isin; F</i>. Invalid prefixes enter a non-accepting <strong>trap (sink) state</strong>. Below: identifier lexer accepting <code>[a-z][a-z0-9]*</code>:</p>
+    <div class="fig-wrap">
+      <svg viewBox="0 0 560 135" width="520" height="126" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="aac" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#0f172a"/></marker></defs>
+        <line x1="25" y1="72" x2="82" y2="72" stroke="#0f172a" stroke-width="2.2" marker-end="url(#aac)"/>
+        <line x1="136" y1="72" x2="246" y2="72" stroke="#0f766e" stroke-width="2.3" marker-end="url(#aac)"/><text x="191" y="63" font-size="11.5" font-weight="700" text-anchor="middle" fill="#0f766e">Letter</text>
+        <path d="M262 46 C244 8,308 8,290 46" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#aac)"/><text x="276" y="14" font-size="11.5" font-weight="700" text-anchor="middle" fill="#0f766e">Letter | Digit</text>
+        <path d="M130 92 Q275 136 420 92" fill="none" stroke="#dc2626" stroke-width="2" marker-end="url(#aac)"/><text x="276" y="128" font-size="11.5" font-weight="700" text-anchor="middle" fill="#dc2626">Digit (Reject trap)</text>
+        <path d="M432 46 C414 8,478 8,460 46" fill="none" stroke="#dc2626" stroke-width="2" marker-end="url(#aac)"/><text x="446" y="14" font-size="11.5" font-weight="700" text-anchor="middle" fill="#dc2626">Any</text>
+        <circle cx="110" cy="72" r="25" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.2"/><text x="110" y="76" font-weight="700" text-anchor="middle">q₀</text>
+        <circle cx="276" cy="72" r="25" fill="#dcfce7" stroke="#0f766e" stroke-width="2.4"/><circle cx="276" cy="72" r="19" fill="none" stroke="#0f766e" stroke-width="1.8"/><text x="276" y="76" font-weight="700" text-anchor="middle">q₁</text>
+        <circle cx="446"

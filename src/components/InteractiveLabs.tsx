@@ -1,0 +1,1145 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Cpu,
+  GitBranch,
+  Pause,
+  Play,
+  RotateCcw,
+  Sliders,
+  Waypoints,
+} from 'lucide-react';
+import type { LabId } from '../data/types';
+import {
+  DIJKSTRA_PRESETS,
+  evaluateCircuitPreset,
+  getCircuitPresetTruthTable,
+  MST_COORDS,
+  MST_EDGES,
+  MST_NODES,
+  runDfa,
+  runDijkstra,
+  runMealy,
+  runMst,
+  runTuringMachine,
+  type CircuitId,
+  type DfaId,
+  type DijkstraPresetId,
+  type MealyId,
+  type TMProgramId,
+} from '../utils/mathEngine';
+
+interface InteractiveLabsProps {
+  initialLab?: LabId;
+}
+
+const TM_DEFAULTS: Record<TMProgramId, { sample: string; presets: string[] }> = {
+  increment: { sample: '1011', presets: ['1011', '111'] },
+  prepend0: { sample: '101', presets: ['101', '0110'] },
+  wordCopy: { sample: 'aa', presets: ['aa', 'aaa'] },
+  unaryAdd: { sample: '110111', presets: ['110111', '1011'] },
+  unaryStar: { sample: '11*111', presets: ['11*111', '1*111'] },
+  parity: { sample: '1010', presets: ['1010', '111'] },
+};
+
+const DFA_DEFAULTS: Record<DfaId, { sample: string; presets: string[] }> = {
+  ends01: { sample: '1001', presets: ['1001', '0110'] },
+  allOnes: { sample: '1111', presets: ['1111', '101', ''] },
+  contains00: { sample: '10011', presets: ['10011', '10101'] },
+  noBB: { sample: 'abca', presets: ['abca', 'abba'] },
+  div3: { sample: '110', presets: ['110', '101'] },
+  identifier: { sample: 'x42', presets: ['x42', '9var'] },
+};
+
+const MEALY_DEFAULTS: Record<MealyId, { sample: string; presets: string[] }> = {
+  threeOnes: { sample: '10111', presets: ['10111', '11110'] },
+  unitDelay: { sample: '1101', presets: ['1101', '1111'] },
+  binaryAdder: { sample: '110101 + 010110', presets: ['110101 + 010110', '01100 + 10011'] },
+};
+
+const CIRCUIT_META: Record<
+  CircuitId,
+  { label: string; kicker: string; formula: string; varNames: [string, string, string]; simplifiedLabel: string }
+> = {
+  ticket8Fig: {
+    label: 'Ticket 8 · Fig 8.2 (6-Gate Network)',
+    kicker: 'Ticket 8 · Figure 8.2 Formula',
+    formula: 'Y = ((A ∧ ¬B) ∨ (B ⊕ C)) ∧ ¬(A ∧ C)  ≡  (A ∨ B) ⊕ C',
+    varNames: ['A', 'B', 'C'],
+    simplifiedLabel: '(A∨B)⊕C',
+  },
+  ticket8Exam: {
+    label: 'Official Ticket 8 Exam · (p ∧ ¬q) ∨ ¬r',
+    kicker: 'Official Exam Supplement · Ticket 8 Circuit',
+    formula: 'G(p, q, r) = (p ∧ ¬q) ∨ ¬r',
+    varNames: ['p', 'q', 'r'],
+    simplifiedLabel: '(p∧¬q)∨¬r',
+  },
+  test3: {
+    label: 'Official Test #3 · (p ∨ ¬r) ∧ (¬p ∨ (q ∨ ¬r))',
+    kicker: 'Official Test-Problems Sheet · Problem 3 (Figure 3)',
+    formula: 'F(p, q, r) = (p ∨ ¬r) ∧ (¬p ∨ (q ∨ ¬r))  ≡  ¬r ∨ (p ∧ q)',
+    varNames: ['p', 'q', 'r'],
+    simplifiedLabel: '¬r∨(p∧q)',
+  },
+};
+
+export function InteractiveLabs({ initialLab = 'tm' }: InteractiveLabsProps) {
+  const [activeLab, setActiveLab] = useState<LabId>(initialLab);
+
+  useEffect(() => {
+    setActiveLab(initialLab);
+  }, [initialLab]);
+
+  // --- Lab 1: Turing Machine Simulator ---
+  const [tmProgram, setTmProgram] = useState<TMProgramId>('increment');
+  const [tmInput, setTmInput] = useState<string>('1011');
+  const [tmStepIdx, setTmStepIdx] = useState<number>(0);
+  const [tmPlaying, setTmPlaying] = useState<boolean>(false);
+
+  const tmResult = useMemo(() => runTuringMachine(tmProgram, tmInput), [tmProgram, tmInput]);
+  const clampedTmStep = Math.min(tmStepIdx, Math.max(0, tmResult.steps.length - 1));
+  const currentTmSnapshot = tmResult.steps[clampedTmStep];
+
+  useEffect(() => {
+    setTmStepIdx(0);
+    setTmPlaying(false);
+  }, [tmProgram, tmInput]);
+
+  useEffect(() => {
+    if (!tmPlaying || !tmResult.valid) return;
+    if (clampedTmStep >= tmResult.steps.length - 1) {
+      setTmPlaying(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setTmStepIdx((prev) => Math.min(prev + 1, tmResult.steps.length - 1));
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [tmPlaying, clampedTmStep, tmResult.steps.length, tmResult.valid]);
+
+  // --- Lab 2: Automata Lab (DFA & Mealy FSM) ---
+  const [automataMode, setAutomataMode] = useState<'dfa' | 'mealy'>('dfa');
+  const [dfaId, setDfaId] = useState<DfaId>('ends01');
+  const [dfaInput, setDfaInput] = useState<string>('1001');
+  const dfaResult = useMemo(() => runDfa(dfaId, dfaInput), [dfaId, dfaInput]);
+
+  const [mealyId, setMealyId] = useState<MealyId>('threeOnes');
+  const [mealyInput, setMealyInput] = useState<string>('10111');
+  const mealyResult = useMemo(() => runMealy(mealyId, mealyInput), [mealyId, mealyInput]);
+
+  // --- Lab 3: Combinational Logic Circuits ---
+  const [circuitId, setCircuitId] = useState<CircuitId>('ticket8Fig');
+  const [bitA, setBitA] = useState<0 | 1>(1);
+  const [bitB, setBitB] = useState<0 | 1>(0);
+  const [bitC, setBitC] = useState<0 | 1>(1);
+  const circuitMeta = CIRCUIT_META[circuitId];
+  const circuitRow = useMemo(
+    () => evaluateCircuitPreset(circuitId, bitA, bitB, bitC),
+    [circuitId, bitA, bitB, bitC]
+  );
+  const circuitTable = useMemo(() => getCircuitPresetTruthTable(circuitId), [circuitId]);
+
+  // --- Lab 4: Graph Algorithms (Dijkstra Multi-Preset + MST Kruskal/Reverse-Delete) ---
+  const [graphLabMode, setGraphLabMode] = useState<'dijkstra' | 'mst'>('dijkstra');
+  const [dijkstraPresetId, setDijkstraPresetId] = useState<DijkstraPresetId>('compendium');
+  const [dijkstraSource, setDijkstraSource] = useState<string>('A');
+  const [dijkstraStepIdx, setDijkstraStepIdx] = useState<number>(0);
+
+  const activePreset = DIJKSTRA_PRESETS[dijkstraPresetId];
+  const dijkstraRun = useMemo(
+    () => runDijkstra(dijkstraSource, dijkstraPresetId),
+    [dijkstraSource, dijkstraPresetId]
+  );
+  const activeDijkstraStep =
+    dijkstraRun.steps[Math.min(dijkstraStepIdx, Math.max(0, dijkstraRun.steps.length - 1))];
+
+  useEffect(() => {
+    setDijkstraStepIdx(0);
+  }, [dijkstraSource, dijkstraPresetId]);
+
+  const [mstAlgo, setMstAlgo] = useState<'kruskal' | 'reverseDelete'>('kruskal');
+  const [mstStepIdx, setMstStepIdx] = useState<number>(0);
+  const mstRun = useMemo(() => runMst(mstAlgo), [mstAlgo]);
+  const activeMstStep = mstRun.steps[Math.min(mstStepIdx, Math.max(0, mstRun.steps.length - 1))];
+
+  useEffect(() => {
+    setMstStepIdx(0);
+  }, [mstAlgo]);
+
+  const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.ReactNode }> = [
+    {
+      id: 'tm',
+      label: 'Turing Machine Tape',
+      subtitle: 'Tickets 5, 10 & 11',
+      icon: <Cpu className="h-4 w-4" />,
+    },
+    {
+      id: 'dfa',
+      label: 'DFA & Mealy FSM Lab',
+      subtitle: 'Tickets 6, 8, 9 & 10',
+      icon: <GitBranch className="h-4 w-4" />,
+    },
+    {
+      id: 'circuit',
+      label: 'Logic Circuit Evaluator',
+      subtitle: 'Ticket 8 & Test #3',
+      icon: <Sliders className="h-4 w-4" />,
+    },
+    {
+      id: 'dijkstra',
+      label: 'Dijkstra & MST Lab',
+      subtitle: 'Tickets 2, 7 & Test #16',
+      icon: <Waypoints className="h-4 w-4" />,
+    },
+  ];
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6">
+      <section className="rounded-xl border border-slate-200 bg-white p-6">
+        <div className="text-xs font-semibold tracking-wide text-blue-700 uppercase">
+          Offline Practice Tools
+        </div>
+        <h1 className="mt-1 font-serif text-2xl font-bold text-slate-900 sm:text-3xl">
+          Interactive Practice Labs
+        </h1>
+        <p className="mt-1.5 text-sm text-slate-600">
+          Step through exam Turing machines using S-state quintuples, test finite-state machines with
+          and without output, check logic gate circuits, and trace Dijkstra or Minimum Spanning Tree
+          steps completely offline.
+        </p>
+
+        <div
+          role="tablist"
+          aria-label="Interactive math labs"
+          className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          {tabs.map((tab) => {
+            const active = activeLab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveLab(tab.id)}
+                className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-left transition ${
+                  active
+                    ? 'border-blue-600 bg-blue-50 text-blue-900'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                }`}
+              >
+                <span className={`mt-0.5 ${active ? 'text-blue-700' : 'text-slate-500'}`}>
+                  {tab.icon}
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold">{tab.label}</span>
+                  <span className="block text-xs text-slate-500">{tab.subtitle}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* LAB 1: TURING MACHINE */}
+      {activeLab === 'tm' && (
+        <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="tm-program" className="block text-xs font-semibold text-slate-700">
+                Select Turing Machine Program (Includes Official Exam Supplements)
+              </label>
+              <select
+                id="tm-program"
+                value={tmProgram}
+                onChange={(e) => {
+                  const next = e.target.value as TMProgramId;
+                  setTmProgram(next);
+                  setTmInput(TM_DEFAULTS[next].sample);
+                }}
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+              >
+                <option value="increment">Binary Incrementer (n → n + 1) — Ticket 5</option>
+                <option value="prepend0">Prepend &quot;0&quot; to Word — Ticket 5 Exam Supplement</option>
+                <option value="wordCopy">Unary Word Copier (aⁿ → aⁿ B aⁿ) — Ticket 10 Exam</option>
+                <option value="unaryAdd">Unary Addition f(x,y) = x + y (1ˣ01ʸ) — Ticket 11</option>
+                <option value="unaryStar">Unary Addition (1^(n+1)*1^(m+1)) — Ticket 11 Exam</option>
+                <option value="parity">Even Parity Decider (Even # of 1s) — Ticket 10</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="tm-input" className="block text-xs font-semibold text-slate-700">
+                Input Tape String
+              </label>
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                <input
+                  id="tm-input"
+                  type="text"
+                  value={tmInput}
+                  onChange={(e) => setTmInput(e.target.value)}
+                  className="min-w-[140px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                />
+                {TM_DEFAULTS[tmProgram].presets.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setTmInput(p)}
+                    className="rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:bg-slate-50"
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {!tmResult.valid ? (
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+              {tmResult.error}
+            </div>
+          ) : (
+            <>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                  <span>
+                    Step {currentTmSnapshot.step} / {tmResult.steps.length - 1} · State:{' '}
+                    <span className="font-mono text-blue-700">{currentTmSnapshot.state}</span>
+                  </span>
+                  <span className="font-mono text-teal-800">{tmResult.verdict}</span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-1.5 py-3">
+                  {currentTmSnapshot.tape.map((cell, idx) => {
+                    const isHead = idx === currentTmSnapshot.head;
+                    return (
+                      <div key={idx} className="flex flex-col items-center">
+                        <div
+                          className={`flex h-11 w-11 items-center justify-center rounded-lg border font-mono text-base font-bold transition ${
+                            isHead
+                              ? 'border-blue-700 bg-blue-700 text-white shadow-sm'
+                              : cell === 'B'
+                                ? 'border-slate-200 bg-white text-slate-400'
+                                : 'border-slate-300 bg-white text-slate-900'
+                          }`}
+                        >
+                          {cell}
+                        </div>
+                        <span className="mt-1 h-4 font-mono text-[10px] font-bold text-blue-700">
+                          {isHead ? 'HEAD' : ''}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3">
+                  <div className="font-mono text-xs text-slate-800">
+                    Quintuple: <span className="font-semibold text-blue-800">{currentTmSnapshot.rule}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTmPlaying(false);
+                        setTmStepIdx(0);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Reset
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTmPlaying(false);
+                        setTmStepIdx((s) => Math.max(0, s - 1));
+                      }}
+                      disabled={clampedTmStep === 0}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                      Prev
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (clampedTmStep >= tmResult.steps.length - 1) setTmStepIdx(0);
+                        setTmPlaying((p) => !p);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800"
+                    >
+                      {tmPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                      {tmPlaying ? 'Pause' : 'Animate'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTmPlaying(false);
+                        setTmStepIdx((s) => Math.min(tmResult.steps.length - 1, s + 1));
+                      }}
+                      disabled={clampedTmStep >= tmResult.steps.length - 1}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      Next
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="max-h-64 overflow-y-auto rounded-xl border border-slate-200">
+                <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
+                  <thead className="sticky top-0 bg-slate-100 text-slate-800">
+                    <tr>
+                      <th className="border-b border-slate-200 px-3 py-2">Step</th>
+                      <th className="border-b border-slate-200 px-3 py-2">Protocol Line</th>
+                      <th className="border-b border-slate-200 px-3 py-2">Turing Quintuple (State, Read, Next, Write, Move)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 bg-white">
+                    {tmResult.steps.map((s, idx) => (
+                      <tr
+                        key={s.step}
+                        onClick={() => {
+                          setTmPlaying(false);
+                          setTmStepIdx(idx);
+                        }}
+                        className={`cursor-pointer transition ${
+                          idx === clampedTmStep ? 'bg-blue-50 font-semibold text-blue-900' : 'hover:bg-slate-50'
+                        }`}
+                      >
+                        <td className="px-3 py-1.5">{s.step}</td>
+                        <td className="px-3 py-1.5">{s.configuration}</td>
+                        <td className="px-3 py-1.5">{s.rule}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {/* LAB 2: DFA ACCEPTOR & MEALY TRANSDUCER */}
+      {activeLab === 'dfa' && (
+        <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1">
+              <button
+                type="button"
+                onClick={() => setAutomataMode('dfa')}
+                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                  automataMode === 'dfa' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                DFA Acceptors (No Output)
+              </button>
+              <button
+                type="button"
+                onClick={() => setAutomataMode('mealy')}
+                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                  automataMode === 'mealy' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Mealy FSMs (With Output)
+              </button>
+            </div>
+            <span className="text-xs text-slate-500">
+              {automataMode === 'dfa'
+                ? '6 DFAs from Tickets 6, 8, 9 & FSM-with-NO-output supplement'
+                : '3 Mealy transducers from Ticket 6, 10 & FSM-with-output supplement'}
+            </span>
+          </div>
+
+          {automataMode === 'dfa' ? (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="dfa-select" className="block text-xs font-semibold text-slate-700">
+                    Deterministic Finite Automaton
+                  </label>
+                  <select
+                    id="dfa-select"
+                    value={dfaId}
+                    onChange={(e) => {
+                      const next = e.target.value as DfaId;
+                      setDfaId(next);
+                      setDfaInput(DFA_DEFAULTS[next].sample);
+                    }}
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                  >
+                    <option value="ends01">Strings ending in &quot;01&quot; — Ticket 6</option>
+                    <option value="allOnes">Language L(M) = &#123;1ⁿ | n ≥ 0&#125; — Ticket 6 Exam</option>
+                    <option value="contains00">Bit strings containing &quot;00&quot; — FSM Supplement</option>
+                    <option value="noBB">Strings over &#123;a,b,c&#125; with NO &quot;bb&quot; — FSM Supplement</option>
+                    <option value="div3">Binary integers divisible by 3 — Ticket 9</option>
+                    <option value="identifier">Identifier Lexer [a-zA-Z][a-zA-Z0-9]* — Ticket 8</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="dfa-input" className="block text-xs font-semibold text-slate-700">
+                    Test Input String
+                  </label>
+                  <div className="mt-1.5 flex flex-wrap gap-2">
+                    <input
+                      id="dfa-input"
+                      type="text"
+                      value={dfaInput}
+                      onChange={(e) => setDfaInput(e.target.value)}
+                      placeholder="Enter string..."
+                      className="min-w-[140px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                    />
+                    {DFA_DEFAULTS[dfaId].presets.map((p, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setDfaInput(p)}
+                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:bg-slate-50"
+                      >
+                        {p === '' ? 'λ (empty)' : p}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {!dfaResult.valid ? (
+                <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                  {dfaResult.error}
+                </div>
+              ) : (
+                <>
+                  <div
+                    className={`rounded-lg border p-4 text-sm font-semibold ${
+                      dfaResult.accepted
+                        ? 'border-teal-300 bg-teal-50 text-teal-900'
+                        : 'border-amber-300 bg-amber-50 text-amber-900'
+                    }`}
+                  >
+                    {dfaResult.summary}
+                  </div>
+
+                  <div className="overflow-x-auto rounded-xl border border-slate-200">
+                    <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
+                      <thead className="bg-slate-100 text-slate-800">
+                        <tr>
+                          <th className="border-b border-slate-200 px-3 py-2">Step</th>
+                          <th className="border-b border-slate-200 px-3 py-2">Read Symbol</th>
+                          <th className="border-b border-slate-200 px-3 py-2">Transition</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200 bg-white">
+                        {dfaResult.trace.length === 0 ? (
+                          <tr>
+                            <td colSpan={3} className="px-3 py-3 text-slate-500">
+                              Empty string λ — stayed in start state {dfaResult.finalState}.
+                            </td>
+                          </tr>
+                        ) : (
+                          dfaResult.trace.map((step) => (
+                            <tr key={step.index}>
+                              <td className="px-3 py-2">{step.index}</td>
+                              <td className="px-3 py-2 font-bold text-blue-700">{step.symbol}</td>
+                              <td className="px-3 py-2">
+                                f({step.fromState}, {step.symbol}) = {step.toState}
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="mealy-select" className="block text-xs font-semibold text-slate-700">
+                    Mealy Finite-State Machine (With Output)
+                  </label>
+                  <select
+                    id="mealy-select"
+                    value={mealyId}
+                    onChange={(e) => {
+                      const next = e.target.value as MealyId;
+                      setMealyId(next);
+                      setMealyInput(MEALY_DEFAULTS[next].sample);
+                    }}
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                  >
+                    <option value="threeOnes">3-Consecutive-1s Detector (&quot;111&quot;) — Ticket 6 Exam</option>
+                    <option value="unitDelay">Unit-Delay Machine (x₁…x_k ↦ 0x₁…x_(k-1)) — FSM Supplement</option>
+                    <option value="binaryAdder">Serial Binary Adder (LSB-First) — Ticket 10 / FSM Supplement</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="mealy-input" className="block text-xs font-semibold text-slate-700">
+                    {mealyId === 'binaryAdder' ? 'Two Binary Operands (A + B)' : 'Binary Input Stream'}
+                  </label>
+                  <div className="mt-1.5 flex flex-wrap gap-2">
+                    <input
+                      id="mealy-input"
+                      type="text"
+                      value={mealyInput}
+                      onChange={(e) => setMealyInput(e.target.value)}
+                      className="min-w-[160px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                    />
+                    {MEALY_DEFAULTS[mealyId].presets.map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setMealyInput(p)}
+                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:bg-slate-50"
+                      >
+                        {p}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {!mealyResult.valid ? (
+                <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                  {mealyResult.error}
+                </div>
+              ) : (
+                <>
+                  <div className="rounded-lg border border-teal-300 bg-teal-50 p-4 text-sm font-semibold text-teal-900">
+                    {mealyResult.summary}
+                  </div>
+                  <div className="overflow-x-auto rounded-xl border border-slate-200">
+                    <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
+                      <thead className="bg-slate-100 text-slate-800">
+                        <tr>
+                          <th className="border-b border-slate-200 px-3 py-2">Step</th>
+                          <th className="border-b border-slate-200 px-3 py-2">Input</th>
+                          <th className="border-b border-slate-200 px-3 py-2">State Transition f(s, x)</th>
+                          <th className="border-b border-slate-200 px-3 py-2">Output g(s, x)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200 bg-white">
+                        {mealyResult.trace.map((step) => (
+                          <tr key={step.index}>
+                            <td className="px-3 py-2">{step.index}</td>
+                            <td className="px-3 py-2 font-bold text-blue-700">{step.inputSymbol}</td>
+                            <td className="px-3 py-2">
+                              {step.fromState} → {step.toState}
+                            </td>
+                            <td className="px-3 py-2 font-bold text-teal-700">{step.outputSymbol}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      {/* LAB 3: LOGIC CIRCUIT EVALUATOR */}
+      {activeLab === 'circuit' && (
+        <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="min-w-0 w-full flex-1 sm:min-w-[260px]">
+              <label htmlFor="circuit-select" className="block text-xs font-semibold text-slate-700">
+                Select Combinational Circuit Preset
+              </label>
+              <select
+                id="circuit-select"
+                value={circuitId}
+                onChange={(e) => setCircuitId(e.target.value as CircuitId)}
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+              >
+                {(Object.keys(CIRCUIT_META) as CircuitId[]).map((cid) => (
+                  <option key={cid} value={cid}>
+                    {CIRCUIT_META[cid].label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              {(
+                [
+                  { label: circuitMeta.varNames[0], val: bitA, set: setBitA },
+                  { label: circuitMeta.varNames[1], val: bitB, set: setBitB },
+                  { label: circuitMeta.varNames[2], val: bitC, set: setBitC },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => item.set(item.val === 1 ? 0 : 1)}
+                  className={`rounded-lg border px-4 py-2 font-mono text-sm font-bold transition ${
+                    item.val === 1
+                      ? 'border-blue-700 bg-blue-700 text-white'
+                      : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                  }`}
+                >
+                  {item.label} = {item.val}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-5 py-4">
+            <div className="text-xs font-semibold text-slate-600 uppercase">{circuitMeta.kicker}</div>
+            <div className="mt-1 font-mono text-sm font-bold text-slate-900">{circuitMeta.formula}</div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {circuitRow.stages.map((st) => (
+              <div
+                key={st.label}
+                className="rounded-lg border border-slate-200 bg-white p-3 text-center font-mono text-slate-800"
+              >
+                <div className="text-xs text-slate-500">{st.label}</div>
+                <div className="mt-1 text-xl font-bold">{st.value}</div>
+              </div>
+            ))}
+            <div className="rounded-lg border border-teal-400 bg-teal-50 p-3 text-center font-mono text-teal-900">
+              <div className="text-xs text-teal-700">Output</div>
+              <div className="mt-1 text-xl font-bold">{circuitRow.output}</div>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border border-slate-200">
+            <table className="w-full border-collapse text-center font-mono text-xs tabular-nums sm:text-sm">
+              <thead className="bg-slate-100 text-slate-900">
+                <tr>
+                  <th className="border-b border-slate-200 px-2.5 py-2">{circuitMeta.varNames[0]}</th>
+                  <th className="border-b border-slate-200 px-2.5 py-2">{circuitMeta.varNames[1]}</th>
+                  <th className="border-b border-slate-200 px-2.5 py-2">{circuitMeta.varNames[2]}</th>
+                  {circuitRow.stages.map((st) => (
+                    <th key={st.label} className="border-b border-slate-200 px-2.5 py-2">
+                      {st.label}
+                    </th>
+                  ))}
+                  <th className="border-b border-slate-200 px-2.5 py-2">Output</th>
+                  <th className="border-b border-slate-200 px-2.5 py-2">{circuitMeta.simplifiedLabel}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 bg-white">
+                {circuitTable.map((row, idx) => {
+                  const isCurrent = row.p === bitA && row.q === bitB && row.r === bitC;
+                  return (
+                    <tr
+                      key={idx}
+                      onClick={() => {
+                        setBitA(row.p);
+                        setBitB(row.q);
+                        setBitC(row.r);
+                      }}
+                      className={`cursor-pointer ${
+                        isCurrent ? 'bg-blue-50 font-bold text-blue-900' : 'hover:bg-slate-50'
+                      }`}
+                    >
+                      <td className="px-2.5 py-2">{row.p}</td>
+                      <td className="px-2.5 py-2">{row.q}</td>
+                      <td className="px-2.5 py-2">{row.r}</td>
+                      {row.stages.map((st) => (
+                        <td key={st.label} className="px-2.5 py-2">
+                          {st.value}
+                        </td>
+                      ))}
+                      <td className="px-2.5 py-2 text-teal-800">{row.output}</td>
+                      <td className="px-2.5 py-2 text-teal-800">{row.simplified}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* LAB 4: DIJKSTRA MULTI-PRESET & MINIMUM SPANNING TREE (MST) */}
+      {activeLab === 'dijkstra' && (
+        <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1">
+              <button
+                type="button"
+                onClick={() => setGraphLabMode('dijkstra')}
+                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                  graphLabMode === 'dijkstra' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Dijkstra Shortest Path (3 Presets)
+              </button>
+              <button
+                type="button"
+                onClick={() => setGraphLabMode('mst')}
+                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                  graphLabMode === 'mst' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Minimum Spanning Tree (Kruskal &amp; Reverse-Delete)
+              </button>
+            </div>
+          </div>
+
+          {graphLabMode === 'dijkstra' && activeDijkstraStep && (
+            <>
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="flex w-full min-w-0 flex-wrap items-end gap-3 sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:flex-initial">
+                    <label htmlFor="dijkstra-preset" className="block text-xs font-semibold text-slate-700">
+                      Course Graph Preset
+                    </label>
+                    <select
+                      id="dijkstra-preset"
+                      value={dijkstraPresetId}
+                      onChange={(e) => {
+                        const nextId = e.target.value as DijkstraPresetId;
+                        setDijkstraPresetId(nextId);
+                        setDijkstraSource(DIJKSTRA_PRESETS[nextId].defaultSource);
+                      }}
+                      className="mt-1 w-full max-w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 sm:w-auto"
+                    >
+                      {(Object.keys(DIJKSTRA_PRESETS) as DijkstraPresetId[]).map((pid) => (
+                        <option key={pid} value={pid}>
+                          {DIJKSTRA_PRESETS[pid].name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="dijkstra-source" className="block text-xs font-semibold text-slate-700">
+                      Source
+                    </label>
+                    <select
+                      id="dijkstra-source"
+                      value={dijkstraSource}
+                      onChange={(e) => setDijkstraSource(e.target.value)}
+                      className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm font-semibold text-slate-900"
+                    >
+                      {activePreset.nodes.map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDijkstraStepIdx(0)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Reset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDijkstraStepIdx((s) => Math.max(0, s - 1))}
+                    disabled={dijkstraStepIdx === 0}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    Prev
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDijkstraStepIdx((s) => Math.min(dijkstraRun.steps.length - 1, s + 1))
+                    }
+                    disabled={dijkstraStepIdx >= dijkstraRun.steps.length - 1}
+                    className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-40"
+                  >
+                    Next Step
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <svg viewBox="0 0 600 250" className="mx-auto max-w-full">
+                  {activePreset.directed && (
+                    <defs>
+                      <marker id="lab-arr-gray" markerWidth="8" markerHeight="6" refX="26" refY="3" orient="auto">
+                        <polygon points="0 0,8 3,0 6" fill="#94a3b8" />
+                      </marker>
+                      <marker id="lab-arr-blue" markerWidth="8" markerHeight="6" refX="26" refY="3" orient="auto">
+                        <polygon points="0 0,8 3,0 6" fill="#1d4ed8" />
+                      </marker>
+                    </defs>
+                  )}
+                  {activePreset.edges.map((e) => {
+                    const p1 = activePreset.coords[e.u];
+                    const p2 = activePreset.coords[e.v];
+                    const inTree = activePreset.directed
+                      ? activeDijkstraStep.predecessors[e.v] === e.u
+                      : activeDijkstraStep.predecessors[e.u] === e.v ||
+                        activeDijkstraStep.predecessors[e.v] === e.u;
+                    const mx = (p1.x + p2.x) / 2;
+                    const my = (p1.y + p2.y) / 2;
+                    return (
+                      <g key={`${e.u}-${e.v}`}>
+                        <line
+                          x1={p1.x}
+                          y1={p1.y}
+                          x2={p2.x}
+                          y2={p2.y}
+                          stroke={inTree ? '#1d4ed8' : '#cbd5e1'}
+                          strokeWidth={inTree ? 3.2 : 2}
+                          markerEnd={
+                            activePreset.directed
+                              ? inTree
+                                ? 'url(#lab-arr-blue)'
+                                : 'url(#lab-arr-gray)'
+                              : undefined
+                          }
+                        />
+                        <rect
+                          x={mx - 11}
+                          y={my - 9}
+                          width="22"
+                          height="18"
+                          rx="4"
+                          fill="#ffffff"
+                          stroke={inTree ? '#1d4ed8' : '#cbd5e1'}
+                        />
+                        <text
+                          x={mx}
+                          y={my + 4}
+                          textAnchor="middle"
+                          fontSize="11"
+                          fontWeight="700"
+                          fill={inTree ? '#1d4ed8' : '#475569'}
+                        >
+                          {e.w}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {activePreset.nodes.map((n) => {
+                    const pt = activePreset.coords[n];
+                    const settled = activeDijkstraStep.settledList.includes(n);
+                    const current = activeDijkstraStep.settledNode === n;
+                    const d = activeDijkstraStep.distances[n];
+                    return (
+                      <g key={n}>
+                        <circle
+                          cx={pt.x}
+                          cy={pt.y}
+                          r="20"
+                          fill={current ? '#1d4ed8' : settled ? '#0f766e' : '#ffffff'}
+                          stroke={current ? '#1e3a8a' : settled ? '#0f766e' : '#64748b'}
+                          strokeWidth="2.4"
+                        />
+                        <text
+                          x={pt.x}
+                          y={pt.y + 4}
+                          textAnchor="middle"
+                          fontSize="13"
+                          fontWeight="700"
+                          fill={settled ? '#ffffff' : '#0f172a'}
+                        >
+                          {n}
+                        </text>
+                        <text
+                          x={pt.x}
+                          y={pt.y + 34}
+                          textAnchor="middle"
+                          fontSize="10.5"
+                          fontWeight="700"
+                          fill="#0f172a"
+                        >
+                          λ={d === Infinity ? '∞' : d}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+
+              <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-slate-800">
+                <span className="font-bold text-blue-900">
+                  Step {activeDijkstraStep.step} — ACTUAL / OUT vertex {activeDijkstraStep.settledNode}:
+                </span>{' '}
+                {activeDijkstraStep.relaxations}
+              </div>
+
+              <div className="overflow-x-auto rounded-xl border border-slate-200">
+                <table className="w-full border-collapse text-center font-mono text-xs tabular-nums sm:text-sm">
+                  <thead className="bg-slate-100 text-slate-900">
+                    <tr>
+                      <th className="border-b border-slate-200 px-3 py-2">Vertex</th>
+                      {activePreset.nodes.map((n) => (
+                        <th key={n} className="border-b border-slate-200 px-3 py-2">
+                          {n}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 bg-white">
+                    <tr>
+                      <td className="px-3 py-2 font-semibold text-slate-700">λ(v)</td>
+                      {activePreset.nodes.map((n) => {
+                        const val = activeDijkstraStep.distances[n];
+                        return (
+                          <td key={n} className="px-3 py-2">
+                            {val === Infinity ? '∞' : val}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                    <tr>
+                      <td className="px-3 py-2 font-semibold text-slate-700">Predecessor</td>
+                      {activePreset.nodes.map((n) => (
+                        <td key={n} className="px-3 py-2">
+                          {activeDijkstraStep.predecessors[n] ?? '—'}
+                        </td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {graphLabMode === 'mst' && activeMstStep && (
+            <>
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="flex w-full min-w-0 flex-col gap-1.5 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
+                  <label htmlFor="mst-algo" className="shrink-0 text-xs font-semibold text-slate-700">
+                    MST Algorithm
+                  </label>
+                  <select
+                    id="mst-algo"
+                    value={mstAlgo}
+                    onChange={(e) => setMstAlgo(e.target.value as 'kruskal' | 'reverseDelete')}
+                    className="w-full max-w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 sm:w-auto"
+                  >
+                    <option value="kruskal">Kruskal’s Algorithm (Add Cheapest Acyclic)</option>
+                    <option value="reverseDelete">Reverse-Delete Algorithm (Remove Heaviest Cycle Edge)</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setMstStepIdx(0)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Reset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMstStepIdx((s) => Math.max(0, s - 1))}
+                    disabled={mstStepIdx === 0}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    Prev
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMstStepIdx((s) => Math.min(mstRun.steps.length - 1, s + 1))}
+                    disabled={mstStepIdx >= mstRun.steps.length - 1}
+                    className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-40"
+                  >
+                    Next Step
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <svg viewBox="0 0 600 250" className="mx-auto max-w-full">
+                  {MST_EDGES.map((e) => {
+                    const p1 = MST_COORDS[e.u];
+                    const p2 = MST_COORDS[e.v];
+                    const isSelected = activeMstStep.selectedEdgeIds.includes(e.id);
+                    const isRemoved = activeMstStep.removedEdgeIds.includes(e.id);
+                    const isCurrent = activeMstStep.consideredEdge.id === e.id;
+                    const t = e.id === 'BE' ? 0.3 : e.id === 'CD' ? 0.3 : 0.5;
+                    const mx = p1.x + (p2.x - p1.x) * t;
+                    const my = p1.y + (p2.y - p1.y) * t;
+                    return (
+                      <g key={e.id}>
+                        <line
+                          x1={p1.x}
+                          y1={p1.y}
+                          x2={p2.x}
+                          y2={p2.y}
+                          stroke={
+                            isCurrent
+                              ? '#b45309'
+                              : isSelected
+                                ? '#1d4ed8'
+                                : isRemoved
+                                  ? '#e2e8f0'
+                                  : '#94a3b8'
+                          }
+                          strokeWidth={isCurrent ? 4 : isSelected ? 3.2 : 1.8}
+                          strokeDasharray={isRemoved ? '5,5' : undefined}
+                        />
+                        <rect
+                          x={mx - 12}
+                          y={my - 9}
+                          width="24"
+                          height="18"
+                          rx="4"
+                          fill="#ffffff"
+                          stroke={isCurrent ? '#b45309' : isSelected ? '#1d4ed8' : '#cbd5e1'}
+                        />
+                        <text
+                          x={mx}
+                          y={my + 4}
+                          textAnchor="middle"
+                          fontSize="11"
+                          fontWeight="700"
+                          fill={isCurrent ? '#b45309' : isSelected ? '#1d4ed8' : '#64748b'}
+                        >
+                          {e.w}
+                        </text>
+                      </g>
+                    );
+                  })}
+                  {MST_NODES.map((n) => {
+                    const pt = MST_COORDS[n];
+                    return (
+                      <g key={n}>
+                        <circle cx={pt.x} cy={pt.y} r="20" fill="#eff6ff" stroke="#1d4ed8" strokeWidth="2.4" />
+                        <text x={pt.x} y={pt.y + 5} textAnchor="middle" fontSize="13" fontWeight="700" fill="#0f172a">
+                          {n}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-teal-200 bg-teal-50 p-4 text-sm text-teal-950">
+                <div>
+                  <span className="font-bold">
+                    Step {activeMstStep.step} / {mstRun.steps.length}:
+                  </span>{' '}
+                  {activeMstStep.explanation}
+                </div>
+                <div className="font-mono text-xs font-bold text-teal-900">
+                  Active Weight = {activeMstStep.currentWeight} (Final MST = {mstRun.totalWeight})
+                </div>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

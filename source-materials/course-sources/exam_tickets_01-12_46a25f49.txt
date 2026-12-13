@@ -1,0 +1,58 @@
+Ticket 1
+1. Directed graphs. Examples.
+2. Construct an adjacency matrix for a given graph.
+3. Finite-state machine.
+
+Ticket 2
+1. Networks. Flows through networks.
+2. Shortest path in a graph.3. Operations with sets. Examples.
+
+Ticket 3
+1. Connected graphs. Euler graphs. Graphs coloring.
+2. Construct incidence matrix for a given graph.
+3.Logical operations. Examples.
+
+Ticket 4
+1. Undirected graphs. Edges and vertices.
+2. Compute degrees of vertices of a given graph.
+3. Predicates and Quantifiers. Examples.
+
+Ticket 5
+1. Algorithms. Turing machine.
+2. Write protocol for a given Turing machine.
+3. Truth tables and logical expressions.
+
+Ticket 6
+1. Finite-state automata. Description.
+2. Construct simple finite-state automaton.
+3. Graph equivalence.
+
+Ticket 7
+1. Trees. Examples. Main facts.
+2. Compute values of given Boolean functions.
+3. Boolean functions.
+
+Ticket 8
+1. Logical networks. Examples.
+2. Compute output of a given logical network.
+3. Finite-state automata acceptors.
+
+Ticket 9
+1. Language of a finite-state automaton. Examples.
+2. Compute degrees of vertices of a given graph.
+3. Boolean functions.
+
+Ticket 10
+1. Finite-State Machines with Output.
+2. Define simple Turing machine.
+3. Graphs representations.
+
+Ticket 11
+1. Turing machine. Description. Examples.
+2. Computation of functions on Turing machine.
+3. Logical expressions.
+
+Ticket 12
+1. Paths in a graph. Radius, diameter and center of a graph. Hamilton graphs.
+2. Using predicates and existential quantifier.
+3. Turing machine. Input and output. Examples.

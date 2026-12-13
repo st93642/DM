@@ -1,0 +1,48 @@
+# Discrete Mathematics Exam Study Guide
+
+Offline, self-contained study companion for the 12-ticket Discrete Mathematics /
+Graph Theory / Logic & Automata exam. No backend, no API keys, no network calls —
+all content is static data in `src/data`, and every diagram is inline SVG.
+
+## Contents
+
+- **12 exam tickets** (36 answers) with worked solutions in course notation.
+- **16 solved practice-test problems** in a filterable bank.
+- **4 interactive labs**: Turing machine, DFA/Mealy–Moore automata, logic circuits,
+  shortest path / MST. Step-by-step playback with per-step annotations.
+- **Standalone export**: one self-contained `.html` file (sidebar navigation,
+  print-to-PDF CSS, embedded diagrams) from the Export screen.
+- **Local progress tracking** via `localStorage` — nothing leaves the machine.
+
+## Run locally
+
+```bash
+npm install
+npm run dev                      # http://localhost:3000
+```
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Vite dev server on port 3000 |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` / `npm start` | Serve the built `dist/` |
+| `npm run lint` | `tsc --noEmit` typecheck |
+| `npx tsx --test src/utils/mathEngine.test.ts` | Lab-engine + export test suite |
+| `npm run clean` | Remove `dist/` |
+
+**Dependencies.** Both lockfiles are kept in sync: `bun.lock` for `bun install`,
+`package-lock.json` for npm. Only what the app actually imports is declared —
+no server framework, no animation library, no PostCSS plugin chain.
+
+## Repository layout
+
+```
+src/data/        tickets, practice problems, diagram SVGs, type union
+src/utils/       mathEngine.ts (lab logic), htmlExporter.ts (standalone export)
+src/components/  App, TicketView, PracticeBankView, InteractiveLabs, export UI
+source-materials/course-sources/  original lecture PDFs, FSM notes, test problems
+```
+
+`source-materials/` holds the course files the guide was built from. They are
+not imported or served by the app — keep them out of `public/` so they are not
+copied into `dist/`.

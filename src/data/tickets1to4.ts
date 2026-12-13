@@ -1,0 +1,1048 @@
+import type { ExamTicket } from './types';
+
+export const TICKETS_1_TO_4: ExamTicket[] = [
+  {
+    id: 1,
+    code: 'Ticket 01',
+    shortTitle: 'Directed Graphs, Adjacency Matrix & Finite-State Machines',
+    domainTags: ['Graph Theory', 'Matrix Representation', 'Automata'],
+    questions: [
+      {
+        id: 't1-q1',
+        number: 1,
+        title: 'Directed graphs. Examples.',
+        kind: 'theory',
+        estimatedPages: 1.8,
+        summary:
+          'What directed graphs (digraphs) are, arc directions, in-degree d⁻(v) and out-degree d⁺(v), the Degree-Sum rule, types of connectivity, acyclic graphs (DAGs), and everyday examples.',
+        sections: [
+          {
+            type: 'definition',
+            title: 'What Is a Directed Graph (Digraph)?',
+            body: 'A directed graph (digraph) is a pair G = (V, E) where V is a set of vertices (points/nodes) and E is a set of directed edges (arrows/arcs) connecting one vertex to another.',
+            formula: 'G = (V, E),   each arc is an ordered pair (u, v) written u → v',
+            bullets: [
+              'For an arrow e = (u, v), u is the start vertex (tail) and v is the end vertex (head). Order matters: (u, v) and (v, u) point in opposite directions.',
+              'If both u → v and v → u exist, they are a pair of opposite (two-way) arcs.',
+              'An arrow from a vertex back to itself, (v, v), is a self-loop. A simple digraph has no self-loops and no repeated parallel arrows.',
+              'If you erase all arrowheads and keep just the lines, you get the underlying undirected graph.',
+            ],
+          },
+          {
+            type: 'definition',
+            title: 'In-Degree d⁻(v), Out-Degree d⁺(v), Sources, and Sinks',
+            body: 'Every vertex v has two degree counts: how many arrows come IN, and how many arrows go OUT.',
+            formula:
+              'd⁻(v) = arrows entering v,    d⁺(v) = arrows leaving v,    d(v) = d⁻(v) + d⁺(v)',
+            bullets: [
+              'A self-loop (v, v) both leaves v and enters v, so it adds +1 to d⁻(v) AND +1 to d⁺(v) (+2 to total degree d(v)).',
+              'Source: a vertex with d⁻(v) = 0 (only outgoing arrows). Sink: a vertex with d⁺(v) = 0 (only incoming arrows).',
+              'Balanced vertex: d⁻(v) = d⁺(v). A connected digraph has an Eulerian circuit if and only if every vertex is balanced.',
+              'Tournament: a complete graph where every pair of vertices is connected by a single one-way arrow (like a round-robin sports table).',
+            ],
+          },
+          {
+            type: 'theorem',
+            title: 'Degree-Sum Rule (Handshaking Lemma for Digraphs)',
+            statement:
+              'In any directed graph G = (V, E) (even with self-loops and parallel arcs), the sum of all in-degrees equals the sum of all out-degrees, and both equal the total number of arcs |E|.',
+            proof: [
+              'Pick any single arrow e = (u, w). It has exactly one start vertex u and exactly one end vertex w.',
+              'So each arrow adds +1 to d⁺(u) and +1 to d⁻(w) — and 0 to every other vertex.',
+              'When we add up d⁺(v) across all vertices, every arrow is counted exactly once (at its start), giving ∑ d⁺(v) = |E|.',
+              'When we add up d⁻(v) across all vertices, every arrow is counted exactly once (at its end), giving ∑ d⁻(v) = |E|. Therefore ∑ d⁻(v) = ∑ d⁺(v) = |E|.',
+            ],
+          },
+          {
+            type: 'prose',
+            heading: 'Connectivity Levels & Directed Acyclic Graphs (DAGs)',
+            paragraphs: [
+              'Because arrows are one-way, you might be able to travel from u to v without being able to return from v to u. A directed path follows arrows without repeating vertices; a directed cycle starts and ends at the same vertex.',
+              'Vertices that can reach each other in both directions form a Strongly Connected Component (SCC). If you shrink each SCC into one big node, no cycles are left — you get a cycle-free graph called a DAG.',
+            ],
+            bullets: [
+              'Strongly Connected: Every vertex can reach every other vertex following arrow directions.',
+              'Unilaterally Connected: For every pair {u, v}, you can get from u to v OR from v to u.',
+              'Weakly Connected: Connected if you ignore the arrow directions.',
+              'Directed Acyclic Graph (DAG): A digraph with NO directed cycles. A finite digraph is a DAG if and only if its vertices can be lined up so every arrow points forward (a topological order).',
+            ],
+          },
+          {
+            type: 'diagram',
+            diagramId: 't1-digraph',
+          },
+          {
+            type: 'example',
+            title: 'Worked Example 1 — Full Check of Figure 1.1',
+            setup:
+              'Examine G = (V, E) with V = {v₁, v₂, v₃, v₄, v₅} and E = {(v₁,v₂), (v₁,v₃), (v₂,v₃), (v₂,v₄), (v₃,v₄), (v₃,v₅), (v₄,v₂), (v₄,v₄), (v₄,v₅)}.',
+            steps: [
+              'Count degrees: v₁ has (d⁻=0, d⁺=2) → Source; v₂ has (2, 2); v₃ has (2, 2); v₄ has (3, 3) because self-loop (v₄, v₄) adds +1 to both; v₅ has (2, 0) → Sink.',
+              'Check Degree-Sum Rule: ∑d⁻ = 0+2+2+3+2 = 9 = |E|; ∑d⁺ = 2+2+2+3+0 = 9 = |E|.',
+              'Find SCCs: {v₂, v₃, v₄} can all reach one another around the cycle v₂ → v₃ → v₄ → v₂. Vertices {v₁} and {v₅} stand alone because v₁ has no incoming arcs and v₅ has no outgoing arcs.',
+              'Connectivity: Not strongly connected (v₅ cannot reach v₁), but unilaterally and weakly connected because v₁ → v₂ → v₃ → v₄ → v₅ visits every vertex.',
+            ],
+            conclusion:
+              'Shrinking each SCC gives a simple chain: {v₁} → {v₂, v₃, v₄} → {v₅}.',
+          },
+          {
+            type: 'example',
+            title: 'Worked Example 2 — Course Prerequisites (Topological Order)',
+            setup:
+              'Suppose 5 courses — Math101 (M), Discrete (D), Algo (A), Automata (T), Compilers (C) — have prerequisite arrows M→D, M→A, D→A, D→T, A→C, T→C.',
+            steps: [
+              'Count incoming prerequisites: d⁻(M)=0, d⁻(D)=1, d⁻(A)=2, d⁻(T)=1, d⁻(C)=2.',
+              'Start with d⁻ = 0: take M first → [M]; cross out M’s arrows so D drops to 0 and A drops to 1.',
+              'Next take D → [M, D]; now both A and T drop to 0.',
+              'Take A and T → [M, D, A, T]; finally C drops to 0 → valid study order [M, D, A, T, C].',
+            ],
+            conclusion:
+              'Every prerequisite comes before any course that needs it, confirming there are no circular loops (it is a DAG).',
+          },
+          {
+            type: 'callout',
+            label: 'Engineering Application',
+            items: [
+              'Web Search (PageRank): Billions of web pages form a digraph where outgoing hyperlinks transfer authority weights along arcs.',
+              'Build & Package Systems: Git commit history, Bazel targets, npm/Cargo dependency graphs, and Excel formula sheets are DAGs validated against circular dependencies.',
+              'Static Program Analysis: Control-Flow Graphs (CFGs) model basic blocks and branches; SCC detection identifies nested loops for compiler optimization.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 't1-q2',
+        number: 2,
+        title: 'Construct an adjacency matrix for a given graph.',
+        kind: 'practical',
+        estimatedPages: 1.8,
+        summary:
+          'How to build adjacency matrices for directed and undirected graphs, check row and column degree sums, and count 2-step walks using A².',
+        sections: [
+          {
+            type: 'definition',
+            title: 'Adjacency Matrix Rules',
+            body: 'For a graph G = (V, E) with vertices listed in order v₁, v₂, …, v_n, the adjacency matrix is an n × n grid A = [a_ij] showing which vertices are directly connected.',
+            formula:
+              'a_ij = number of edges from v_i to v_j   (1 if connected, 0 if not)',
+            bullets: [
+              'Directed graph: Write 1 at row v_i, column v_j if there is an arrow v_i → v_j. Row i sum = d⁺(v_i); Column j sum = d⁻(v_j).',
+              'Undirected simple graph: Both a_ij = 1 and a_ji = 1 whenever {v_i, v_j} is an edge, so the matrix is symmetric (A = Aᵀ) with 0s along the main diagonal.',
+              'Self-loops: In a digraph, a self-loop at v_i puts a_ii = 1 (adding +1 to row sum d⁺ and +1 to column sum d⁻). In an undirected graph, textbooks put either 1 (edge count) or 2 (to match d(v_i)); state your rule clearly on the exam.',
+              'Walk-Counting Rule: Entry (i, j) of A^k gives the exact number of walks of length k from v_i to v_j.',
+            ],
+          },
+          {
+            type: 'solution',
+            title: 'Practical Problem 1 — Adjacency Matrix A and 2-Step Walk Matrix A² for Figure 1.1',
+            problem:
+              'Given the 5-vertex digraph G in Figure 1.1 with V = {v₁, v₂, v₃, v₄, v₅} and E = {(v₁,v₂), (v₁,v₃), (v₂,v₃), (v₂,v₄), (v₃,v₄), (v₃,v₅), (v₄,v₂), (v₄,v₄), (v₄,v₅)}: (a) Build the 5×5 adjacency matrix A. (b) Check out-degrees, in-degrees, and total arcs. (c) Compute A² to count 2-step walks from v₁ to v₄ and v₅.',
+            steps: [
+              {
+                label: 'Step 1 — List vertices in order and start with all 0s',
+                detail:
+                  'Order rows and columns as (v₁, v₂, v₃, v₄, v₅). Start with a 5×5 grid of zeros.',
+              },
+              {
+                label: 'Step 2 — Fill each row using outgoing arrows',
+                detail:
+                  'Row 1 (v₁ → v₂, v₃): [0, 1, 1, 0, 0]. Row 2 (v₂ → v₃, v₄): [0, 0, 1, 1, 0]. Row 3 (v₃ → v₄, v₅): [0, 0, 0, 1, 1]. Row 4 (v₄ → v₂, v₄, v₅): [0, 1, 0, 1, 1]. Row 5 (sink): [0, 0, 0, 0, 0].',
+                math: 'a₁₂=a₁₃=1, a₂₃=a₂₄=1, a₃₄=a₃₅=1, a₄₂=a₄₄=a₄₅=1',
+              },
+              {
+                label: 'Step 3 — Check row sums, column sums, and diagonal',
+                detail:
+                  'Row sums d⁺ = [2, 2, 2, 3, 0] → total = 9. Column sums d⁻ = [0, 2, 2, 3, 2] → total = 9 = |E|. Diagonal sum = 1, matching the single self-loop at v₄.',
+              },
+              {
+                label: 'Step 4 — Multiply A² = A · A for 2-step walks from v₁',
+                detail:
+                  'Since v₁ points only to v₂ and v₃, Row 1 of A² is simply Row 2 of A plus Row 3 of A:',
+                math: 'Row 1 of A² = [0,0,1,1,0] + [0,0,0,1,1] = [0, 0, 1, 2, 1]',
+              },
+              {
+                label: 'Step 5 — Read off the walk counts',
+                detail:
+                  '(A²)₁₄ = 2 counts the two 2-step walks v₁→v₂→v₄ and v₁→v₃→v₄. (A²)₁₅ = 1 counts v₁→v₃→v₅. (A²)₁₃ = 1 counts v₁→v₂→v₃.',
+              },
+            ],
+            finalAnswer:
+              'Matrix A is shown below; ∑Row = ∑Col = 9 = |E|; there are 2 walks of length 2 from v₁ to v₄ and 1 walk of length 2 from v₁ to v₅.',
+          },
+          {
+            type: 'table',
+            caption: 'Adjacency Matrix A of Digraph G (Figure 1.1) with Degree Check',
+            variant: 'matrix',
+            highlightLastRow: true,
+            headers: ['A', 'v₁', 'v₂', 'v₃', 'v₄', 'v₅', 'Row ∑ = d⁺'],
+            rows: [
+              ['v₁', '0', '1', '1', '0', '0', '2'],
+              ['v₂', '0', '0', '1', '1', '0', '2'],
+              ['v₃', '0', '0', '0', '1', '1', '2'],
+              ['v₄', '0', '1', '0', '1', '1', '3'],
+              ['v₅', '0', '0', '0', '0', '0', '0'],
+              ['Col ∑ = d⁻', '0', '2', '2', '3', '2', 'Total = 9'],
+            ],
+          },
+          {
+            type: 'table',
+            caption: 'Matrix Power A² — Exact Counts of Directed Walks of Length 2',
+            variant: 'matrix',
+            headers: ['A²', 'v₁', 'v₂', 'v₃', 'v₄', 'v₅'],
+            rows: [
+              ['v₁', '0', '0', '1', '2', '1'],
+              ['v₂', '0', '1', '0', '2', '2'],
+              ['v₃', '0', '1', '0', '1', '1'],
+              ['v₄', '0', '1', '1', '2', '1'],
+              ['v₅', '0', '0', '0', '0', '0'],
+            ],
+          },
+          {
+            type: 'solution',
+            title: 'Practical Problem 2 — Symmetric Adjacency Matrix for an Undirected Weighted Graph',
+            problem:
+              'Construct the weighted adjacency matrix W for an undirected 4-vertex network with edges {A,B}=4, {A,C}=2, {B,C}=1, {B,D}=5, {C,D}=8 (missing edges use ∞ for shortest-path algorithms or 0 for unweighted connectivity).',
+            steps: [
+              {
+                label: 'Step 1 — Mirror every undirected edge across the main diagonal',
+                detail:
+                  'Because the graph is undirected, w_ij = w_ji for all pairs. Diagonal entries w_ii = 0 represent zero distance to self.',
+              },
+              {
+                label: 'Step 2 — Verify symmetry W = Wᵀ',
+                detail:
+                  'Row A = [0, 4, 2, ∞], Row B = [4, 0, 1, 5], Row C = [2, 1, 0, 8], Row D = [∞, 5, 8, 0]. Notice every upper-triangular value equals its lower-triangular reflection.',
+              },
+            ],
+            finalAnswer:
+              'Weighted matrix W is symmetric with zero diagonal and directly initializes Floyd–Warshall all-pairs shortest paths.',
+          },
+          {
+            type: 'callout',
+            label: 'Common Pitfall',
+            items: [
+              'Do NOT transpose rows and columns: in a digraph, a_ij = 1 ALWAYS means arc goes FROM row vertex v_i TO column vertex v_j.',
+              'Remember that A² counts ALL walks of length 2 (including backtracking or revisiting vertices via self-loops), not just simple paths.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 't1-q3',
+        number: 3,
+        title: 'Finite-state machine.',
+        kind: 'theory',
+        estimatedPages: 1.6,
+        summary:
+          'Formal 6-tuple definition of Finite-State Machines (transducers), extended transition/output functions over strings, Mealy vs. Moore distinction, state tables, state diagrams, worked turnstile trace, and computational limits.',
+        sections: [
+          {
+            type: 'definition',
+            title: 'Formal Definition of a Finite-State Machine (FSM)',
+            body: 'A Finite-State Machine (with output, also called a finite transducer) is a deterministic mathematical model of sequential computation with bounded memory, defined as a 6-tuple M = (S, I, O, f, g, s₀).',
+            formula: 'M = (S, I, O, f, g, s₀)',
+            bullets: [
+              'S: finite, non-empty set of internal states (representing the machine’s entire finite memory).',
+              'I: finite input alphabet (set of allowed input events/symbols).',
+              'O: finite output alphabet (set of emitted actions/symbols).',
+              'f : S × I → S: next-state transition function mapping (current state, input) to next state.',
+              'g: output function — either g : S × I → O (Mealy model, output depends on state AND input) or g : S → O (Moore model, output depends ONLY on state).',
+              's₀ ∈ S: unique designated initial (start) state.',
+            ],
+          },
+          {
+            type: 'prose',
+            heading: 'How an FSM Reads a Whole String & What It Cannot Do',
+            paragraphs: [
+              'An FSM works step by step. Starting in state s₀, as it reads an input word w = x₁x₂…x_n from I*, it moves from state to state using f(s, x) and prints an output symbol using g(s, x) at each step. For a whole word, we extend f by setting f(s, λ) = s (empty string λ changes nothing) and f(s, wa) = f(f(s, w), a).',
+              'Because the set of states S is finite, an FSM only has a fixed amount of memory. That makes it very fast (one pass over the input), but it cannot count arbitrarily high — so it cannot check matching parentheses or languages like {0ⁿ1ⁿ | n ≥ 0}.',
+            ],
+          },
+          {
+            type: 'diagram',
+            diagramId: 't1-fsm',
+          },
+          {
+            type: 'table',
+            caption: 'State Transition & Output Table for the Subway Turnstile FSM (Figure 1.2)',
+            headers: [
+              'Current State s',
+              'Next State f(s, Coin)',
+              'Output g(s, Coin)',
+              'Next State f(s, Push)',
+              'Output g(s, Push)',
+            ],
+            rows: [
+              ['Locked (s₀)', 'Unlocked', 'Unlock', 'Locked', 'Alarm'],
+              ['Unlocked (s₁)', 'Unlocked', 'Refund', 'Locked', 'Pass & Lock'],
+            ],
+          },
+          {
+            type: 'example',
+            title: 'Worked Execution Trace — Turnstile FSM on Input Sequence',
+            setup:
+              'Trace M starting from s₀ = Locked on input sequence w = (Push, Coin, Coin, Push, Push).',
+            steps: [
+              't = 1: In Locked, read Push → output "Alarm", stay in Locked.',
+              't = 2: In Locked, read Coin → output "Unlock", transition to Unlocked.',
+              't = 3: In Unlocked, read Coin → output "Refund", stay in Unlocked.',
+              't = 4: In Unlocked, read Push → output "Pass & Lock", transition to Locked.',
+              't = 5: In Locked, read Push → output "Alarm", stay in Locked.',
+            ],
+            conclusion:
+              'Output sequence = (Alarm, Unlock, Refund, Pass & Lock, Alarm); final state = Locked.',
+          },
+          {
+            type: 'callout',
+            label: 'Engineering Application',
+            items: [
+              'Network Protocols: TCP connection lifecycle (CLOSED → SYN_SENT → ESTABLISHED → FIN_WAIT → TIME_WAIT) is specified formally as an FSM in RFC 9293.',
+              'Digital Hardware & Embedded Control: CPU instruction control units, vending machines, elevator dispatchers, and traffic-light PLCs synthesize FSMs directly into flip-flops + combinational logic.',
+              'Compilers & UI Architecture: Lexical analyzers (tokenizers) and deterministic UI workflow engines (XState) eliminate impossible states using FSMs.',
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 2,
+    code: 'Ticket 02',
+    shortTitle: 'Network Flows, Shortest Path (Dijkstra) & Set Operations',
+    domainTags: ['Network Flows', 'Shortest Paths', 'Set Theory'],
+    questions: [
+      {
+        id: 't2-q1',
+        number: 1,
+        title: 'Networks. Flows through networks.',
+        kind: 'theory',
+        estimatedPages: 1.8,
+        summary:
+          'Formal flow network axioms (capacity & conservation), residual graphs, augmenting paths, s-t cuts, full proof of Weak Duality and Max-Flow Min-Cut Theorem, and Ford-Fulkerson / Edmonds-Karp execution.',
+        sections: [
+          {
+            type: 'definition',
+            title: 'Flow Network and Feasible s-t Flow',
+            body: 'A flow network is a 5-tuple N = (V, E, c, s, t) where (V, E) is a directed graph, c : E → ℝ_{≥0} assigns a non-negative capacity to each arc, s ∈ V is the source, and t ∈ V is the sink (s ≠ t). A feasible flow is a function f : E → ℝ_{≥0} satisfying two conservation axioms:',
+            formula:
+              '(1) 0 ≤ f(u,v) ≤ c(u,v)  ∀(u,v)∈E     (2) ∑_u f(u,v) = ∑_w f(v,w)  ∀v ∈ V \\ {s, t}',
+            bullets: [
+              'Capacity Constraint: Flow along any arc can never be negative and can never exceed its pipe capacity.',
+              'Flow Conservation (Kirchhoff’s Current Law): Every internal vertex emits the exact total flow it receives—no fluid is created or destroyed internally.',
+              'Value of Flow |f|: Net flow leaving the source s: |f| = ∑_v f(s, v) − ∑_u f(u, s) = ∑_u f(u, t) − ∑_v f(t, v).',
+              'Residual Capacity & Residual Graph G_f: For an arc (u, v) ∈ E, the forward residual capacity is c_f(u, v) = c(u, v) − f(u, v) (unused headroom), and the backward residual edge (v, u) has capacity c_f(v, u) = f(u, v) (flow that may be pushed back/rerouted).',
+            ],
+          },
+          {
+            type: 'definition',
+            title: 's-t Cuts and Cut Capacity',
+            body: 'An s-t cut is a partition (S, T) of the vertex set V into two disjoint subsets such that s ∈ S, t ∈ T, S ∪ T = V, and S ∩ T = ∅.',
+            formula:
+              'c(S, T) = ∑_{u ∈ S, v ∈ T} c(u, v),    f(S, T) = ∑_{u ∈ S, v ∈ T} f(u, v) − ∑_{v ∈ T, u ∈ S} f(v, u)',
+            bullets: [
+              'Crucial subtlety: Cut capacity c(S, T) sums ONLY forward arcs going from S to T. Arcs going backward from T into S do NOT add to c(S, T).',
+              'Flow-Cut Identity: For ANY feasible flow f and ANY s-t cut (S, T), the net flow crossing the cut equals the total flow value: |f| = f(S, T) ≤ c(S, T).',
+            ],
+          },
+          {
+            type: 'theorem',
+            title: 'Max-Flow Min-Cut Theorem (Ford & Fulkerson, 1956)',
+            statement:
+              'For any flow network N = (V, E, c, s, t), the following three statements are equivalent: (1) f is a maximum flow; (2) the residual graph G_f contains no augmenting s-t path; (3) |f| = c(S, T) for some s-t cut (S, T). Hence max |f| = min c(S, T).',
+            proof: [
+              '(1) ⇒ (2): If G_f contained an augmenting path P from s to t with bottleneck Δ = min_{e∈P} c_f(e) > 0, augmenting flow along P increases |f| to |f| + Δ > |f|, contradicting maximality of f.',
+              '(2) ⇒ (3): Suppose G_f has no s-t path. Let S be the set of all vertices reachable from s in G_f, and T = V \\ S. Clearly s ∈ S and t ∈ T, so (S, T) is a valid s-t cut.',
+              'Consider any arc (u, v) ∈ E with u ∈ S and v ∈ T. Since v is NOT reachable from u in G_f, we must have c_f(u, v) = c(u, v) − f(u, v) = 0, meaning f(u, v) = c(u, v) (every forward arc across the cut is saturated).',
+              'Consider any backward arc (v, u) ∈ E with v ∈ T and u ∈ S. If f(v, u) > 0, then the reverse residual arc (u, v) would exist in G_f with capacity f(v, u) > 0, making v reachable from s — contradiction! Thus f(v, u) = 0.',
+              'Therefore |f| = f(S, T) = ∑_{u∈S,v∈T} f(u, v) − ∑_{v∈T,u∈S} f(v, u) = ∑_{u∈S,v∈T} c(u, v) − 0 = c(S, T).',
+              '(3) ⇒ (1): By Weak Duality, every feasible flow f′ satisfies |f′| ≤ c(S, T) = |f|. Thus f is maximum and (S, T) is a minimum cut. Q.E.D.',
+            ],
+          },
+          {
+            type: 'diagram',
+            diagramId: 't2-flow',
+          },
+          {
+            type: 'example',
+            title: 'Worked Augmenting-Path Trace on Figure 2.1 (Edmonds–Karp)',
+            setup:
+              'Capacities: c(s,a)=10, c(s,b)=10, c(a,b)=2, c(a,c)=4, c(a,d)=8, c(b,d)=9, c(d,c)=6, c(c,t)=10, c(d,t)=10. Start with f ≡ 0.',
+            steps: [
+              'Path 1 (BFS): s → a → c → t. Bottleneck Δ₁ = min(10, 4, 10) = 4. Total |f| = 4.',
+              'Path 2 (BFS): s → a → d → t. Bottleneck Δ₂ = min(6, 8, 10) = 6. Total |f| = 10. Arc (s, a) is now saturated (10/10).',
+              'Path 3 (BFS): s → b → d → t. Bottleneck Δ₃ = min(10, 9, 4) = 4. Total |f| = 14. Arc (d, t) is now saturated (10/10).',
+              'Path 4 (BFS): s → b → d → c → t. Bottleneck Δ₄ = min(6, 5, 6, 6) = 5. Total |f| = 19. Arc (b, d) is now saturated (9/9).',
+              'Reachability check in residual G_f from s: only {s, b} are reachable (s→b has residual 1; s→a has 0; b→d has 0). Hence S = {s, b}, T = {a, c, d, t}. Cut capacity c(S, T) = c(s, a) + c(b, d) = 10 + 9 = 19.',
+            ],
+            conclusion:
+              'Since |f| = 19 = c(S, T), the flow is certified optimal by the Max-Flow Min-Cut Theorem. Complexity of Edmonds–Karp is O(|V| · |E|²).',
+          },
+          {
+            type: 'callout',
+            label: 'Engineering Application',
+            items: [
+              'Maximum Bipartite Matching: Add super-source s and super-sink t with unit capacities to match jobs to workers, organ donors, or airline crews.',
+              'Network Reliability & MPLS Routing: Min-cut identifies the exact bottleneck links whose failure disconnects two data centers.',
+              'Computer Vision (Graph Cuts): Foreground/background image segmentation minimizes an energy function by solving an s-t min-cut problem.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 't2-q2',
+        number: 2,
+        title: 'Shortest path in a graph.',
+        kind: 'practical',
+        estimatedPages: 1.9,
+        summary:
+          'How shortest-path algorithms work (BFS, Dijkstra, Bellman-Ford, Floyd-Warshall), why Dijkstra’s greedy rule works for non-negative weights, full step-by-step λ(v) / ACTUAL / OUT trace tables, and when Dijkstra fails.',
+        labLink: 'dijkstra',
+        sections: [
+          {
+            type: 'definition',
+            title: 'Shortest Path Problem & Distance Labels λ(v)',
+            body: 'In a weighted graph G = (V, E, w), the length of a path is the sum of its edge weights. In Dijkstra’s algorithm, every vertex v gets a current best distance label λ(v), starting with λ(start) = 0 and λ(v) = +∞ for all other vertices.',
+            formula: 'Update neighbor v from ACTUAL u:   λ(v) = min{ λ(v),  λ(u) + w(u, v) }',
+            bullets: [
+              'Subpath Rule: Every piece of a shortest path is itself a shortest path. That is why building shortest paths step by step works.',
+              'ACTUAL & OUT: At each step, pick the active (unvisited) vertex u with the smallest label λ(u) — call it ACTUAL — update its active neighbors, and then mark u as OUT (permanently finished).',
+              'Which algorithm to pick: Unweighted graph → BFS; Non-negative weights → Dijkstra; Negative weights allowed → Bellman-Ford; All pairs at once → Floyd-Warshall.',
+            ],
+          },
+          {
+            type: 'theorem',
+            title: 'Why Dijkstra’s Algorithm Always Finds the Shortest Path (w ≥ 0)',
+            statement:
+              'When every edge weight is ≥ 0, the moment we pick an active vertex u with the smallest label λ(u) as ACTUAL, its label λ(u) is guaranteed to equal the true shortest distance from the start vertex s.',
+            proof: [
+              'Suppose for contradiction that u is the FIRST vertex marked OUT whose label λ(u) is larger than the true shortest distance to u.',
+              'Follow a true shortest path from s to u. Since s is already OUT and u is still active, this path must cross from some OUT vertex x to some active vertex y via an edge (x, y).',
+              'Because x was already marked OUT correctly, λ(x) was exact. When x was ACTUAL, we checked edge (x, y), so λ(y) ≤ λ(x) + w(x, y) = true distance to y.',
+              'Since no edge has negative weight, the rest of the path from y to u adds ≥ 0, so (true distance to y) ≤ (true distance to u) < λ(u).',
+              'That means λ(y) < λ(u) — impossible, because Dijkstra always picks the active vertex with the SMALLEST λ! So u’s label must already be exact.',
+            ],
+          },
+          {
+            type: 'diagram',
+            diagramId: 't2-dijkstra',
+          },
+          {
+            type: 'solution',
+            title: 'Step-by-Step Worked Solution — Dijkstra’s Algorithm on Figure 2.2',
+            problem:
+              'Find the shortest path and distances λ(v) from start vertex A to every other vertex in the weighted graph with edges: {A,B}=4, {A,C}=2, {C,B}=1, {B,D}=5, {C,D}=8, {C,E}=10, {D,E}=2, {D,F}=6, {E,F}=3.',
+            steps: [
+              {
+                label: 'Start (Initialization)',
+                detail:
+                  'Set λ(A) = 0 and λ(B) = λ(C) = λ(D) = λ(E) = λ(F) = +∞. All vertices start active.',
+              },
+              {
+                label: 'Step 1 — Vertex A is ACTUAL (λ = 0)',
+                detail:
+                  'Neighbors of A: λ(B) = 0 + 4 = 4 (via A); λ(C) = 0 + 2 = 2 (via A). Mark A — OUT. Smallest active is C(2).',
+              },
+              {
+                label: 'Step 2 — Vertex C is ACTUAL (λ = 2)',
+                detail:
+                  'Neighbors of C: λ(B) = min{4, 2+1} = 3 (improved via C!); λ(D) = 2+8 = 10 (via C); λ(E) = 2+10 = 12 (via C). Mark C — OUT. Smallest active is B(3).',
+                math: 'λ(B): 4 → 3 via A → C → B',
+              },
+              {
+                label: 'Step 3 — Vertex B is ACTUAL (λ = 3)',
+                detail:
+                  'Active neighbor D: λ(D) = min{10, 3+5} = 8 (improved via B!). Mark B — OUT. Smallest active is D(8).',
+              },
+              {
+                label: 'Step 4 — Vertex D is ACTUAL (λ = 8)',
+                detail:
+                  'Active neighbors E, F: λ(E) = min{12, 8+2} = 10 (improved via D!); λ(F) = 8+6 = 14 (via D). Mark D — OUT. Smallest active is E(10).',
+              },
+              {
+                label: 'Step 5 — E is ACTUAL (λ = 10) & Step 6 — F is ACTUAL (λ = 13)',
+                detail:
+                  'Active neighbor F: λ(F) = min{14, 10+3} = 13 (improved via E!). Mark E — OUT, then F — OUT.',
+                math: 'Backtrack from F: F ← E ← D ← B ← C ← A',
+              },
+            ],
+            finalAnswer:
+              'Shortest distances from A: λ(A)=0, λ(C)=2, λ(B)=3, λ(D)=8, λ(E)=10, λ(F)=13. Shortest path: A → C → B → D → E → F (total 2+1+5+2+3 = 13).',
+          },
+          {
+            type: 'table',
+            caption: 'Complete Dijkstra Trace Table (Subscript = Previous Vertex, * = OUT)',
+            headers: ['Step', 'ACTUAL', 'λ(A)', 'λ(B)', 'λ(C)', 'λ(D)', 'λ(E)', 'λ(F)', 'Updates Made'],
+            rows: [
+              ['0', '—', '0', '∞', '∞', '∞', '∞', '∞', 'Set start λ(A) = 0'],
+              ['1', 'A(0)', '0*', '4_A', '2_A', '∞', '∞', '∞', 'B ← 4, C ← 2; A — OUT'],
+              ['2', 'C(2)', '0*', '3_C', '2*', '10_C', '12_C', '∞', 'B improved 4→3; D ← 10; E ← 12; C — OUT'],
+              ['3', 'B(3)', '0*', '3*', '2*', '8_B', '12_C', '∞', 'D improved 10→8; B — OUT'],
+              ['4', 'D(8)', '0*', '3*', '2*', '8*', '10_D', '14_D', 'E improved 12→10; F ← 14; D — OUT'],
+              ['5', 'E(10)', '0*', '3*', '2*', '8*', '10*', '13_E', 'F improved 14→13; E — OUT'],
+              ['6', 'F(13)', '0*', '3*', '2*', '8*', '10*', '13*', 'All vertices OUT'],
+            ],
+          },
+          {
+            type: 'diagram',
+            diagramId: 'sup-t2-dag',
+          },
+          {
+            type: 'solution',
+            title: 'Official Course Exam Variant — Weighted Digraph (0 → 7) Using Professor’s λ(v) / ACTUAL / OUT Notation',
+            problem:
+              'From the Official Exam Supplement (Ticket 2): Find the shortest path from vertex 0 to vertex 7 in the 8-vertex directed graph with edges 0→1(1), 0→2(1), 0→3(1), 1→4(2), 2→4(3), 2→6(4), 3→6(2), 4→5(6), 4→7(8), 5→6(7), 6→7(9).',
+            steps: [
+              {
+                label: 'Init & Step 1 (0 is ACTUAL)',
+                detail: 'Set λ(0) = 0 and λ(1)…λ(7) = +∞. Relax neighbors 1, 2, 3: λ(1)=1, λ(2)=1, λ(3)=1. Mark 0 — OUT.',
+              },
+              {
+                label: 'Steps 2–4 (Vertices 1, 2, 3 ACTUAL in turn)',
+                detail:
+                  'Vertex 1 (λ=1): λ(4) = 1+2 = 3; 1 — OUT. Vertex 2 (λ=1): λ(4) = min{3, 1+3} = 3; λ(6) = 1+4 = 5; 2 — OUT. Vertex 3 (λ=1): λ(6) = min{5, 1+2} = 3; 3 — OUT.',
+              },
+              {
+                label: 'Steps 5–7 (Vertices 4, 6, 5 ACTUAL)',
+                detail:
+                  'Vertex 4 (λ=3): λ(5) = 3+6 = 9; λ(7) = 3+8 = 11; 4 — OUT. Vertex 6 (λ=3): λ(7) = min{11, 3+9} = 11; 6 — OUT. Vertex 5 (λ=9): only neighbor 6 is already OUT.',
+                math: 'Optimal distances: λ(1)=1, λ(2)=1, λ(3)=1, λ(4)=3, λ(5)=9, λ(6)=3, λ(7)=11',
+              },
+            ],
+            finalAnswer: 'Shortest path from 0 to 7 is 0 → 1 → 4 → 7 with minimum length λ(7) = 11 (strictly beating 0 → 3 → 6 → 7 = 12).',
+          },
+          {
+            type: 'callout',
+            label: 'Common Pitfall',
+            items: [
+              'Why Dijkstra fails on negative edges: If A→B has weight 5, A→C has weight 2, and B→C has weight −4, Dijkstra settles C at cost 2 permanently and misses the true shortest path A→B→C of cost 1. Use Bellman-Ford whenever any edge weight is negative.',
+              'In Ford–Fulkerson Max-Flow (Q1), remember backward residual edges allow redistributing/cancelling flow along an earlier arc (e.g., increasing diamond flow from 1 to 2 by reversing edge x→y).',
+            ],
+          },
+        ],
+      },
+      {
+        id: 't2-q3',
+        number: 3,
+        title: 'Operations with sets. Examples.',
+        kind: 'theory',
+        estimatedPages: 1.5,
+        summary:
+          'Fundamental set operations, Cartesian product and power sets, Boolean algebra of sets (De Morgan & Distributive laws with element-chasing proof), Inclusion-Exclusion Principle, and worked cardinality problems.',
+        sections: [
+          {
+            type: 'definition',
+            title: 'Set Operations over a Universal Set U',
+            body: 'Let U be a universal set and A, B ⊆ U. Every set operation is defined formally via set-builder comprehension using propositional logic connectives:',
+            bullets: [
+              'Union: A ∪ B = {x ∈ U | x ∈ A ∨ x ∈ B}.',
+              'Intersection: A ∩ B = {x ∈ U | x ∈ A ∧ x ∈ B}. Sets are disjoint if A ∩ B = ∅.',
+              'Set Difference (Relative Complement): A \\ B = {x ∈ U | x ∈ A ∧ x ∉ B} = A ∩ B̄.',
+              'Symmetric Difference: A △ B = (A \\ B) ∪ (B \\ A) = (A ∪ B) \\ (A ∩ B) = {x | x ∈ A ⊕ x ∈ B}.',
+              'Complement: Ā = U \\ A = {x ∈ U | x ∉ A}.',
+              'Power Set: 𝒫(A) = {S | S ⊆ A}, with cardinality |𝒫(A)| = 2^{|A|}.',
+              'Cartesian Product: A × B = {(a, b) | a ∈ A ∧ b ∈ B}, with |A × B| = |A| · |B|.',
+            ],
+          },
+          {
+            type: 'diagram',
+            diagramId: 't2-venn',
+          },
+          {
+            type: 'theorem',
+            title: 'De Morgan’s Laws & Inclusion-Exclusion Principle',
+            statement:
+              '(1) (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ and (A ∩ B)ᶜ = Aᶜ ∪ Bᶜ.  (2) For finite sets: |A ∪ B| = |A| + |B| − |A ∩ B|, and |A ∪ B ∪ C| = |A| + |B| + |C| − |A∩B| − |A∩C| − |B∩C| + |A∩B∩C|.',
+            proof: [
+              'Proof of (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ by double inclusion (element chasing):',
+              'x ∈ (A ∪ B)ᶜ ⇔ x ∉ (A ∪ B) ⇔ ¬(x ∈ A ∨ x ∈ B).',
+              'By propositional De Morgan’s law, ¬(x ∈ A ∨ x ∈ B) ⇔ (x ∉ A) ∧ (x ∉ B) ⇔ (x ∈ Aᶜ) ∧ (x ∈ Bᶜ) ⇔ x ∈ Aᶜ ∩ Bᶜ.',
+              'Since each step is a bidirectional logical equivalence (⇔), both inclusions hold simultaneously. Q.E.D.',
+            ],
+          },
+          {
+            type: 'example',
+            title: 'Worked Example 1 — Concrete Computation over U = {1, 2, 3, 4, 5, 6, 7}',
+            setup: 'Let A = {1, 2, 3, 4} and B = {3, 4, 5, 6}.',
+            steps: [
+              'A ∪ B = {1, 2, 3, 4, 5, 6}; A ∩ B = {3, 4}.',
+              'A \\ B = {1, 2}; B \\ A = {5, 6}; A △ B = {1, 2, 5, 6}.',
+              'Ā = {5, 6, 7}; B̄ = {1, 2, 7}; (A ∪ B)ᶜ = {7} = Ā ∩ B̄ ✓.',
+              'Power set size |𝒫(A)| = 2⁴ = 16; Cartesian product size |A × {x, y}| = 4 × 2 = 8 ordered pairs.',
+            ],
+            conclusion:
+              'Check Inclusion-Exclusion: |A ∪ B| = 4 + 4 − 2 = 6 ✓.',
+          },
+          {
+            type: 'example',
+            title: 'Worked Example 2 — Three-Set Inclusion-Exclusion Survey Problem',
+            setup:
+              'Among 100 CS students: 60 know Python (P), 50 know C++ (C), 40 know SQL (S); 25 know P∩C, 20 know P∩S, 15 know C∩S, and 8 know all three.',
+            steps: [
+              'Apply 3-set formula: |P ∪ C ∪ S| = 60 + 50 + 40 − 25 − 20 − 15 + 8 = 150 − 60 + 8 = 98.',
+              'Students knowing NONE of the three languages: |U \\ (P ∪ C ∪ S)| = 100 − 98 = 2.',
+              'Students knowing ONLY Python: |P| − |P∩C| − |P∩S| + |P∩C∩S| = 60 − 25 − 20 + 8 = 23.',
+            ],
+            conclusion: '98 students know at least one language, 2 know none, and 23 know Python exclusively.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 3,
+    code: 'Ticket 03',
+    shortTitle: 'Connected/Euler Graphs, Coloring, Incidence Matrix & Logic Ops',
+    domainTags: ['Eulerian & Coloring', 'Incidence Matrix', 'Propositional Logic'],
+    questions: [
+      {
+        id: 't3-q1',
+        number: 1,
+        title: 'Connected graphs. Euler graphs. Graphs coloring.',
+        kind: 'theory',
+        estimatedPages: 2.0,
+        summary:
+          'Connectivity, bridges, articulation points, Euler’s 1736 Theorem with necessity & sufficiency proof sketch, Hierholzer’s linear algorithm, chromatic number χ(G), Brooks’ & Four Color Theorems, and worked greedy coloring.',
+        sections: [
+          {
+            type: 'definition',
+            title: 'Connected Graphs, Cut-Vertices & Bridges',
+            body: 'An undirected graph G = (V, E) is connected if for every pair of vertices u, v ∈ V there exists a path from u to v. Otherwise G splits uniquely into k ≥ 2 maximal connected subgraphs called connected components.',
+            bullets: [
+              'Bridge (Cut-Edge): An edge e ∈ E whose removal strictly increases the number of connected components. Fact: e is a bridge iff e lies on NO cycle of G.',
+              'Articulation Point (Cut-Vertex): A vertex v ∈ V whose removal (along with incident edges) disconnects G. A connected graph with ≥ 3 vertices and no cut-vertices is 2-connected (biconnected).',
+              'Vertex Connectivity κ(G) and Edge Connectivity λ(G): Minimum vertices / edges to remove to disconnect G. Whitney’s Inequality: κ(G) ≤ λ(G) ≤ δ(G) (minimum vertex degree).',
+            ],
+          },
+          {
+            type: 'theorem',
+            title: 'Euler’s Theorem (1736) — Eulerian Circuits and Trails',
+            statement:
+              'A connected multigraph G (with at least one edge) has an Eulerian circuit (closed trail visiting every edge exactly once) if and only if EVERY vertex has even degree. It has an open Eulerian trail (starting at u and ending at v ≠ u) if and only if EXACTLY TWO vertices have odd degree.',
+            proof: [
+              'Why even degrees are required (⇒): As you walk around an Eulerian circuit, every time you enter a vertex you must also leave it, using 2 edges each visit. At the start vertex you leave first (+1) and return last (+1), also adding 2. Since every edge is used once, every vertex must have an even degree d(v).',
+              'How to build the circuit (⇐): If G is connected and every vertex has even degree, start anywhere and walk along unused edges until you cannot go further. Because degrees are even, you can only get stuck back at your starting vertex, forming a closed loop C₁.',
+              'If edges remain unused, pick a vertex w on C₁ that still touches unused edges, walk another closed loop C₂ from w, and splice C₂ into C₁. Repeat until all edges are covered.',
+            ],
+          },
+          {
+            type: 'definition',
+            title: 'Proper Graph Coloring & Chromatic Number χ(G)',
+            body: 'A proper k-coloring of a loopless graph G = (V, E) is a mapping c : V → {1, 2, …, k} such that c(u) ≠ c(v) for every edge {u, v} ∈ E. The chromatic number χ(G) is the smallest integer k for which G admits a proper k-coloring.',
+            formula: 'ω(G) ≤ χ(G) ≤ Δ(G) + 1',
+            bullets: [
+              'Clique lower bound: χ(G) ≥ ω(G) (size of largest complete subgraph). For complete graphs, χ(K_n) = n.',
+              'Bipartite characterization: χ(G) = 2 (for G with ≥ 1 edge) ⇔ G is bipartite ⇔ G contains NO odd cycles.',
+              'Cycles & Wheels: χ(C_{2k}) = 2, χ(C_{2k+1}) = 3; Wheel W_n = C_n + hub satisfies χ(W_{2k}) = 3 and χ(W_{2k+1}) = 4.',
+              'Brooks’ Theorem: For connected G other than K_n or an odd cycle, χ(G) ≤ Δ(G).',
+              'Four Color Theorem (Appel & Haken, 1976): Every loopless planar graph satisfies χ(G) ≤ 4.',
+            ],
+          },
+          {
+            type: 'diagram',
+            diagramId: 't3-euler-color',
+          },
+          {
+            type: 'example',
+            title: 'Worked Example — Computing χ(W₅) and Applying Greedy Welsh–Powell Coloring',
+            setup:
+              'Determine the exact chromatic number of Wheel W₅ (outer 5-cycle v₁–v₂–v₃–v₄–v₅–v₁ plus central hub h adjacent to all five rim vertices).',
+            steps: [
+              'Lower bound on rim: The outer cycle C₅ is an odd cycle, so it cannot be 2-colored (trying C1–C2–C1–C2 forces v₅ adjacent to both C1 and C2 → requires C3). Thus rim alone needs ≥ 3 colors.',
+              'Hub constraint: Central hub h is adjacent to every rim vertex, so h cannot share any of the 3 rim colors → requires a 4th color C4. Hence χ(W₅) ≥ 4.',
+              'Explicit valid 4-coloring (Figure 3.1): c(v₁)=C1, c(v₂)=C2, c(v₃)=C1, c(v₄)=C2, c(v₅)=C3, c(h)=C4. Verify zero conflicting edges → χ(W₅) ≤ 4.',
+            ],
+            conclusion: 'Combining lower and upper bounds proves χ(W₅) = 4.',
+          },
+          {
+            type: 'definition',
+            title: 'Planar Graphs, Euler’s Formula, Kuratowski’s Theorem & Planar Duals (Course Lecture Supplement)',
+            body: 'A graph G is planar if it can be drawn in the Euclidean plane without any two edges crossing (except at shared endpoints). Planar embeddings partition the plane into r regions (faces), including the single unbounded exterior region.',
+            formula: 'Euler’s Formula: r = e − v + 2   ⇒   e ≤ 3v − 6 (general planar)  &  e ≤ 2v − 4 (triangle-free planar)',
+            bullets: [
+              'Kuratowski’s Theorem (1930): A finite graph is NONPLANAR if and only if it contains a subgraph homeomorphic to K₅ (complete graph on 5 vertices) or K₃,₃ (Three Houses & Three Utilities bipartite graph) via elementary subdivisions.',
+              'Proof K₃,₃ is Nonplanar: K₃,₃ has v = 6, e = 9 and is bipartite (contains no triangles C₃). Any triangle-free planar graph must satisfy e ≤ 2v − 4 = 8, contradicting e = 9. Similarly K₅ has v = 5, e = 10 > 3(5) − 6 = 9.',
+              'Map Coloring ↔ Planar Dual Graph: Place one vertex inside every map region and connect two dual vertices whenever their regions share a border segment. Coloring the countries of any planar map is equivalent to proper vertex coloring of its planar dual (guaranteed ≤ 4 colors by the Four Color Theorem).',
+              'Classical Eulerian Puzzle (Mohammed’s Scimitars): Every vertex has even degree (2 or 4), so the entire intertwined two-blade figure can be traced in one continuous closed stroke without lifting the pen.',
+            ],
+          },
+          {
+            type: 'diagram',
+            diagramId: 'sup-planar-kuratowski',
+          },
+          {
+            type: 'callout',
+            label: 'Engineering Application',
+            items: [
+              'Bioinformatics (DNA Genome Assembly): Short DNA sequencing reads become edges of a De Bruijn graph; reconstructing the genome reduces to finding an Eulerian trail.',
+              'Printed Circuit Board (PCB) Layout: Single-layer copper traces must form a planar embedding without short-circuiting crossings; nonplanar K₅/K₃,₃ subcircuits force multi-layer PCBs with vias.',
+              'Compiler Register Allocation (Chaitin’s Algorithm) & Exam Timetabling: Conflicting variables or exams form edges in an interference graph; k-coloring assigns CPU registers or time slots.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 't3-q2',
+        number: 2,
+        title: 'Construct incidence matrix for a given graph.',
+        kind: 'practical',
+        estimatedPages: 1.7,
+        summary:
+          'Constructing |V|×|E| incidence matrices for both undirected and directed graphs, column/row sum invariants, algebraic connection B·Bᵀ = D + A (undirected) and B·Bᵀ = L (graph Laplacian for directed), and worked problem.',
+        sections: [
+          {
+            type: 'definition',
+            title: 'Incidence Matrix Rules (Undirected vs. Directed)',
+            body: 'For a graph G = (V, E) with n vertices and m edges, the incidence matrix B is an n × m table showing which vertices touch which edges.',
+            bullets: [
+              'Undirected Graph: Write 1 if vertex v_i touches edge e_j, 2 for a self-loop, and 0 otherwise. Quick check: EVERY column sums to 2, and Row i sums to d(v_i).',
+              'Directed Graph (loopless): Write −1 for the start point (tail) of the arrow, +1 for the end point (head), and 0 otherwise. Quick check: EVERY column sums to 0 (−1 + 1 = 0); count of −1s in row i is d⁺(v_i), and count of +1s is d⁻(v_i).',
+              'Bonus fact: Multiplying B·Bᵀ for a directed incidence matrix gives the Graph Laplacian L = D − A.',
+            ],
+          },
+          {
+            type: 'diagram',
+            diagramId: 't3-incidence',
+          },
+          {
+            type: 'solution',
+            title: 'Step-by-Step Worked Construction — Undirected B(G₁) and Directed B(G₂)',
+            problem:
+              'Using Figure 3.2 with V = {v₁, v₂, v₃, v₄} and 5 edges e₁=(v₁,v₂), e₂=(v₁,v₃), e₃=(v₃,v₂), e₄=(v₂,v₄), e₅=(v₄,v₃), build (a) the 4×5 undirected incidence matrix B(G₁), (b) the 4×5 directed incidence matrix B(G₂), and (c) check the row and column sums.',
+            steps: [
+              {
+                label: 'Step 1 — Fill columns of B(G₁) edge-by-edge',
+                detail:
+                  'e₁={v₁,v₂} → col [1,1,0,0]ᵀ; e₂={v₁,v₃} → [1,0,1,0]ᵀ; e₃={v₂,v₃} → [0,1,1,0]ᵀ; e₄={v₂,v₄} → [0,1,0,1]ᵀ; e₅={v₃,v₄} → [0,0,1,1]ᵀ.',
+              },
+              {
+                label: 'Step 2 — Check column and row sums of B(G₁)',
+                detail:
+                  'Every column sums to 2. Row sums give d(v₁)=2, d(v₂)=3, d(v₃)=3, d(v₄)=2. Total sum = 10 = 2|E| ✓.',
+              },
+              {
+                label: 'Step 3 — Fill columns of B(G₂) using start = −1, end = +1',
+                detail:
+                  'e₁: v₁→v₂ ⇒ [−1, +1, 0, 0]ᵀ; e₂: v₁→v₃ ⇒ [−1, 0, +1, 0]ᵀ; e₃: v₃→v₂ ⇒ [0, +1, −1, 0]ᵀ; e₄: v₂→v₄ ⇒ [0, −1, 0, +1]ᵀ; e₅: v₄→v₃ ⇒ [0, 0, +1, −1]ᵀ.',
+              },
+              {
+                label: 'Step 4 — Check column sums and dot products',
+                detail:
+                  'Every column of B(G₂) sums to 0. Dot product of Row 2 with itself = (+1)² + (+1)² + (−1)² = 3 = d(v₂). Dot product of Row 1 and Row 2 = (−1)(+1) = −1 (showing edge e₁ links v₁ and v₂).',
+                math: 'B(G₂)·B(G₂)ᵀ = D − A',
+              },
+            ],
+            finalAnswer:
+              'Both 4×5 incidence matrices are shown below with all column-sum and degree checks passing.',
+          },
+          {
+            type: 'table',
+            caption: 'Undirected Incidence Matrix B(G₁) — Every Column Sums to 2',
+            variant: 'matrix',
+            highlightLastRow: true,
+            headers: ['B(G₁)', 'e₁', 'e₂', 'e₃', 'e₄', 'e₅', 'Row ∑ = d(v)'],
+            rows: [
+              ['v₁', '1', '1', '0', '0', '0', '2'],
+              ['v₂', '1', '0', '1', '1', '0', '3'],
+              ['v₃', '0', '1', '1', '0', '1', '3'],
+              ['v₄', '0', '0', '0', '1', '1', '2'],
+              ['Col ∑', '2', '2', '2', '2', '2', '10 = 2|E|'],
+            ],
+          },
+          {
+            type: 'table',
+            caption: 'Directed Incidence Matrix B(G₂) — Every Column Sums to 0 (Start = −1, End = +1)',
+            variant: 'matrix',
+            highlightLastRow: true,
+            headers: ['B(G₂)', 'e₁', 'e₂', 'e₃', 'e₄', 'e₅', 'd⁺ / d⁻'],
+            rows: [
+              ['v₁', '−1', '−1', '0', '0', '0', '2 / 0'],
+              ['v₂', '+1', '0', '+1', '−1', '0', '1 / 2'],
+              ['v₃', '0', '+1', '−1', '0', '+1', '1 / 2'],
+              ['v₄', '0', '0', '0', '+1', '−1', '1 / 1'],
+              ['Col ∑', '0', '0', '0', '0', '0', '5 / 5'],
+            ],
+          },
+        ],
+      },
+      {
+        id: 't3-q3',
+        number: 3,
+        title: 'Logical operations. Examples.',
+        kind: 'theory',
+        estimatedPages: 1.5,
+        summary:
+          'Complete propositional connectives (¬, ∧, ∨, ⊕, →, ↔, ↑, ↓), operator precedence, converse/inverse/contrapositive transformations, complete 8-connective truth table, and natural-language formalization examples.',
+        sections: [
+          {
+            type: 'definition',
+            title: 'Propositions and Logical Connectives',
+            body: 'A proposition is a declarative sentence that is unambiguously either True (1) or False (0), never both. Compound formulas are constructed from atomic propositions p, q, r using logical operators (in standard precedence order: ¬ > ∧ > ∨ / ⊕ > → > ↔):',
+            bullets: [
+              'Negation (¬p): Reverses truth value.',
+              'Conjunction (p ∧ q): True iff BOTH p and q are 1.',
+              'Inclusive Disjunction (p ∨ q): True iff AT LEAST ONE of p, q is 1.',
+              'Exclusive OR (p ⊕ q): True iff EXACTLY ONE of p, q is 1 (addition mod 2).',
+              'Material Implication (p → q): "If p then q". False ONLY when premise p = 1 and conclusion q = 0! Equivalent to ¬p ∨ q.',
+              'Biconditional (p ↔ q): "p if and only if q". True iff p and q share the same truth value. Equivalent to (p → q) ∧ (q → p) and ¬(p ⊕ q).',
+              'Sheffer Stroke / NAND (p ↑ q = ¬(p ∧ q)) and Peirce Arrow / NOR (p ↓ q = ¬(p ∨ q)): Each is functionally complete on its own.',
+            ],
+          },
+          {
+            type: 'table',
+            caption: 'Master Truth Table of All Eight Core Logical Connectives',
+            headers: ['p', 'q', '¬p', 'p ∧ q', 'p ∨ q', 'p ⊕ q', 'p → q', 'p ↔ q', 'p ↑ q (NAND)', 'p ↓ q (NOR)'],
+            rows: [
+              ['0', '0', '1', '0', '0', '0', '1', '1', '1', '1'],
+              ['0', '1', '1', '0', '1', '1', '1', '0', '1', '0'],
+              ['1', '0', '0', '0', '1', '1', '0', '0', '1', '0'],
+              ['1', '1', '0', '1', '1', '0', '1', '1', '0', '0'],
+            ],
+          },
+          {
+            type: 'prose',
+            heading: 'Converse, Inverse, and Contrapositive of an Implication',
+            paragraphs: [
+              'Given a conditional statement p → q ("If it rains, the street is wet"), three related statements arise frequently in proofs and exam questions:',
+            ],
+            bullets: [
+              'Contrapositive (¬q → ¬p): "If the street is not wet, it did not rain." ALWAYS logically equivalent to p → q.',
+              'Converse (q → p): "If the street is wet, it rained." NOT equivalent to p → q (street could be washed by a truck).',
+              'Inverse (¬p → ¬q): "If it does not rain, the street is not wet." Equivalent to the converse, NOT the original implication.',
+            ],
+          },
+          {
+            type: 'example',
+            title: 'Worked Example — Expressing ¬, ∧, ∨ Purely via NAND (↑)',
+            setup:
+              'Demonstrate functional completeness of Sheffer’s stroke p ↑ q ≡ ¬(p ∧ q) by deriving NOT, AND, and OR.',
+            steps: [
+              'NOT: p ↑ p = ¬(p ∧ p) = ¬p.',
+              'AND: (p ↑ q) ↑ (p ↑ q) = ¬(p ↑ q) = ¬(¬(p ∧ q)) = p ∧ q.',
+              'OR: (p ↑ p) ↑ (q ↑ q) = (¬p) ↑ (¬q) = ¬(¬p ∧ ¬q) = p ∨ q (by De Morgan’s Law).',
+            ],
+            conclusion:
+              'Because {¬, ∧, ∨} generates every Boolean function, {NAND} alone can build any digital computer.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 4,
+    code: 'Ticket 04',
+    shortTitle: 'Undirected Graphs, Vertex Degrees & Predicates/Quantifiers',
+    domainTags: ['Undirected Graphs', 'Degree Sequences', 'First-Order Logic'],
+    questions: [
+      {
+        id: 't4-q1',
+        number: 1,
+        title: 'Undirected graphs. Edges and vertices.',
+        kind: 'theory',
+        estimatedPages: 1.6,
+        summary:
+          'Formal taxonomy of undirected graphs (simple, multigraph, pseudograph), order/size bounds, canonical families (K_n, C_n, P_n, K_{r,s}, Q_n), subgraphs, complement graphs, and Pigeonhole equal-degree theorem.',
+        sections: [
+          {
+            type: 'definition',
+            title: 'Undirected Graph Taxonomy & Structural Parameters',
+            body: 'An undirected simple graph is a pair G = (V, E) where V is a finite set of vertices (order n = |V|) and E ⊆ {{u, v} | u, v ∈ V, u ≠ v} is a set of 2-element unordered subsets called edges (size m = |E|).',
+            formula: '0 ≤ |E| ≤ C(n, 2) = n(n − 1) / 2   (for any simple undirected graph)',
+            bullets: [
+              'Simple Graph: No self-loops and no parallel (multiple) edges.',
+              'Multigraph: Allows multiple parallel edges between the same pair of vertices (modeled via an incidence function ψ : E → {{u, v}}).',
+              'Pseudograph: Allows BOTH parallel edges AND self-loops {v, v}.',
+              'Induced Subgraph G[S]: Keeps vertex subset S ⊆ V and ALL edges of G having both endpoints in S. Spanning Subgraph: Keeps all of V with a subset E′ ⊆ E.',
+              'Complement Graph Ḡ: Same vertex set V, with {u, v} ∈ E(Ḡ) iff {u, v} ∉ E(G) (for u ≠ v). Note |E(G)| + |E(Ḡ)| = n(n − 1)/2.',
+            ],
+          },
+          {
+            type: 'table',
+            caption: 'Canonical Undirected Graph Families and Their Exact Invariants',
+            headers: ['Family', 'Notation', 'Order |V|', 'Size |E|', 'Degrees', 'Chromatic χ'],
+            rows: [
+              ['Complete Graph', 'K_n', 'n', 'n(n−1)/2', '(n−1)-regular', 'n'],
+              ['Cycle Graph', 'C_n (n≥3)', 'n', 'n', '2-regular', '2 (even), 3 (odd)'],
+              ['Path Graph', 'P_n', 'n', 'n−1', 'two 1s, rest 2', '2 (n≥2)'],
+              ['Complete Bipartite', 'K_{r,s}', 'r + s', 'r · s', 's (on r), r (on s)', '2 (r,s≥1)'],
+              ['n-Hypercube', 'Q_n', '2ⁿ', 'n · 2^{n−1}', 'n-regular', '2 (bipartite)'],
+            ],
+          },
+          {
+            type: 'diagram',
+            diagramId: 't4-families',
+          },
+          {
+            type: 'theorem',
+            title: 'Pigeonhole Degree Theorem for Simple Graphs',
+            statement:
+              'Every simple undirected graph G with n ≥ 2 vertices contains at least two vertices having the exact same degree.',
+            proof: [
+              'In a simple graph on n vertices, the possible degrees of any vertex lie in the set {0, 1, 2, …, n − 1} (which has n values).',
+              'However, degrees 0 and n − 1 CANNOT coexist in the same graph! If some vertex u has degree n − 1, u is adjacent to every other vertex, so NO vertex can have degree 0.',
+              'Thus all n vertex degrees must fall inside either {0, 1, …, n − 2} OR {1, 2, …, n − 1} — in both cases, at most n − 1 distinct values.',
+              'By the Pigeonhole Principle, assigning n vertices to at most n − 1 possible degree values forces at least two vertices to share the same degree. Q.E.D.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 't4-q2',
+        number: 2,
+        title: 'Compute degrees of vertices of a given graph.',
+        kind: 'practical',
+        estimatedPages: 1.8,
+        summary:
+          'Exact degree rules including self-loops (+2), parallel edges, pendant leaves, isolated vertices, Handshaking Lemma + Odd-Vertex Parity Corollary, full worked pseudograph computation, and Havel-Hakimi graphicality test.',
+        sections: [
+          {
+            type: 'theorem',
+            title: 'Handshaking Lemma & Even Number of Odd-Degree Vertices',
+            statement:
+              'In any undirected graph (including multigraphs and pseudographs), ∑ d(v) = 2|E|. Therefore, the number of vertices with an odd degree is ALWAYS EVEN.',
+            proof: [
+              'Every regular edge {u, v} touches two vertices, adding +1 to d(u) and +1 to d(v) (+2 total). Every self-loop at v adds +2 to d(v). Adding all edges gives ∑ d(v) = 2|E|.',
+              'Split the vertices into even-degree vertices and odd-degree vertices. Since the total sum 2|E| is even and the even vertices add up to an even number, the odd-degree vertices must also add up to an even number.',
+              'A sum of odd numbers is even only when there is an EVEN number of them. So there are always 0, 2, 4, … odd-degree vertices.',
+            ],
+          },
+          {
+            type: 'diagram',
+            diagramId: 't4-degrees',
+          },
+          {
+            type: 'solution',
+            title: 'Worked Problem 1 — Full Degree Table & Classification for Figure 4.2',
+            problem:
+              'Compute the degree d(v) of every vertex in the pseudograph G shown in Figure 4.2, label special vertices (leaf / isolated), find min degree δ(G) and max degree Δ(G), write the degree sequence, and check the Handshaking Lemma.',
+            steps: [
+              {
+                label: 'Step 1 — Count edges carefully',
+                detail:
+                  'Edges: e₁=(v₁,v₁) [self-loop], e₂={v₁,v₂}, e₃={v₁,v₃}, e₄={v₂,v₃}, e₅={v₂,v₄} [top parallel], e₆={v₂,v₄} [bottom parallel], e₇={v₄,v₅}. Total |E| = 7.',
+              },
+              {
+                label: 'Step 2 — Find each vertex degree d(v)',
+                detail:
+                  'd(v₁) = 2 (loop e₁) + 1 (e₂) + 1 (e₃) = 4. d(v₂) = 1 (e₂) + 1 (e₄) + 2 (parallel e₅, e₆) = 4. d(v₃) = 1 (e₃) + 1 (e₄) = 2. d(v₄) = 2 (e₅, e₆) + 1 (e₇) = 3. d(v₅) = 1 (leaf). d(v₆) = 0 (isolated).',
+              },
+              {
+                label: 'Step 3 — Check Handshaking Lemma & Odd-Vertex Rule',
+                detail:
+                  'Sum = 4 + 4 + 2 + 3 + 1 + 0 = 14 = 2 × 7 = 2|E| ✓. Odd-degree vertices are {v₄, v₅}, count = 2 (even ✓).',
+              },
+            ],
+            finalAnswer:
+              'Degree sequence (highest to lowest): (4, 4, 3, 2, 1, 0); δ(G) = 0, Δ(G) = 4; ∑d(v) = 14 = 2|E|.',
+          },
+          {
+            type: 'table',
+            caption: 'Vertex-by-Vertex Degree Breakdown for Pseudograph G (Figure 4.2)',
+            highlightLastRow: true,
+            headers: ['Vertex', 'Touching Edges', 'Loop Bonus', 'd(v)', 'Parity', 'Type'],
+            rows: [
+              ['v₁', 'e₁(loop), e₂, e₃', '+2', '4', 'Even', 'Max degree Δ(G)'],
+              ['v₂', 'e₂, e₄, e₅, e₆', '0', '4', 'Even', 'Max degree Δ(G)'],
+              ['v₃', 'e₃, e₄', '0', '2', 'Even', 'Internal'],
+              ['v₄', 'e₅, e₆, e₇', '0', '3', 'Odd', 'Cut-vertex'],
+              ['v₅', 'e₇', '0', '1', 'Odd', 'Leaf (d = 1)'],
+              ['v₆', '∅', '0', '0', 'Even', 'Isolated, Min δ(G)'],
+              ['Total', '|E| = 7 edges', '1 loop', '14 = 2|E|', '2 odd', 'Handshaking ✓'],
+            ],
+          },
+          {
+            type: 'solution',
+            title: 'Worked Problem 2 — Havel–Hakimi Graphicality Test',
+            problem:
+              'Determine whether the degree sequence d = (4, 3, 3, 2, 2, 2) can be realized by a simple undirected graph.',
+            steps: [
+              {
+                label: 'Step 1 — Check parity and max bound',
+                detail:
+                  'Sum = 4+3+3+2+2+2 = 16 (even ✓); max degree 4 ≤ n−1 = 5 ✓.',
+              },
+              {
+                label: 'Step 2 — Remove first entry d₁ = 4 and subtract 1 from the next 4 entries',
+                detail: '(3−1, 3−1, 2−1, 2−1, 2) = (2, 2, 1, 1, 2) → sort descending → (2, 2, 2, 1, 1).',
+              },
+              {
+                label: 'Step 3 — Remove 2 and subtract 1 from next 2 entries',
+                detail: '(2−1, 2−1, 1, 1) = (1, 1, 1, 1).',
+              },
+              {
+                label: 'Step 4 — Remove 1 and subtract 1 from next 1 entry',
+                detail: '(0, 1, 1) → sort → (1, 1, 0) → remove 1 → (0, 0). All zeros reached with no negative entries!',
+              },
+            ],
+            finalAnswer:
+              'YES — (4, 3, 3, 2, 2, 2) is graphical (realizable as a simple 6-vertex, 8-edge graph).',
+          },
+        ],
+      },
+      {
+        id: 't4-q3',
+        number: 3,
+        title: 'Predicates and Quantifiers. Examples.',
+        kind: 'theory',
+        estimatedPages: 1.6,
+        summary:
+          'First-order predicates, domain of discourse, free vs. bound variables, universal (∀) and existential (∃, ∃!) quantifiers, quantifier De Morgan negation laws, nested quantifier order non-commutativity, and formal translations.',
+        sections: [
+          {
+            type: 'definition',
+            title: 'Predicates, Domains, and Quantifiers',
+            body: 'Propositional logic cannot inspect internal structure of statements like "Every even integer > 2 is a sum of two primes." First-Order Predicate Logic introduces n-ary predicates P(x₁, …, x_n) mapping tuples from a non-empty Domain of Discourse D to {True, False}.',
+            bullets: [
+              'Universal Quantifier ∀x P(x): True iff P(a) is True for EVERY a ∈ D. Over finite D = {a₁, …, a_k}, ∀x P(x) ≡ P(a₁) ∧ P(a₂) ∧ … ∧ P(a_k).',
+              'Existential Quantifier ∃x P(x): True iff P(a) is True for AT LEAST ONE a ∈ D. Over finite D, ∃x P(x) ≡ P(a₁) ∨ P(a₂) ∨ … ∨ P(a_k).',
+              'Uniqueness Quantifier ∃!x P(x): "There exists a unique x" ≡ ∃x (P(x) ∧ ∀y (P(y) → y = x)).',
+              'Free vs. Bound Variables: An occurrence of x within the scope of ∀x or ∃x is bound; otherwise it is free. A formula with zero free variables is a closed sentence with a definite truth value.',
+            ],
+          },
+          {
+            type: 'theorem',
+            title: 'Generalized De Morgan Laws & Distributivity Rules for Quantifiers',
+            statement:
+              '¬(∀x P(x)) ≡ ∃x ¬P(x),   and   ¬(∃x P(x)) ≡ ∀x ¬P(x).  Furthermore, ∀ distributes over ∧ (∀x(P(x)∧Q(x)) ≡ ∀xP(x) ∧ ∀xQ(x)) and ∃ distributes over ∨ (∃x(P(x)∨Q(x)) ≡ ∃xP(x) ∨ ∃xQ(x)).',
+            proof: [
+              'To prove ¬(∀x P(x)) ≡ ∃x ¬P(x): The statement ∀x P(x) is false iff it is NOT true that P(a) holds for all a ∈ D, which means there exists at least one counterexample a₀ ∈ D for which P(a₀) is false, i.e., ¬P(a₀) is true, which is precisely ∃x ¬P(x).',
+              'Warning on non-distributivity: ∀x (P(x) ∨ Q(x)) is NOT equivalent to (∀x P(x)) ∨ (∀x Q(x))! Counterexample over ℤ: Every integer is even OR odd (True), yet NOT (all integers are even OR all integers are odd) (False).',
+            ],
+          },
+          {
+            type: 'table',
+            caption: 'Nested Quantifier Order Matters — Truth Comparison over ℝ',
+            headers: ['Formula', 'Meaning in English', 'Truth Value over ℝ', 'Witness / Counterexample'],
+            rows: [
+              ['∀x ∃y (x + y = 0)', 'Every real number has an additive inverse', 'True (1)', 'Given any x, pick y = −x'],
+              ['∃y ∀x (x + y = 0)', 'One fixed y cancels every real x simultaneously', 'False (0)', 'For any y, pick x = 1 − y → sum = 1 ≠ 0'],
+              ['∃x ∀y (x · y = 0)', 'A single zero annihilates all real y', 'True (1)', 'Pick x = 0; then 0 · y = 0 for all y'],
+              ['∀x ∃y (x · y = 1)', 'Every real number has a multiplicative inverse', 'False (0)', 'Counterexample x = 0: no y satisfies 0·y = 1'],
+            ],
+          },
+          {
+            type: 'example',
+            title: 'Worked Example — Formalizing & Negating the ε-δ Definition of a Limit',
+            setup:
+              'Write the formal predicate-logic statement for lim_{x→a} f(x) = L and compute its exact logical negation.',
+            steps: [
+              'Statement: ∀ε > 0 ∃δ > 0 ∀x (0 < |x − a| < δ → |f(x) − L| < ε).',
+              'Apply negation step-by-step from left to right, flipping ∀ ↔ ∃ and using ¬(P → Q) ≡ P ∧ ¬Q:',
+              '¬(∀ε > 0 …) ≡ ∃ε > 0 ∀δ > 0 ∃x ¬(0 < |x − a| < δ → |f(x) − L| < ε).',
+              'Simplify inner implication negation: ∃ε > 0 ∀δ > 0 ∃x (0 < |x − a| < δ ∧ |f(x) − L| ≥ ε).',
+            ],
+            conclusion:
+              'This clean mechanical negation directly provides the blueprint for disproving a limit in real analysis.',
+          },
+          {
+            type: 'callout',
+            label: 'Common Pitfall',
+            items: [
+              'Restricted Quantification Trap: "All CS students study logic" is ALWAYS translated with IMPLICATION: ∀x (CS(x) → Logic(x)), NEVER with ∧ (which would falsely assert everyone in the universe is a CS student!).',
+              'Conversely, "Some CS student studies logic" is ALWAYS translated with CONJUNCTION: ∃x (CS(x) ∧ Logic(x)), NEVER with → (which becomes vacuously true if any non-CS person exists!).',
+            ],
+          },
+        ],
+      },
+    ],
+  },
+];
