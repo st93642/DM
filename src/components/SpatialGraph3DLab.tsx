@@ -20,12 +20,16 @@ import {
 import {
   SPATIAL_GRAPH_MODELS,
   computeBfsFromVertex,
+  project4d,
+  rotate4d,
+  type Rot4Plane,
   type SpatialGraphId,
   type SpatialGraphModel,
 } from '../utils/labAlgorithms';
 
 const MODEL_ORDER: SpatialGraphId[] = [
   'q3',
+  'tesseract',
   'octahedron',
   'k4',
   'dodecahedron',
@@ -131,6 +135,7 @@ interface VertexSceneNode {
   labelSprite: THREE.Sprite;
   pos3d: THREE.Vector3;
   pos2d: THREE.Vector3;
+  pos4d?: [number, number, number, number];
   currentPos: THREE.Vector3;
   colorGroup: number;
   cutSide?: 'S' | 'T';
@@ -186,6 +191,8 @@ interface SpatialGraph3DLabProps {
 export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = false }) => {
   const [modelId, setModelId] = useState<SpatialGraphId>('q3');
   const [planarMorph, setPlanarMorph] = useState<number>(0); // 0 = 3D, 1 = 2D planar
+  const [rot4dDeg, setRot4dDeg] = useState<number>(0); // 4D spin angle for Q4
+  const [rot4dPlane, setRot4dPlane] = useState<Rot4Plane>('x'); // which coordinate plane with w
   const [showColoring, setShowColoring] = useState<boolean>(true);
   const [showFaces, setShowFaces] = useState<boolean>(true);
   const [showDual, setShowDual] = useState<boolean>(false);
@@ -216,6 +223,8 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
   const stateRef = useRef({
     isDark,
     planarMorph,
+    rot4dDeg,
+    rot4dPlane,
     showColoring,
     showFaces,
     showDual,
@@ -230,6 +239,8 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
   stateRef.current = {
     isDark,
     planarMorph,
+    rot4dDeg,
+    rot4dPlane,
     showColoring,
     showFaces,
     showDual,
@@ -245,6 +256,8 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
   useEffect(() => {
     setSelectedVertexId(null);
     setPlanarMorph(0);
+    setRot4dDeg(0);
+    setRot4dPlane('x');
     setShowFaces(Boolean(SPATIAL_GRAPH_MODELS[modelId].faces?.length));
     setShowDual(false);
     setShowHamiltonian(false);
@@ -445,6 +458,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
       const group = new THREE.Group();
       const pos3d = new THREE.Vector3(...v.pos3d);
       const pos2d = new THREE.Vector3(...v.pos2d);
+      const pos4d = v.pos4d ? ([...v.pos4d] as [number, number, number, number]) : undefined;
       group.position.copy(pos3d);
 
       const coreMat = new THREE.MeshPhysicalMaterial({
@@ -498,6 +512,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
         labelSprite,
         pos3d,
         pos2d,
+        pos4d,
         currentPos: pos3d.clone(),
         colorGroup: v.colorGroup,
         cutSide: v.cutSide,
@@ -835,6 +850,17 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
       gridDark.position.y = stageY;
       baseDisc.position.y = stageY - 0.02;
 
+      // 4D models: spin the tesseract in the chosen coordinate plane, then re-project w -> 3D
+      if (model.proj4d) {
+        const proj = model.proj4d;
+        for (const vn of vertexNodes) {
+          const p = vn.pos4d;
+          if (!p) continue;
+          const [x, y, z] = project4d(rotate4d(p, st.rot4dPlane, st.rot4dDeg), proj);
+          vn.pos3d.set(x, y, z);
+        }
+      }
+
       // Update vertex positions & semantic colors
       for (const vn of vertexNodes) {
         vn.currentPos.lerpVectors(vn.pos3d, vn.pos2d, morph);
@@ -1121,11 +1147,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
       ? `v − e + r = ${vCount} − ${eCount} + 1 = 2 (Tree)`
       : model.planar && model.eulerFaces
         ? `v − e + r = ${vCount} − ${eCount} + ${model.eulerFaces} = 2`
-        : model.id === 'k5'
-          ? `e = 10 > 3v − 6 = 9 (Non-planar)`
-          : model.id === 'petersen'
-            ? 'e = 15 > (5/3)(v − 2) = 13⅓ (girth 5) — Non-planar'
-            : `e = 9 > 2v − 4 = 8 (Non-planar)`;
+        : `${model.planarityProof ?? `e = ${eCount} > 2v − 4 = ${2 * vCount - 4}`} (Non-planar)`;
 
   return (
     <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -1269,6 +1291,64 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
 
             {dockOpen && (
               <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-200 px-3 py-2.5 dark:border-slate-700">
+                {model.proj4d && (
+                  <div className="w-full space-y-1 rounded-lg border border-violet-200 bg-violet-50/50 px-2.5 py-2 dark:border-violet-900 dark:bg-violet-950/30">
+                    <div className="flex items-center gap-2">
+                      <Box className="h-4 w-4 shrink-0 text-violet-700 dark:text-violet-300" />
+                      <label
+                        htmlFor="rot4d-slider"
+                        className="shrink-0 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                      >
+                        4D spin
+                      </label>
+                      <input
+                        id="rot4d-slider"
+                        type="range"
+                        min={0}
+                        max={180}
+                        step={1}
+                        value={rot4dDeg}
+                        onChange={(e) => setRot4dDeg(Number(e.target.value))}
+                        className="h-1.5 flex-1 cursor-pointer accent-violet-700 dark:accent-violet-400"
+                      />
+                      <span className="w-10 text-right font-mono text-xs font-semibold text-slate-700 tabular-nums dark:text-slate-300">
+                        {rot4dDeg}°
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {(['x', 'y', 'z'] as const).map((ax) => (
+                          <button
+                            key={ax}
+                            type="button"
+                            onClick={() => setRot4dPlane(ax)}
+                            className={`rounded-md border px-2 py-1 font-mono text-xs font-semibold transition ${
+                              rot4dPlane === ax
+                                ? 'border-violet-700 bg-violet-700 text-white dark:border-violet-400 dark:bg-violet-600'
+                                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                            }`}
+                          >
+                            {ax.toUpperCase()}W
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setRot4dDeg(rot4dDeg > 45 && rot4dDeg < 135 ? 90 : 0)}
+                          className="shrink-0 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                        >
+                          {rot4dDeg > 45 && rot4dDeg < 135 ? 'Cube in cube' : 'Two cubes'}
+                        </button>
+                      </div>
+                    </div>
+                    <p className="text-2xs text-violet-900 dark:text-violet-200">
+                      The tesseract really has 16 corners in 4D — this screen only ever shows a 3D
+                      shadow. Drag “4D spin” to turn the figure in the selected plane and watch the
+                      same 32 edges rearrange: 0° is a cube inside a cube, 90° pulls it apart into two
+                      side-by-side cubes, 180° swaps inner and outer. Pick XW, YW or ZW to spin around a
+                      different pair of axes; the camera orbit cannot do this, it only walks around the
+                      shadow.
+                    </p>
+                  </div>
+                )}
+
                 {/* 3D <-> 2D Planar Projection Slider */}
                 <div className="flex min-w-[220px] flex-1 items-center gap-2">
                   <Layers className="h-4 w-4 shrink-0 text-blue-700 dark:text-blue-400" />
@@ -1420,6 +1500,12 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
                     Orbit
                   </button>
                 </div>
+                <p className="mt-1.5 text-2xs text-slate-500 dark:text-slate-400">
+                  Only overlays this model actually has are listed — a graph with no closed faces shows
+                  no “Faces” or “Dual G*” chip, and one with no Hamiltonian walk or Euler circuit shows
+                  no such chip either. Switch the model to get the others back; drag to orbit, scroll to
+                  zoom, click a vertex to see its distances.
+                </p>
               </div>
             )}
           </div>

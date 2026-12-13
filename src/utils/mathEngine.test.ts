@@ -59,6 +59,8 @@ import {
   HAMILTON_PLATE,
   listCutVertices,
   listKMapImplicants,
+  project4d,
+  rotate4d,
   runHavelHakimi,
   solveKMap,
   validateColoring,
@@ -748,9 +750,9 @@ test('Plane workbench reads faces, Euler characteristic, crossings and the geome
   assert.equal(strandedRun.eulerOk, false);
 });
 
-test('All 11 3D Spatial Graph models satisfy Euler formula, proper colorings, Dual G*, Eulerian circuits, Hamiltonian cycles/paths, and Max-Flow conservation', () => {
+test('All 12 3D Spatial Graph models satisfy Euler formula, proper colorings, Dual G*, Eulerian circuits, Hamiltonian cycles/paths, and Max-Flow conservation', () => {
   const allModels = Object.values(SPATIAL_GRAPH_MODELS);
-  assert.equal(allModels.length, 11);
+  assert.equal(allModels.length, 12);
 
   for (const model of allModels) {
     const vIds = new Set(model.vertices.map((v) => v.id));
@@ -769,6 +771,11 @@ test('All 11 3D Spatial Graph models satisfy Euler formula, proper colorings, Du
         2,
         `Euler formula v - e + r = 2 failed for ${model.id}`
       );
+    }
+
+    // Non-planar models must carry the counting bound they break (the lab prints it verbatim)
+    if (!model.planar && !model.isFlowNetwork) {
+      assert.ok(model.planarityProof, `${model.id} is non-planar but has no planarityProof`);
     }
 
     // Proper coloring verification (arc direction ignored: a colouring is on the underlying graph)
@@ -941,6 +948,127 @@ test('All 11 3D Spatial Graph models satisfy Euler formula, proper colorings, Du
     assert.equal(netFlow[internal], 0, `Flow conservation violated at vertex ${internal}`);
   }
   assert.equal(minCutCap, 19);
+});
+
+test('Tesseract Q4 model is a genuine 4-hypercube: 16 corners, 32 edges, 4-regular, bipartite, 24 squares, 8 cubes, chi = 0', () => {
+  const q4 = SPATIAL_GRAPH_MODELS.tesseract;
+  const ids = q4.vertices.map((v) => v.id);
+  assert.equal(ids.length, 16);
+  assert.equal(q4.edges.length, 32);
+  assert.equal(q4.planar, false);
+  assert.equal(q4.faces, undefined, 'Q4 has no 3D face overlay — its cells are cubes, not plane polygons');
+
+  const differ = (a: string, b: string) => a.split('').filter((c, i) => c !== b[i]).length;
+  const edgeKeys = new Set(q4.edges.map((e) => [e.u, e.v].sort().join('|')));
+  assert.equal(edgeKeys.size, 32, 'Duplicate edge shipped in Q4');
+  const theoretical = new Set<string>();
+  for (const a of ids) for (const b of ids) if (differ(a, b) === 1) theoretical.add([a, b].sort().join('|'));
+  assert.deepEqual([...edgeKeys].sort(), [...theoretical].sort(), 'Q4 edges must be exactly the one-bit pairs');
+
+  const deg: Record<string, number> = Object.fromEntries(ids.map((id) => [id, 0]));
+  for (const e of q4.edges) {
+    deg[e.u]++;
+    deg[e.v]++;
+  }
+  for (const v of q4.vertices) {
+    assert.equal(deg[v.id], 4, `${v.id} is not 4-regular`);
+    assert.equal(v.colorGroup, v.id.split('').filter((c) => c === '1').length % 2, 'Colour must be bit parity');
+    assert.ok(v.pos4d?.every((c) => c === 1 || c === -1), `${v.id} must be a unit 4-cube corner`);
+  }
+
+  // the stored 3D picture is exactly the projection the lab recomputes when spinning
+  const proj = q4.proj4d!;
+  const atRest = q4.vertices.map((v) => project4d(v.pos4d!, proj));
+  q4.vertices.forEach((v, i) => {
+    assert.ok(Math.abs(v.pos3d[0] - atRest[i][0]) < 0.005, `pos3d x drifted for ${v.id}`);
+    assert.ok(Math.abs(v.pos3d[1] - atRest[i][1]) < 0.005, `pos3d y drifted for ${v.id}`);
+    assert.ok(Math.abs(v.pos3d[2] - atRest[i][2]) < 0.005, `pos3d z drifted for ${v.id}`);
+  });
+
+  // a 4D turn is an isometry and a full circle returns the shadow to rest
+  for (const v of q4.vertices) {
+    for (const plane of ['x', 'y', 'z'] as const) {
+      for (const deg of [0, 17, 45, 90, 133, 180, 271, 360]) {
+        const q = rotate4d(v.pos4d!, plane, deg);
+        assert.ok(Math.abs(Math.hypot(q[0], q[1], q[2], q[3]) - 2) < 1e-9, 'rotate4d must preserve 4D length');
+        if (deg === 360) {
+          const back = project4d(q, proj);
+          const i = q4.vertices.indexOf(v);
+          assert.ok(Math.abs(back[0] - atRest[i][0]) < 1e-9, 'a full turn must land back on the rest shadow');
+        }
+      }
+    }
+  }
+
+  // across the whole sweep no corner may hide behind another, and the shadow must really move
+  const gap = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  for (const plane of ['x', 'y', 'z'] as const) {
+    for (let deg = 0; deg <= 180; deg += 5) {
+      const pts = q4.vertices.map((v) => project4d(rotate4d(v.pos4d!, plane, deg), proj));
+      for (let i = 0; i < 16; i++)
+        for (let j = i + 1; j < 16; j++)
+          assert.ok(gap(pts[i], pts[j]) > 0.25, `corners overlap at ${plane}W ${deg} deg`);
+      for (const p of pts) assert.ok(Math.hypot(p[0], p[1], p[2]) < 2.4, `shadow escapes the camera frame at ${plane}W ${deg} deg`);
+    }
+  }
+  const quarter = q4.vertices.map((v) => project4d(rotate4d(v.pos4d!, 'x', 90), proj));
+  q4.vertices.forEach((v, i) => {
+    assert.ok(gap(quarter[i], atRest[i]) > 0.3, `${v.id} does not move when spun to 90 deg`);
+  });
+  // at 90 deg in XW the nesting along w becomes a separation along x: eight corners each side
+  assert.equal(quarter.filter((p) => p[0] < 0).length, 8);
+  assert.equal(quarter.filter((p) => p[0] > 0).length, 8);
+
+  // the flattened 2D target must keep all 16 discs apart, or the shadow would hide a vertex
+  let minGap = Infinity;
+  for (let i = 0; i < 16; i++)
+    for (let j = i + 1; j < 16; j++)
+      minGap = Math.min(
+        minGap,
+        Math.hypot(
+          q4.vertices[i].pos2d[0] - q4.vertices[j].pos2d[0],
+          q4.vertices[i].pos2d[2] - q4.vertices[j].pos2d[2]
+        )
+      );
+  assert.ok(minGap > 0.7, `Flattened tesseract corners collide (gap ${minGap})`);
+
+  // squares and cubic cells enumerated from the shipped edge set, not from the 2^(n-2)C(n,2) formula
+  const setBit = (a: string, i: number, c: string) => a.slice(0, i) + c + a.slice(i + 1);
+  const isEdge = (a: string, b: string) => edgeKeys.has([a, b].sort().join('|'));
+  const squares = new Set<string>();
+  for (let i = 0; i < 4; i++)
+    for (let j = i + 1; j < 4; j++)
+      for (const a of ids) {
+        if (a[i] !== '0' || a[j] !== '0') continue;
+        const corners = [a, setBit(a, i, '1'), setBit(setBit(a, i, '1'), j, '1'), setBit(a, j, '1')];
+        assert.ok(
+          corners.every((c, idx) => isEdge(c, corners[(idx + 1) % 4])),
+          `Enumerated square ${corners.join(',')} is not a cycle in the shipped graph`
+        );
+        squares.add([...corners].sort().join('|'));
+      }
+  assert.equal(squares.size, 24, 'Q4 must bound 24 square faces');
+
+  const cells = new Set<string>();
+  for (let i = 0; i < 4; i++)
+    for (const c of ['0', '1']) {
+      const cornerSet = ids.filter((id) => id[i] === c);
+      assert.equal(cornerSet.length, 8);
+      let internal = 0;
+      for (const a of cornerSet) for (const b of cornerSet) if (a < b && isEdge(a, b)) internal++;
+      assert.equal(internal, 12, `Cell w=${c} fixed at axis ${i} must be a cube (12 edges)`);
+      cells.add([...cornerSet].sort().join('|'));
+    }
+  assert.equal(cells.size, 8, 'Q4 must bound 8 cubic cells');
+
+  // the boundary of a 4-polytope is a 3-sphere: chi = 0, so no Euler = 2 claim is made anywhere
+  assert.equal(16 - 32 + squares.size - cells.size, 0);
+  assert.ok(q4.edges.length > 2 * q4.vertices.length - 4, 'Q4 breaks the planar edge bound');
+  assert.equal(q4.planarityProof, 'e = 32 > 2v − 4 = 28');
+
+  // BFS depth of Q4 is 4 hops from any corner
+  const bfsQ4 = computeBfsFromVertex(q4, '0000');
+  assert.equal(bfsQ4.eccentricity, 4);
 });
 
 test('Logic Gate Studio engine verifies all 7 single gates (NAND/NOR syntheses), 8 schematic circuits, and Custom Builder equivalence checks', () => {

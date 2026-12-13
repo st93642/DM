@@ -1838,6 +1838,7 @@ export const HAMILTON_PRESETS: Record<HamiltonPresetId, HamiltonPreset> = {
 
 export type SpatialGraphId =
   | 'q3'
+  | 'tesseract'
   | 'octahedron'
   | 'k4'
   | 'dodecahedron'
@@ -1854,6 +1855,7 @@ export interface SpatialVertex {
   label: string;
   pos3d: [number, number, number];
   pos2d: [number, number, number];
+  pos4d?: [number, number, number, number]; // Only for 4-dimensional models (Q4)
   colorGroup: number; // Proper coloring index (0..4)
   cutSide?: 'S' | 'T'; // For Flow Network Min-Cut
 }
@@ -1875,6 +1877,8 @@ export interface SpatialGraphModel {
   subtitle: string;
   planar: boolean;
   eulerFaces?: number;
+  planarityProof?: string; // For non-planar models: the counting bound that fails
+  proj4d?: { k: number; scale: number }; // Perspective divisor + size for models whose vertices carry pos4d
   chromaticNumber: number;
   isFlowNetwork?: boolean;
   vertices: SpatialVertex[];
@@ -1914,6 +1918,35 @@ export function computeDualEdges(faces: string[][]): Array<[number, number]> {
     }
   }
   return dualEdges;
+}
+
+export type Rot4Plane = 'x' | 'y' | 'z';
+
+/** Turn a 4D point inside the plane spanned by the chosen axis and w (degrees). */
+export function rotate4d(
+  p: [number, number, number, number],
+  plane: Rot4Plane,
+  deg: number
+): [number, number, number, number] {
+  const th = (deg * Math.PI) / 180;
+  const cos = Math.cos(th);
+  const sin = Math.sin(th);
+  const axis = plane === 'y' ? 1 : plane === 'z' ? 2 : 0;
+  const a = p[axis];
+  const w = p[3];
+  const q: [number, number, number, number] = [p[0], p[1], p[2], p[3]];
+  q[axis] = a * cos - w * sin;
+  q[3] = a * sin + w * cos;
+  return q;
+}
+
+/** Depth division that turns a 4D point into the 3D shadow the lab draws. */
+export function project4d(
+  p: [number, number, number, number],
+  opts: { k: number; scale: number }
+): [number, number, number] {
+  const s = opts.scale / (1 - opts.k * p[3]);
+  return [p[0] * s, p[1] * s, p[2] * s];
 }
 
 function buildDodecahedronModel(): SpatialGraphModel {
@@ -2357,6 +2390,7 @@ function buildPetersenModel(): SpatialGraphModel {
     ticketRef: 'Ticket 3 Q1 & Ticket 12 Q1',
     subtitle: '10 vertices, 15 edges, 3-regular, girth = 5, χ = 3, rad = diam = 2',
     planar: false,
+    planarityProof: 'e = 15 > (5/3)(v − 2) = 13⅓ (girth 5)',
     chromaticNumber: 3,
     vertices,
     edges,
@@ -2518,6 +2552,81 @@ export const SPATIAL_GRAPH_MODELS: Record<SpatialGraphId, SpatialGraphModel> = {
     notes:
       'Matches Figure 12.1 right! Toggle "Polyhedron Faces" and "Dual G*" to see the inscribed 6-vertex Octahedron connecting all 6 face centroids (v=8, e=12, r=6).',
   },
+  tesseract: {
+    id: 'tesseract',
+    name: '4-Hypercube Q₄ (Tesseract Graph)',
+    shortLabel: 'Tesseract Q₄',
+    ticketRef: 'Ticket 4 Q1 & Ticket 12 Q1 (Q₃ one dimension up)',
+    subtitle:
+      '16 vertices, 32 edges, 4-regular, bipartite (χ = 2), Hamiltonian + Eulerian, non-planar',
+    planar: false,
+    planarityProof: 'e = 32 > 2v − 4 = 28',
+    proj4d: { k: 0.35, scale: 0.835 },
+    chromaticNumber: 2,
+    vertices: [
+      { id: '0000', label: '0000', pos4d: [-1, -1, -1, -1], pos3d: [-0.619, -0.619, -0.619], pos2d: [-0.17, 0, -1.612], colorGroup: 0 },
+      { id: '0001', label: '0001', pos4d: [-1, -1, -1, 1], pos3d: [-1.285, -1.285, -1.285], pos2d: [-2.73, 0, -2.21], colorGroup: 1 },
+      { id: '0010', label: '0010', pos4d: [-1, -1, 1, -1], pos3d: [-0.619, -0.619, 0.619], pos2d: [1.612, 0, 0.17], colorGroup: 1 },
+      { id: '0011', label: '0011', pos4d: [-1, -1, 1, 1], pos3d: [-1.285, -1.285, 1.285], pos2d: [2.73, 0, -2.21], colorGroup: 0 },
+      { id: '0100', label: '0100', pos4d: [-1, 1, -1, -1], pos3d: [-0.619, 0.619, -0.619], pos2d: [-1.612, 0, -0.17], colorGroup: 1 },
+      { id: '0101', label: '0101', pos4d: [-1, 1, -1, 1], pos3d: [-1.285, 1.285, -1.285], pos2d: [-2.73, 0, 2.21], colorGroup: 0 },
+      { id: '0110', label: '0110', pos4d: [-1, 1, 1, -1], pos3d: [-0.619, 0.619, 0.619], pos2d: [0.17, 0, 1.612], colorGroup: 0 },
+      { id: '0111', label: '0111', pos4d: [-1, 1, 1, 1], pos3d: [-1.285, 1.285, 1.285], pos2d: [2.73, 0, 2.21], colorGroup: 1 },
+      { id: '1000', label: '1000', pos4d: [1, -1, -1, -1], pos3d: [0.619, -0.619, -0.619], pos2d: [-0.076, 0, -0.772], colorGroup: 1 },
+      { id: '1001', label: '1001', pos4d: [1, -1, -1, 1], pos3d: [1.285, -1.285, -1.285], pos2d: [-1.3, 0, -1.066], colorGroup: 0 },
+      { id: '1010', label: '1010', pos4d: [1, -1, 1, -1], pos3d: [0.619, -0.619, 0.619], pos2d: [0.772, 0, 0.076], colorGroup: 0 },
+      { id: '1011', label: '1011', pos4d: [1, -1, 1, 1], pos3d: [1.285, -1.285, 1.285], pos2d: [1.3, 0, -1.066], colorGroup: 1 },
+      { id: '1100', label: '1100', pos4d: [1, 1, -1, -1], pos3d: [0.619, 0.619, -0.619], pos2d: [-0.772, 0, -0.076], colorGroup: 0 },
+      { id: '1101', label: '1101', pos4d: [1, 1, -1, 1], pos3d: [1.285, 1.285, -1.285], pos2d: [-1.3, 0, 1.066], colorGroup: 1 },
+      { id: '1110', label: '1110', pos4d: [1, 1, 1, -1], pos3d: [0.619, 0.619, 0.619], pos2d: [0.076, 0, 0.772], colorGroup: 1 },
+      { id: '1111', label: '1111', pos4d: [1, 1, 1, 1], pos3d: [1.285, 1.285, 1.285], pos2d: [1.3, 0, 1.066], colorGroup: 0 },
+    ],
+    edges: [
+      { u: '0000', v: '1000' },
+      { u: '0000', v: '0100' },
+      { u: '0000', v: '0010' },
+      { u: '0000', v: '0001' },
+      { u: '0001', v: '1001' },
+      { u: '0001', v: '0101' },
+      { u: '0001', v: '0011' },
+      { u: '0010', v: '1010' },
+      { u: '0010', v: '0110' },
+      { u: '0010', v: '0011' },
+      { u: '0011', v: '1011' },
+      { u: '0011', v: '0111' },
+      { u: '0100', v: '1100' },
+      { u: '0100', v: '0110' },
+      { u: '0100', v: '0101' },
+      { u: '0101', v: '1101' },
+      { u: '0101', v: '0111' },
+      { u: '0110', v: '1110' },
+      { u: '0110', v: '0111' },
+      { u: '0111', v: '1111' },
+      { u: '1000', v: '1100' },
+      { u: '1000', v: '1010' },
+      { u: '1000', v: '1001' },
+      { u: '1001', v: '1101' },
+      { u: '1001', v: '1011' },
+      { u: '1010', v: '1110' },
+      { u: '1010', v: '1011' },
+      { u: '1011', v: '1111' },
+      { u: '1100', v: '1110' },
+      { u: '1100', v: '1101' },
+      { u: '1101', v: '1111' },
+      { u: '1110', v: '1111' },
+    ],
+    hamiltonianCycle: [
+      '0000', '0001', '0011', '0010', '0110', '0100', '0101', '0111', '1111', '1011', '1001', '1101',
+      '1100', '1110', '1010', '1000', '0000',
+    ],
+    eulerianCircuit: [
+      '0000', '0001', '0011', '0010', '0000', '0100', '0101', '0111', '0110', '0100', '1100', '1101',
+      '1111', '1110', '1100', '1000', '1001', '1101', '0101', '0001', '1001', '1011', '1111', '0111',
+      '0011', '1011', '1010', '1110', '0110', '0010', '1010', '1000', '0000',
+    ],
+    notes:
+      'Q₄ is the cube drawn inside a cube: the eight strings ending in 1 (w = +1) form the outer cube, the eight ending in 0 (w = −1) the inner one, and the last eight edges join matching corners. Two vertices are adjacent exactly when their four-bit strings differ in one place, so |V| = 2⁴ = 16, |E| = 4·2³ = 32 and d(v) = 4 everywhere. Drag the “4D rotation” slider: at 0° you see a cube inside a cube, and by 90° the very same 4D object pulls apart into two side-by-side cubes — both pictures are shadows of one tesseract. Bipartite (odd vs even bit count, χ = 2), Hamiltonian and Eulerian, yet not planar because 32 > 2·16 − 4 = 28. Its 24 square faces bound 8 cubic cells, so v − e + f − c = 16 − 32 + 24 − 8 = 0: the Euler characteristic of a 3-sphere, not of an ordinary sphere — which is why no “Faces / Dual G*” overlay is offered here.',
+  },
   octahedron: {
     id: 'octahedron',
     name: 'Octahedron (Eulerian & Hamiltonian, Dual of Q₃)',
@@ -2633,6 +2742,7 @@ export const SPATIAL_GRAPH_MODELS: Record<SpatialGraphId, SpatialGraphModel> = {
     ticketRef: 'Ticket 3 Q1 (Kuratowski)',
     subtitle: '5 vertices, 10 edges > 3v − 6 = 9 — Eulerian (d = 4), crossing-free in 3D only!',
     planar: false,
+    planarityProof: 'e = 10 > 3v − 6 = 9',
     chromaticNumber: 5,
     vertices: [
       { id: 'v1', label: 'v₁', pos3d: [0, 1.9, 0], pos2d: [0, 0, -2.0], colorGroup: 0 },
@@ -2665,6 +2775,7 @@ export const SPATIAL_GRAPH_MODELS: Record<SpatialGraphId, SpatialGraphModel> = {
     ticketRef: 'Ticket 3 Q1 (Fig S3.1)',
     subtitle: '6 vertices, 9 edges > 2v − 4 = 8 (triangle-free) — bipartite χ = 2, non-planar!',
     planar: false,
+    planarityProof: 'e = 9 > 2v − 4 = 8',
     chromaticNumber: 2,
     vertices: [
       { id: 'H1', label: 'H₁', pos3d: [-1.9, 1.25, 0.7], pos2d: [-1.9, 0, -1.3], colorGroup: 0 },

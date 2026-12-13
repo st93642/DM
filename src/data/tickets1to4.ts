@@ -1114,6 +1114,17 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             conclusion:
               'Complement degrees always satisfy d_Ḡ(v) = (n − 1) − d_G(v); here (2,2,1,1) maps to (1,1,2,2).',
           },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Labs → “3D Polyhedra & Graphs” → Tesseract Q₄: drag the “4D spin” slider and the cube-inside-a-cube pulls apart into two side-by-side cubes — 16 corners and 32 edges in both pictures, so they are two shadows of one 4D object, not two different graphs.',
+              'Read Q₄ straight off the family table above rather than redrawing it: |V| = 2⁴ = 16, |E| = 4·2³ = 32, every vertex has d(v) = 4, and χ = 2 because crossing to a neighbour always flips bit parity.',
+              'Q₄ is the counter-example to “a cube graph is always planar”: 32 > 2·16 − 4 = 28 breaks the triangle-free bound, so no crossing-free plane drawing exists even though Q₃ has one.',
+              'Count the cells, not just the corners: Q₄ bounds 24 square faces and 8 cubic cells, so v − e + f − c = 16 − 32 + 24 − 8 = 0 — the Euler characteristic of a 3-sphere. Writing “= 2” for a 4-dimensional solid is the mark-losing mistake.',
+              'Both classic tours exist here: every degree is even, so Q₄ is Eulerian (the 32-edge circuit closes), and it is Hamiltonian too (a 16-vertex cycle). The lab’s “Eulerian Circuit” and “Hamiltonian” chips trace each one.',
+            ],
+          },
         ],
       },
       {
