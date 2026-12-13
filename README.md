@@ -11,6 +11,13 @@ all content is static data in `src/data`, and every diagram is inline SVG.
 - **7 interactive labs**: 3D Polyhedra & Graphs, Boolean ANF & Post, Graph Metrics
   & H–H, Turing Machine Tape, DFA & Mealy FSM, Logic Gates & Circuits,
   Dijkstra & MST. Step-by-step playback with per-step annotations.
+- **Exam Mode** — draws one random ticket, runs a 45/60/90-minute stopwatch while you
+  answer on paper, then reveals the model answers for self-grading. Coverage chips and
+  a readiness line show which tickets are still untouched; the attempt log and the
+  in-progress draw survive a reload or a tab switch.
+- **Formula & theorem sheet** — 19 definition formulas + 16 theorem statements collected
+  automatically from the ticket answers, in two printable columns with a blur "recall mode".
+  The same sheet is the first section of the exported standalone `.html`.
 - **Light / dark / follow-system theme** — printed and PDF-exported pages always
   render in light mode so the text stays readable.
 - **Standalone export**: one self-contained `.html` file (sidebar navigation,
@@ -43,9 +50,10 @@ no server framework, no animation library, no PostCSS plugin chain.
 src/data/        tickets, practice problems, diagram SVGs, type union
 src/utils/       mathEngine.ts (shared lab logic), labAlgorithms.ts (3D graphs,
                  Boolean/ANF & Post engines), logicGateEngine.ts (gate netlists),
-                 htmlExporter.ts (standalone export)
-src/components/  App, TicketView, PracticeBankView, InteractiveLabs,
-                 SpatialGraph3DLab, BooleanPostLab, GraphPropertiesLab,
+                 examStats.ts (attempt log + readiness), formulaSheet.ts (cram-sheet
+                 collector), htmlExporter.ts (standalone export)
+src/components/  App, TicketView, PracticeBankView, ExamMode, FormulaSheet,
+                 InteractiveLabs, SpatialGraph3DLab, BooleanPostLab, GraphPropertiesLab,
                  LogicGateLab, export UI
 source-materials/course-sources/  original lecture PDFs, FSM notes, test problems
 ```

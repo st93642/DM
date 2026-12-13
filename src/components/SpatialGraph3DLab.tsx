@@ -29,6 +29,7 @@ const MODEL_ORDER: SpatialGraphId[] = [
   'octahedron',
   'k4',
   'dodecahedron',
+  'icosahedron',
   'w5',
   'petersen',
   'k5',

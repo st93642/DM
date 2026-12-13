@@ -19,14 +19,19 @@ import { buildStandaloneExamHtml } from './utils/htmlExporter';
 import { TicketView } from './components/TicketView';
 import { PracticeBankView } from './components/PracticeBankView';
 import { InteractiveLabs } from './components/InteractiveLabs';
+import { ExamMode } from './components/ExamMode';
+import { FormulaSheet } from './components/FormulaSheet';
+import { collectFormulaEntries } from './utils/formulaSheet';
 
-type NavView = 'guide' | 'labs';
+type NavView = 'guide' | 'exam' | 'sheet' | 'labs';
 type GuideMode = 'tickets' | 'practice';
 type ThemeMode = 'light' | 'dark' | 'system';
 
 const STORAGE_KEY = 'dm_compendium_studied_v1';
 const PRACTICE_STORAGE_KEY = 'dm_compendium_practice_v1';
 const THEME_STORAGE_KEY = 'dm_compendium_theme_v1';
+
+const FORMULA_ENTRIES = collectFormulaEntries(EXAM_TICKETS);
 
 const THEME_ORDER: ThemeMode[] = ['system', 'light', 'dark'];
 const THEME_LABELS: Record<ThemeMode, string> = {
@@ -223,6 +228,8 @@ export default function App() {
 
   const navItems: Array<{ id: NavView; label: string }> = [
     { id: 'guide', label: 'Study Guide' },
+    { id: 'exam', label: 'Exam Mode' },
+    { id: 'sheet', label: 'Formula Sheet' },
     { id: 'labs', label: 'Interactive Labs' },
   ];
 
@@ -744,6 +751,24 @@ export default function App() {
                 </>
               )}
             </div>
+          </div>
+        )}
+
+        {view === 'exam' && (
+          <div className="mx-auto max-w-5xl">
+            <ExamMode
+              tickets={EXAM_TICKETS}
+              diagrams={DIAGRAMS}
+              studiedIds={studiedIds}
+              onToggleStudied={handleToggleStudied}
+              onOpenLab={handleOpenLab}
+            />
+          </div>
+        )}
+
+        {view === 'sheet' && (
+          <div className="mx-auto max-w-5xl">
+            <FormulaSheet tickets={EXAM_TICKETS} entries={FORMULA_ENTRIES} />
           </div>
         )}
 

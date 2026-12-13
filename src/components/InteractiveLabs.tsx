@@ -142,7 +142,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
     {
       id: 'spatial3d',
       label: '3D Polyhedra & Graphs',
-      subtitle: 'Three.js · 10 Models · Duals & Circuits',
+      subtitle: 'Three.js · 11 Models · Duals & Circuits',
       icon: <Box className="h-4 w-4" />,
     },
     {
@@ -193,7 +193,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
           Interactive Practice Labs
         </h1>
         <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-          Explore 10 interactive 3D models (polyhedral faces, Dual G*, Eulerian circuits, Hamiltonian
+          Explore 11 interactive 3D models (polyhedral faces, Dual G*, Eulerian circuits, Hamiltonian
           paths, Petersen Graph, binary decision tree, and max-flow cuts) in Three.js, simulate all
           7 logic gates, 8 combinational circuits, and a live circuit builder with equivalence
           checks, compute Zhegalkin ANF polynomials and Post’s closed classes, verify graph metrics

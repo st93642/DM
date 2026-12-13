@@ -17,6 +17,15 @@ import {
   runTuringMachine,
 } from './mathEngine';
 import { buildStandaloneExamHtml } from './htmlExporter';
+import { collectFormulaEntries, groupFormulaEntries } from './formulaSheet';
+import {
+  clock,
+  isExamAttempt,
+  isExamSession,
+  lastGradeMap,
+  summarizeAttempts,
+  type ExamAttempt,
+} from './examStats';
 import {
   BOOLEAN_PRESETS,
   GRAPH_SANDBOX_PRESETS,
@@ -252,6 +261,9 @@ test('buildStandaloneExamHtml exports complete offline HTML with Dark Mode, cour
   assert.ok(html.includes('id="ticket-12"'));
   assert.ok(html.includes('id="practice-appendix"'));
   assert.ok(html.includes('id="tp-16"'));
+  assert.ok(html.includes('id="formula-sheet"'));
+  assert.ok(html.includes('Formula &amp; Theorem Sheet (35)'));
+  assert.equal((html.match(/class="sheet-kind"/g) || []).length, 35);
   assert.ok(html.includes('Kuratowski'));
   assert.ok(html.includes('Petersen'));
   assert.ok(html.includes('[data-theme="dark"]'));
@@ -348,9 +360,9 @@ test('Graph metrics, coloring validation, and Havel-Hakimi algorithm match all c
   assert.equal(runHavelHakimi([3, 3, 3, 3, 3, 3, 3]).graphical, false);
 });
 
-test('All 10 3D Spatial Graph models satisfy Euler formula, proper colorings, Dual G*, Eulerian circuits, Hamiltonian cycles/paths, and Max-Flow conservation', () => {
+test('All 11 3D Spatial Graph models satisfy Euler formula, proper colorings, Dual G*, Eulerian circuits, Hamiltonian cycles/paths, and Max-Flow conservation', () => {
   const allModels = Object.values(SPATIAL_GRAPH_MODELS);
-  assert.equal(allModels.length, 10);
+  assert.equal(allModels.length, 11);
 
   for (const model of allModels) {
     const vIds = new Set(model.vertices.map((v) => v.id));
@@ -444,12 +456,61 @@ test('All 10 3D Spatial Graph models satisfy Euler formula, proper colorings, Du
   assert.equal(SPATIAL_GRAPH_MODELS.w5.dualEdges?.length, 10); // Self-dual W5
   assert.equal(SPATIAL_GRAPH_MODELS.dodecahedron.faces?.length, 12);
   assert.equal(SPATIAL_GRAPH_MODELS.dodecahedron.dualEdges?.length, 30); // Icosahedron!
+  assert.equal(SPATIAL_GRAPH_MODELS.icosahedron.faces?.length, 20);
+  assert.equal(SPATIAL_GRAPH_MODELS.icosahedron.dualEdges?.length, 30); // Dodecahedron!
 
   // Dodecahedron: 20V, 30E, 3-regular
   const dodec = SPATIAL_GRAPH_MODELS.dodecahedron;
   const dodecMetrics = computeGraphMetrics(dodec.vertices.map((v) => v.id), dodec.edges);
   assert.equal(dodecMetrics.minDegree, 3);
   assert.equal(dodecMetrics.maxDegree, 3);
+
+  // Icosahedron: 12V, 30E, 5-regular, maximal planar (e = 3v − 6), every facet a triangle
+  const ico = SPATIAL_GRAPH_MODELS.icosahedron;
+  assert.equal(ico.vertices.length, 12);
+  assert.equal(ico.edges.length, 30);
+  assert.equal(ico.eulerFaces, 20);
+  const icoMetrics = computeGraphMetrics(ico.vertices.map((v) => v.id), ico.edges);
+  assert.equal(icoMetrics.minDegree, 5);
+  assert.equal(icoMetrics.maxDegree, 5);
+  assert.equal(ico.edges.length, 3 * ico.vertices.length - 6);
+  assert.ok(ico.faces?.every((f) => f.length === 3), 'Every icosahedron facet must be a triangle');
+
+  // The Platonic dual pair closes: Icosahedron* has the Dodecahedron's vertex count, edges, and 3-regular shape.
+  assert.equal(ico.faces!.length, dodec.vertices.length);
+  assert.equal(ico.dualEdges!.length, dodec.edges.length);
+  assert.equal(dodec.faces!.length, ico.vertices.length);
+  assert.equal(dodec.dualEdges!.length, ico.edges.length);
+  const icoDualMetrics = computeGraphMetrics(
+    ico.faces!.map((_, i) => String(i)),
+    ico.dualEdges!.map(([a, b]) => ({ u: String(a), v: String(b) }))
+  );
+  assert.equal(icoDualMetrics.minDegree, 3);
+  assert.equal(icoDualMetrics.maxDegree, 3);
+
+  // χ = 4 exactly: brute force finds no proper 3-colouring, so the shipped 4-colouring is optimal.
+  {
+    const ids = ico.vertices.map((v) => v.id);
+    const nbr: Record<string, string[]> = Object.fromEntries(ids.map((id) => [id, []]));
+    for (const e of ico.edges) {
+      nbr[e.u].push(e.v);
+      nbr[e.v].push(e.u);
+    }
+    const color: Record<string, number> = {};
+    const colorable = (i: number, k: number): boolean => {
+      if (i === ids.length) return true;
+      for (let c = 0; c < k; c++) {
+        if (nbr[ids[i]].every((n) => color[n] !== c)) {
+          color[ids[i]] = c;
+          if (colorable(i + 1, k)) return true;
+          delete color[ids[i]];
+        }
+      }
+      return false;
+    };
+    assert.equal(colorable(0, 3), false, 'Icosahedron must not be 3-colourable (odd wheel C5 + hub)');
+    assert.equal(colorable(0, 4), true, 'Icosahedron must be 4-colourable');
+  }
 
   // Petersen Graph: 10V, 15E, 3-regular, rad = diam = 2
   const pet = SPATIAL_GRAPH_MODELS.petersen;
@@ -595,3 +656,95 @@ test('Logic Gate Studio engine verifies all 7 single gates (NAND/NOR syntheses),
 });
 
 
+
+test('Exam self-test stats: clock formatting, latest grade per ticket, readiness summary, log validation', () => {
+  assert.equal(clock(0), '00:00');
+  assert.equal(clock(9), '00:09');
+  assert.equal(clock(75), '01:15');
+  assert.equal(clock(5400), '90:00');
+
+  const attempts: ExamAttempt[] = [
+    { ticketId: 3, grade: 'recalled', seconds: 600, at: 300 },
+    { ticketId: 1, grade: 'recalled', seconds: 700, at: 250 },
+    { ticketId: 1, grade: 'partial', seconds: 800, at: 200 },
+    { ticketId: 2, grade: 'missed', seconds: 900, at: 100 },
+  ];
+
+  // The log is newest-first, so the first hit for a re-graded ticket is the current grade.
+  const latest = lastGradeMap(attempts);
+  assert.equal(latest.size, 3);
+  assert.equal(latest.get(1), 'recalled');
+  assert.equal(latest.get(2), 'missed');
+  assert.equal(latest.get(3), 'recalled');
+
+  const summary = summarizeAttempts(attempts, [1, 2, 3, 4, 5]);
+  assert.equal(summary.gradedAttempts, 4);
+  assert.equal(summary.ticketsCovered, 3);
+  assert.equal(summary.ticketsMissing, 2);
+  assert.deepEqual(summary.counts, { recalled: 2, partial: 0, missed: 1 });
+
+  const empty = summarizeAttempts([], [1, 2]);
+  assert.equal(empty.ticketsCovered, 0);
+  assert.equal(empty.ticketsMissing, 2);
+  assert.deepEqual(empty.counts, { recalled: 0, partial: 0, missed: 0 });
+
+  // Stored attempts are validated on read; malformed records must not reach the UI.
+  assert.equal(isExamAttempt({ ticketId: 1, grade: 'partial', seconds: 12, at: 1 }), true);
+  assert.equal(isExamAttempt({ ticketId: 1, grade: 'guessed', seconds: 12, at: 1 }), false);
+  assert.equal(isExamAttempt({ ticketId: 1, seconds: 12, at: 1 }), false);
+  assert.equal(isExamAttempt({ grade: 'missed', seconds: 12, at: 1 }), false);
+  assert.equal(isExamAttempt(null), false);
+  assert.equal(isExamAttempt('Ticket 1'), false);
+
+  // A reload must be able to resume the attempt that was on the table; junk cannot be restored.
+  assert.equal(
+    isExamSession({ ticketId: 4, seconds: 120, revealed: false, running: true, target: 60 }),
+    true
+  );
+  assert.equal(
+    isExamSession({ ticketId: 4, seconds: -1, revealed: false, running: true, target: 60 }),
+    false
+  );
+  assert.equal(isExamSession({ ticketId: 4, seconds: 120, running: true, target: 60 }), false);
+  assert.equal(isExamSession({ seconds: 120, revealed: false, running: true, target: 60 }), false);
+  assert.equal(isExamSession(null), false);
+});
+
+test('Formula sheet collects every definition formula and theorem statement from the 12 tickets', () => {
+  const entries = collectFormulaEntries(EXAM_TICKETS);
+  const formulas = entries.filter((e) => e.kind === 'formula');
+  const rules = entries.filter((e) => e.kind === 'rule');
+
+  assert.equal(entries.length, 35);
+  assert.equal(formulas.length, 19);
+  assert.equal(rules.length, 16);
+
+  // Every entry must point back at real content and carry something printable.
+  const ticketById = new Map(EXAM_TICKETS.map((t) => [t.id, t]));
+  const ids = new Set<string>();
+  for (const e of entries) {
+    assert.ok(!ids.has(e.id), `duplicate entry id ${e.id}`);
+    ids.add(e.id);
+    assert.ok(e.label.trim().length > 0, `entry ${e.id} has no label`);
+    assert.ok(e.text.trim().length > 2, `entry ${e.id} has no text`);
+    const ticket = ticketById.get(e.ticketId);
+    assert.ok(ticket, `entry ${e.id} references unknown ticket ${e.ticketId}`);
+    const question = ticket!.questions.find((q) => q.number === e.questionNumber);
+    assert.ok(question, `entry ${e.id} references unknown question ${e.ticketCode} Q${e.questionNumber}`);
+    assert.equal(question!.title, e.questionTitle);
+  }
+
+  // Ticket order is preserved, and a ticket with no formulas contributes no group.
+  const groups = groupFormulaEntries(entries, EXAM_TICKETS);
+  assert.equal(groups.length, 11);
+  assert.deepEqual(groups.map((g) => g.ticketId), [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12]);
+  assert.ok(groups.every((g) => g.entries.every((e) => e.ticketId === g.ticketId)));
+  assert.ok(groups.every((g) => g.entries.length > 0));
+
+  // Filtering the same way the sheet UI does leaves only the requested kind.
+  const onlyRules = groupFormulaEntries(rules, EXAM_TICKETS);
+  assert.equal(onlyRules.reduce((n, g) => n + g.entries.length, 0), 16);
+  const onlyFormulas = groupFormulaEntries(formulas, EXAM_TICKETS);
+  assert.equal(onlyFormulas.reduce((n, g) => n + g.entries.length, 0), 19);
+  assert.equal(groupFormulaEntries([], EXAM_TICKETS).length, 0);
+});

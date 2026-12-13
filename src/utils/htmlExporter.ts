@@ -1,5 +1,6 @@
 import type { ContentBlock, DiagramAsset, ExamTicket } from '../data/types';
 import { estimateTicketPages } from './mathEngine';
+import { collectFormulaEntries, groupFormulaEntries } from './formulaSheet';
 
 function esc(text: string): string {
   return text
@@ -116,7 +117,40 @@ export function buildStandaloneExamHtml(
     Math.round(tickets.reduce((acc, t) => acc + estimateTicketPages(t), 0) * 10) / 10;
   const totalAnswers = tickets.reduce((acc, t) => acc + t.questions.length, 0);
 
+  const sheetGroups = groupFormulaEntries(collectFormulaEntries(tickets), tickets);
+  const sheetCount = sheetGroups.reduce((acc, g) => acc + g.entries.length, 0);
+  const sheetSection =
+    sheetGroups.length > 0
+      ? `<section class="ticket" id="formula-sheet">
+      <header class="ticket-head">
+        <div class="ticket-kicker">Cram sheet &middot; ${sheetCount} formulas &amp; rules collected from every ticket answer</div>
+        <h2>Formula &amp; Theorem Sheet</h2>
+      </header>
+      <div class="sheet-grid">${sheetGroups
+        .map(
+          (g) => `<div class="sheet-group">
+        <div class="sheet-ticket">${esc(g.ticketCode)} &mdash; ${esc(g.ticketTitle)}</div>
+        <ul>${g.entries
+          .map(
+            (e) => `<li>
+          <span class="sheet-kind">${e.kind === 'formula' ? 'formula' : 'rule'}</span>
+          <strong>Q${e.questionNumber}. ${esc(e.label)}</strong>
+          <div class="sheet-text${e.kind === 'formula' ? ' mono' : ''}">${esc(e.text)}</div>
+        </li>`
+          )
+          .join('')}</ul>
+      </div>`
+        )
+        .join('')}</div>
+    </section>`
+      : '';
+
   const navLinks = [
+    ...(sheetGroups.length > 0
+      ? [
+          `<a href="#formula-sheet"><span class="tcode">Sheet</span> Formula &amp; Theorem Sheet (${sheetCount})</a>`,
+        ]
+      : []),
     ...tickets.map(
       (t) =>
         `<a href="#ticket-${t.id}"><span class="tcode">${esc(t.code)}</span> ${esc(
@@ -258,8 +292,16 @@ export function buildStandaloneExamHtml(
   .svg-box { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; display: inline-block; max-width: 100%; overflow-x: auto; }
   .svg-box svg { max-width: 100%; height: auto; }
   .fig-wrap figcaption { font-size: 0.82rem; color: var(--muted); margin-top: 8px; text-align: left; }
-  @media (max-width: 900px) { body { flex-direction: column; } nav.sidebar { width: 100%; height: auto; position: static; } main { padding: 20px; } }
-  @media print { :root, [data-theme="dark"] { --bg: #ffffff; --surface: #ffffff; --surface-alt: #fcfcfd; --ink: #0f172a; --muted: #475569; --line: #cbd5e1; --border-strong: #cbd5e1; } nav.sidebar { display: none !important; } main { max-width: 100%; padding: 0; } section.ticket { break-after: page; border: none; padding: 0; } .panel, .fig-wrap { break-inside: avoid; } }
+  .sheet-grid { columns: 2; column-gap: 14px; }
+  .sheet-group { break-inside: avoid; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--surface-alt); }
+  .sheet-ticket { font-weight: 700; font-size: 0.86rem; margin-bottom: 6px; color: var(--accent); }
+  .sheet-group ul { list-style: none; padding-left: 0; margin: 0; }
+  .sheet-group li { margin-bottom: 9px; font-size: 0.8rem; line-height: 1.45; break-inside: avoid; }
+  .sheet-kind { display: inline-block; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; padding: 1px 5px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--muted); margin-right: 5px; }
+  .sheet-text { margin-top: 2px; color: var(--ink); }
+  .sheet-text.mono { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 0.78rem; }
+  @media (max-width: 900px) { body { flex-direction: column; } nav.sidebar { width: 100%; height: auto; position: static; } main { padding: 20px; } .sheet-grid { columns: 1; } }
+  @media print { :root, [data-theme="dark"] { --bg: #ffffff; --surface: #ffffff; --surface-alt: #fcfcfd; --ink: #0f172a; --muted: #475569; --line: #cbd5e1; --border-strong: #cbd5e1; } nav.sidebar { display: none !important; } main { max-width: 100%; padding: 0; } section.ticket { break-after: page; border: none; padding: 0; } .panel, .fig-wrap { break-inside: avoid; } .sheet-grid { columns: 2; } .sheet-group li { font-size: 0.72rem; } }
 </style>
 </head>
 <body>
@@ -277,8 +319,9 @@ export function buildStandaloneExamHtml(
   <main>
     <header class="doc-hero">
       <h1>Discrete Mathematics, Graph Theory, Logic &amp; Automata — Exam Study Guide</h1>
-      <p>Complete offline study document covering all ${tickets.length} exam tickets (~4.5–5.5 handwritten pages per ticket), clear step-by-step solutions using official course notation, embedded diagrams, and all ${practiceProblems.length} solved practice test problems.</p>
+      <p>Complete offline study document covering all ${tickets.length} exam tickets (~4.5–5.5 handwritten pages per ticket), clear step-by-step solutions using official course notation, embedded diagrams, all ${practiceProblems.length} solved practice test problems, and a ${sheetCount}-entry formula &amp; theorem cram sheet.</p>
     </header>
+    ${sheetSection}
     ${ticketSections}
     ${practiceSection}
   </main>

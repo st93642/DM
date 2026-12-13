@@ -55,4 +55,13 @@
     break-inside: avoid;
     page-break-inside: avoid;
   }
+  /* The sheet is designed for two dense columns on one or two A4 pages. */
+  .formula-sheet {
+    columns: 2;
+    column-gap: 14px;
+  }
+  .formula-sheet li {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }

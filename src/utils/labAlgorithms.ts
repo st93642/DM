@@ -705,6 +705,7 @@ export type SpatialGraphId =
   | 'octahedron'
   | 'k4'
   | 'dodecahedron'
+  | 'icosahedron'
   | 'w5'
   | 'petersen'
   | 'k5'
@@ -967,6 +968,205 @@ function buildDodecahedronModel(): SpatialGraphModel {
     hamiltonianCycle: foundCycle.map((i) => `v${i + 1}`),
     notes:
       '3-regular planar graph where Dirac’s test fails (d = 3 < 20/2 = 10), yet Hamilton’s Icosian Cycle visits all 20 cities once! Toggle "Dual G*" to reveal the inscribed 12-vertex Icosahedron.',
+  };
+}
+
+function buildIcosahedronModel(): SpatialGraphModel {
+  const phi = (1 + Math.sqrt(5)) / 2;
+  const scale = 1.08;
+
+  // Golden-rectangle construction: 12 vertices, every edge exactly length 2.
+  const rawCoords: Array<[number, number, number]> = [
+    [0, 1, phi],
+    [0, 1, -phi],
+    [0, -1, phi],
+    [0, -1, -phi],
+    [1, phi, 0],
+    [1, -phi, 0],
+    [-1, phi, 0],
+    [-1, -phi, 0],
+    [phi, 0, 1],
+    [phi, 0, -1],
+    [-phi, 0, 1],
+    [-phi, 0, -1],
+  ];
+
+  const adj: number[][] = Array.from({ length: 12 }, () => []);
+  const edges: SpatialEdge[] = [];
+  for (let i = 0; i < 12; i++) {
+    for (let j = i + 1; j < 12; j++) {
+      const dist = Math.hypot(
+        rawCoords[i][0] - rawCoords[j][0],
+        rawCoords[i][1] - rawCoords[j][1],
+        rawCoords[i][2] - rawCoords[j][2]
+      );
+      if (Math.abs(dist - 2) < 0.05) {
+        adj[i].push(j);
+        adj[j].push(i);
+        edges.push({ u: `v${i + 1}`, v: `v${j + 1}` });
+      }
+    }
+  }
+
+  // A triangle is a real facet only if all remaining vertices sit strictly on one side of its plane.
+  const faces: string[][] = [];
+  for (let i = 0; i < 12; i++) {
+    for (const j of adj[i]) {
+      if (j <= i) continue;
+      for (const k of adj[i]) {
+        if (k <= j || !adj[j].includes(k)) continue;
+        const a = rawCoords[i];
+        const b = rawCoords[j];
+        const c = rawCoords[k];
+        const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        const e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        let nx = e1[1] * e2[2] - e1[2] * e2[1];
+        let ny = e1[2] * e2[0] - e1[0] * e2[2];
+        let nz = e1[0] * e2[1] - e1[1] * e2[0];
+        let above = 0;
+        let below = 0;
+        for (let p = 0; p < 12; p++) {
+          if (p === i || p === j || p === k) continue;
+          const side =
+            (rawCoords[p][0] - a[0]) * nx +
+            (rawCoords[p][1] - a[1]) * ny +
+            (rawCoords[p][2] - a[2]) * nz;
+          if (side > 1e-9) above++;
+          else if (side < -1e-9) below++;
+        }
+        if (above !== 0 && below !== 0) continue;
+
+        // Winding: order counter-clockwise around the outward (away from origin) normal.
+        const cx = (a[0] + b[0] + c[0]) / 3;
+        const cy = (a[1] + b[1] + c[1]) / 3;
+        const cz = (a[2] + b[2] + c[2]) / 3;
+        if (nx * cx + ny * cy + nz * cz < 0) {
+          nx = -nx;
+          ny = -ny;
+          nz = -nz;
+        }
+        const nLen = Math.hypot(nx, ny, nz);
+        nx /= nLen;
+        ny /= nLen;
+        nz /= nLen;
+        const ref: [number, number, number] = Math.abs(ny) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+        let tx = ref[1] * nz - ref[2] * ny;
+        let ty = ref[2] * nx - ref[0] * nz;
+        let tz = ref[0] * ny - ref[1] * nx;
+        const tLen = Math.hypot(tx, ty, tz);
+        tx /= tLen;
+        ty /= tLen;
+        tz /= tLen;
+        const bxv = ny * tz - nz * ty;
+        const byv = nz * tx - nx * tz;
+        const bzv = nx * ty - ny * tx;
+        const ordered = [i, j, k]
+          .map((idx) => {
+            const p = rawCoords[idx];
+            const u = p[0] * tx + p[1] * ty + p[2] * tz;
+            const v = p[0] * bxv + p[1] * byv + p[2] * bzv;
+            return { idx, angle: Math.atan2(v, u) };
+          })
+          .sort((x, y) => x.angle - y.angle);
+        faces.push(ordered.map((o) => `v${o.idx + 1}`));
+      }
+    }
+  }
+
+  // χ(Icosahedron) = 4: each vertex plus its five neighbours is an odd wheel W₆ = C₅ + hub.
+  const colorArr = new Array<number>(12).fill(-1);
+  const dfsColor = (idx: number): boolean => {
+    if (idx === 12) return true;
+    for (let c = 0; c < 4; c++) {
+      if (adj[idx].every((nb) => colorArr[nb] !== c)) {
+        colorArr[idx] = c;
+        if (dfsColor(idx + 1)) return true;
+        colorArr[idx] = -1;
+      }
+    }
+    return false;
+  };
+  dfsColor(0);
+
+  const visited = new Array<boolean>(12).fill(false);
+  const path: number[] = [0];
+  visited[0] = true;
+  let foundCycle: number[] = [];
+  const dfsHam = (cur: number): boolean => {
+    if (path.length === 12) {
+      if (adj[cur].includes(0)) {
+        foundCycle = [...path, 0];
+        return true;
+      }
+      return false;
+    }
+    for (const nxt of adj[cur]) {
+      if (!visited[nxt]) {
+        visited[nxt] = true;
+        path.push(nxt);
+        if (dfsHam(nxt)) return true;
+        path.pop();
+        visited[nxt] = false;
+      }
+    }
+    return false;
+  };
+  dfsHam(0);
+
+  // Stereographic unfolding from the first facet so it becomes the outer triangle.
+  const first = faces[0].map((id) => rawCoords[Number(id.slice(1)) - 1]);
+  let px = (first[0][0] + first[1][0] + first[2][0]) / 3;
+  let py = (first[0][1] + first[1][1] + first[2][1]) / 3;
+  let pz = (first[0][2] + first[1][2] + first[2][2]) / 3;
+  const pLen = Math.hypot(px, py, pz);
+  px /= pLen;
+  py /= pLen;
+  pz /= pLen;
+  const pref: [number, number, number] = Math.abs(py) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  let ax = pref[1] * pz - pref[2] * py;
+  let ay = pref[2] * px - pref[0] * pz;
+  let az = pref[0] * py - pref[1] * px;
+  const aLen = Math.hypot(ax, ay, az);
+  ax /= aLen;
+  ay /= aLen;
+  az /= aLen;
+  const bx = py * az - pz * ay;
+  const by = pz * ax - px * az;
+  const bz = px * ay - py * ax;
+
+  const vertices: SpatialVertex[] = rawCoords.map((p, i) => {
+    const r = Math.hypot(p[0], p[1], p[2]);
+    const u = (p[0] * ax + p[1] * ay + p[2] * az) / r;
+    const v = (p[0] * bx + p[1] * by + p[2] * bz) / r;
+    const wn = (p[0] * px + p[1] * py + p[2] * pz) / r;
+    // No floor on the denominator: clamping it folds the outer triangle inward and creates edge crossings.
+    const denom = 1.05 - wn;
+    return {
+      id: `v${i + 1}`,
+      label: `${i + 1}`,
+      pos3d: [p[0] * scale, p[1] * scale, p[2] * scale],
+      pos2d: [(u / denom) * 1.35, 0, -(v / denom) * 1.35],
+      colorGroup: colorArr[i],
+    };
+  });
+
+  return {
+    id: 'icosahedron',
+    name: 'Icosahedron (Dual of the Dodecahedron)',
+    shortLabel: 'Icosahedron',
+    ticketRef: 'Ticket 3 Q1 & Ticket 12 Q1',
+    subtitle: '12 vertices, 30 edges, 5-regular, 20 triangular faces (v − e + r = 12 − 30 + 20 = 2), χ = 4',
+    planar: true,
+    eulerFaces: 20,
+    chromaticNumber: 4,
+    vertices,
+    edges,
+    faces,
+    dualName: 'Dodecahedron (20V, 30E)',
+    dualEdges: computeDualEdges(faces),
+    hamiltonianCycle: foundCycle.map((i) => `v${i + 1}`),
+    notes:
+      '5-regular and the densest Platonic graph: e = 3v − 6 = 30 meets the maximal-planar bound exactly, so all 20 faces are triangles. χ = 4 because every vertex sits inside an odd wheel (C₅ + hub). Toggle "Dual G*" to see the 20-vertex Dodecahedron inscribed in its 20 face centroids.',
   };
 }
 
@@ -1252,6 +1452,7 @@ export const SPATIAL_GRAPH_MODELS: Record<SpatialGraphId, SpatialGraphModel> = {
       'Morph K₄ from 3D tetrahedron into 2D planar Figure S3.1 — zero crossings and r = 4 triangular faces. Toggle "Dual G*" to see K₄ is SELF-DUAL (its face centroids form an inverted tetrahedron)!',
   },
   dodecahedron: buildDodecahedronModel(),
+  icosahedron: buildIcosahedronModel(),
   w5: {
     id: 'w5',
     name: 'Wheel Pyramid W₅ (Self-Dual & χ = 4 Example)',
