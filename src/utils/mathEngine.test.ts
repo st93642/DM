@@ -22,6 +22,11 @@ import {
   nfaEpsilonClosure,
   nfaSetAfterKeys,
   nfaWitnessPath,
+  parseRegex,
+  regexAcceptsKeys,
+  regexText,
+  regexToNfaSpec,
+  REGEX_PRESETS,
   resolveFlowArcs,
   runDfa,
   runDijkstra,
@@ -2151,4 +2156,112 @@ test('NFA runs, ε-closures and subset construction all accept the same language
   assert.equal(broken.ok, false);
   assert.ok(broken.mismatches.length > 0);
   assert.equal(subsetConstruction(tampered).rows.length, 2, 'and the construction shrinks with it');
+});
+
+test('regular expressions compile to ε-NFAs accepting exactly what the course says', () => {
+  const words = (maxLen: number, alphabet: string[]) => {
+    const out: string[][] = [[]];
+    const grow = (prefix: string[]) => {
+      if (prefix.length >= maxLen) return;
+      for (const k of alphabet) {
+        const next = [...prefix, k];
+        out.push(next);
+        grow(next);
+      }
+    };
+    grow([]);
+    return out;
+  };
+  const all = words(6, ['0', '1']);
+  assert.equal(all.length, 127, '1 + 2 + 4 + … + 64 words up to length 6');
+
+  // The printer must not invent or hide precedence.
+  const printed = (src: string) => {
+    const p = parseRegex(src);
+    return p.ok ? regexText(p.ast) : `ERR ${p.error}`;
+  };
+  assert.equal(printed('0 + 11*'), '0 + 11*', 'star binds tighter than concatenation, which binds tighter than union');
+  assert.equal(printed('(0+1)(0+1)'), '(0 + 1)(0 + 1)', 'a starred group keeps its parentheses');
+  assert.equal(printed('(0 + 1(01*0)*1)*'), '(0 + 1(01*0)*1)*', 'the ticket round-trips unchanged');
+  assert.equal(printed('0·1'), '01', 'the explicit concatenation dot is a spacer');
+  assert.equal(printed('λ + 1'), 'λ + 1');
+
+  // Each expression must accept exactly what the course machine for that language accepts.
+  const pairs: Array<[string, (keys: readonly string[]) => boolean]> = [
+    ['(0 + 1)*1(0 + 1)', NFA_SPECS.secondLast1.acceptsKeys],
+    ['(0 + 1)*00(0 + 1)*', DFA_SPECS.contains00.acceptsKeys],
+    ['(0 + 1(01*0)*1)*', DFA_SPECS.div3.acceptsKeys],
+    ['11(0 + 1)*', NFA_SPECS.begins11.acceptsKeys],
+  ];
+  const shapes: Record<string, number> = {};
+  for (const [src, truth] of pairs) {
+    const built = regexToNfaSpec(src);
+    assert.ok(built.ok, `${src} parses`);
+    const spec = built.spec;
+    assert.equal(spec.id, 'regex', 'a generated machine is marked, never a preset');
+    assert.equal(spec.states.length, new Set(spec.states).size);
+    assert.equal(spec.accepting.length, 1, 'Thompson construction has one accepting state');
+    assert.ok(spec.states.includes(spec.start));
+    for (const s of spec.states) {
+      for (const c of spec.classes) {
+        assert.ok(Array.isArray(spec.delta[s][c.key]), `${src}: ${s} has a row for ${c.key}`);
+      }
+    }
+    let wrong: string[] = [];
+    for (const w of all) {
+      if (spec.acceptsKeys(w) !== truth(w)) wrong.push(w.join('') || 'λ');
+      const viaRun = runNfaSpec(spec, w.join('')).accepted;
+      if (viaRun !== regexAcceptsKeys(built.ast, w)) wrong.push(`run≠tree:${w.join('') || 'λ'}`);
+    }
+    assert.deepEqual(wrong, [], `${src} agrees with its course oracle and with the syntax tree`);
+    const conformance = checkNfaAgainstLanguage(spec, 6);
+    assert.equal(conformance.ok, true, `${src} passes the swept check`);
+    assert.equal(conformance.tested, 127);
+    shapes[src] = spec.states.length;
+  }
+  assert.deepEqual(shapes, {
+    '(0 + 1)*1(0 + 1)': 16,
+    '(0 + 1)*00(0 + 1)*': 20,
+    '(0 + 1(01*0)*1)*': 20,
+    '11(0 + 1)*': 12,
+  });
+
+  // The construction side of Kleene: a 16-state ε-NFA lands on Ticket 6’s 4-state DFA, and
+  // Ticket 9’s R lands on Figure 9.1’s 3-state DFA.
+  const second = regexToNfaSpec('(0 + 1)*1(0 + 1)');
+  assert.ok(second.ok);
+  const secondBuilt = subsetConstruction(second.spec);
+  assert.equal(secondBuilt.rows.length, 5, 'four live subsets plus the dead ∅');
+  assert.equal(secondBuilt.epsAtStart, 5, 'the start set opens five states wide through ε-moves');
+  const secondMin = minimizeDfa(subsetToDfaSpec(second.spec, secondBuilt));
+  assert.equal(secondMin.reduced.states.length, 4, 'and Myhill–Nerode returns the ticket’s 4');
+  assert.equal(secondMin.wordMismatches, 0);
+
+  const div3 = regexToNfaSpec('(0 + 1(01*0)*1)*');
+  assert.ok(div3.ok);
+  const div3Min = minimizeDfa(subsetToDfaSpec(div3.spec));
+  assert.equal(div3Min.reduced.states.length, 3, 'Figure 9.1 has three remainder states');
+  assert.equal(div3Min.wordMismatches, 0);
+  assert.equal(div3.spec.language, 'L = { w ∈ {0, 1}* | w matches R = (0 + 1(01*0)*1)* }');
+
+  // Malformed input is refused with a position, and a symbol-less expression is refused at all.
+  for (const bad of ['(0 + 1', '0 + )', '*1', 'a??', '∅', 'a{2}']) {
+    const r = regexToNfaSpec(bad);
+    assert.equal(r.ok, false, `${bad} is refused`);
+    if (r.ok === false) assert.match(r.error, /position \d+|not part of this syntax/);
+  }
+  const empty = regexToNfaSpec('   ');
+  assert.equal(empty.ok, false);
+  if (!empty.ok) assert.match(empty.error, /Type an expression first/);
+  const symbolless = regexToNfaSpec('λ*');
+  assert.equal(symbolless.ok, false, 'a machine with no alphabet cannot be swept');
+
+  // Every shipped course expression parses.
+  for (const preset of REGEX_PRESETS) assert.ok(parseRegex(preset.src).ok, preset.src);
+
+  // Positive control: drop the tail of the expression and the cross-check must notice.
+  const shorter = regexToNfaSpec('(0 + 1)*1');
+  assert.ok(shorter.ok);
+  const drift = all.filter((w) => shorter.spec.acceptsKeys(w) !== NFA_SPECS.secondLast1.acceptsKeys(w));
+  assert.ok(drift.length > 0, 'otherwise the agreement above proves nothing');
 });

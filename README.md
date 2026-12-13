@@ -23,8 +23,9 @@ all content is static data in `src/data`, and every diagram is inline SVG.
   Turing Machine
   Tape, DFA & Mealy FSM (editable transition tables + Myhill–Nerode minimiser, plus an
   NFA → DFA bench that runs the ticket 6 machine bit by bit as state **sets**, shows the ε-closure,
-  re-derives the subset-construction table when you toggle an arrow, and reports whether the
-  derived DFA still accepts the stated language), Logic Gates
+  re-derives the subset-construction table when you toggle an arrow, and compiles a regular
+  expression you type into an ε-NFA by Thompson construction — then determinises that too),
+  Logic Gates
   & Circuits, Dijkstra, MST & Max-Flow (Edmonds–Karp trace on the three course networks,
   editable capacities, a min-cut certificate, and self-grading for your own flow and your own
   cut). Step-by-step playback with per-step annotations.

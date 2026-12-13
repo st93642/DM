@@ -3,9 +3,12 @@ import { Check, Lightbulb, RotateCcw, X } from 'lucide-react';
 import {
   NFA_EPS,
   NFA_SPECS,
+  REGEX_PRESETS,
   checkDfaAgainstLanguage,
   checkNfaAgainstLanguage,
   minimizeDfa,
+  regexText,
+  regexToNfaSpec,
   runNfaSpec,
   subsetConstruction,
   subsetToDfaSpec,
@@ -20,6 +23,9 @@ const NFA_SAMPLES: Record<NfaId, string[]> = {
   begins11: ['110', '011', '0', ''],
   union00or11: ['0101', '110', '001', '10'],
 };
+
+/** Words offered when the machine came from a regular expression instead of a preset. */
+const REGEX_SAMPLES = ['0', '1', '00', '11', '010', '1101', '0110'];
 
 const setText = (set: readonly string[]) => (set.length === 0 ? '∅' : `{${set.join(', ')}}`);
 
@@ -36,12 +42,31 @@ const cloneSpec = (spec: Pick<NfaSpec, 'delta' | 'epsilon'>): NfaOverride => ({
 export function NfaLab() {
   const [nfaId, setNfaId] = useState<NfaId>('secondLast1');
   const [word, setWord] = useState<string>('1011');
+  const [regexSrc, setRegexSrc] = useState<string>('');
+  const [regexDraft, setRegexDraft] = useState<string>('(0 + 1)*1(0 + 1)');
+  const [regexSpec, setRegexSpec] = useState<NfaSpec | null>(null);
+  const [regexError, setRegexError] = useState<string | null>(null);
   const [override, setOverride] = useState<NfaOverride | null>(null);
   const [note, setNote] = useState<string>(
     'Tap a sample word, then read the live set row by row.'
   );
 
-  const preset = NFA_SPECS[nfaId];
+  const presetSpec = NFA_SPECS[nfaId];
+  // A failed rebuild keeps the last working machine on screen, so a typo cannot silently
+  // swap the panels back to the preset the selector happens to be showing.
+  const preset: NfaSpec = regexSpec ?? presetSpec;
+  const fromRegex = regexSpec !== null;
+  const samples = useMemo(
+    () =>
+      fromRegex
+        ? REGEX_SAMPLES.filter((w) =>
+            w
+              .split('')
+              .every((ch) => (regexSpec as NfaSpec).classes.some((c) => c.match(ch)))
+          )
+        : NFA_SAMPLES[nfaId],
+    [fromRegex, nfaId, regexSpec]
+  );
   const spec = useMemo<NfaSpec>(
     () => ({ ...preset, ...(override ?? { delta: preset.delta, epsilon: preset.epsilon }) }),
     [preset, override]
@@ -53,12 +78,35 @@ export function NfaLab() {
   const nfaCheck = useMemo(() => checkNfaAgainstLanguage(spec, 5), [spec]);
   const dfaCheck = useMemo(() => checkDfaAgainstLanguage(derived, 5), [derived]);
   const edited = override !== null;
+  const generated = fromRegex;
 
   const pick = (id: NfaId) => {
     setNfaId(id);
+    setRegexSrc('');
+    setRegexSpec(null);
+    setRegexError(null);
     setOverride(null);
     setWord(NFA_SAMPLES[id][0]);
     setNote(`${NFA_SPECS[id].title} loaded — ${NFA_SPECS[id].why}`);
+  };
+
+  const applyRegex = (src: string) => {
+    const compiled = regexToNfaSpec(src);
+    if (!compiled.ok) {
+      setRegexError(compiled.error);
+      setNote(`Nothing was built: ${compiled.error}`);
+      return;
+    }
+    setRegexError(null);
+    setRegexSrc(src);
+    setRegexSpec(compiled.spec);
+    setOverride(null);
+    setWord(REGEX_SAMPLES.find((w) => w.split('').every((ch) => compiled.letters.includes(ch))) ?? '');
+    setNote(
+      `R = ${regexText(compiled.ast)} compiled into ${compiled.spec.states.length} states with ${
+        Object.keys(compiled.spec.epsilon).length
+      } states holding ε-moves — the alphabet is {${compiled.letters.join(', ')}}.`
+    );
   };
 
   const toggle = (state: string, key: string, target: string) => {
@@ -79,6 +127,80 @@ export function NfaLab() {
 
   return (
     <div className="space-y-5">
+      <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+        <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+          From a regular expression (Kleene’s theorem, Ticket 9 Q1)
+        </h4>
+        <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+          Type an expression and the bench compiles it into an ε-NFA by Thompson construction, then
+          determinises that machine with the very same subset construction below. Use <b>+</b> (or{' '}
+          <b>|</b>) for union, write symbols side by side for concatenation, <b>*</b> for repetition
+          and <b>λ</b> for the empty word — so <b>(0 + 1)*00</b> reads “anything, then 00”.{' '}
+          <span className="font-semibold text-blue-800 dark:text-blue-300">
+            Tap “Build the machine”, or tap one of the course expressions.
+          </span>
+        </p>
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <label htmlFor="nfa-regex" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            R =
+          </label>
+          <input
+            id="nfa-regex"
+            type="text"
+            value={regexDraft}
+            onChange={(ev) => setRegexDraft(ev.target.value)}
+            placeholder="(0 + 1)*1(0 + 1)"
+            className="min-w-[180px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          />
+          <button
+            type="button"
+            onClick={() => applyRegex(regexDraft)}
+            className="rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-blue-800"
+          >
+            Build the machine
+          </button>
+        </div>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {REGEX_PRESETS.map((presetExpr) => (
+            <button
+              key={presetExpr.src}
+              type="button"
+              onClick={() => {
+                setRegexDraft(presetExpr.src);
+                applyRegex(presetExpr.src);
+              }}
+              className={`rounded-lg border px-3 py-2 text-left transition ${
+                regexSrc === presetExpr.src
+                  ? 'border-blue-400 bg-blue-100 dark:border-blue-700 dark:bg-blue-950/60'
+                  : 'border-slate-300 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700'
+              }`}
+            >
+              <span className="block font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
+                {presetExpr.src}
+              </span>
+              <span className="mt-0.5 block text-2xs leading-relaxed text-slate-600 dark:text-slate-400">
+                {presetExpr.caption}
+              </span>
+            </button>
+          ))}
+        </div>
+        {regexError && (
+          <p
+            role="alert"
+            className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300"
+          >
+            {regexError} — the machine from your last successful build is still on screen.
+          </p>
+        )}
+        {fromRegex && (
+          <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+            <b className="text-slate-800 dark:text-slate-200">Now showing your expression:</b>{' '}
+            {preset.language}. Its arrows come from the construction, so they are listed rather than
+            tapped — pick a course preset in the selector below to edit arrows chip by chip.
+          </p>
+        )}
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label
@@ -98,7 +220,9 @@ export function NfaLab() {
             <option value="union00or11">ε-NFA: &quot;contains 00&quot; OR &quot;begins 11&quot;</option>
           </select>
           <p className="mt-1.5 text-2xs leading-relaxed text-slate-600 dark:text-slate-400">
-            {preset.language}
+            {fromRegex
+              ? `The machine below is yours, not the selected preset (“${presetSpec.title}”) — tap any option here to go back and edit arrows.`
+              : preset.language}
           </p>
         </div>
         <div>
@@ -118,7 +242,7 @@ export function NfaLab() {
               placeholder="e.g. 0101 — 0 and 1 only"
               className="min-w-[130px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
-            {NFA_SAMPLES[nfaId].map((sample, i) => (
+            {samples.map((sample, i) => (
               <button
                 key={i}
                 type="button"
@@ -335,8 +459,9 @@ export function NfaLab() {
               Transition table f(state, symbol) — every cell is a set
             </h4>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Tap a state chip to make that move exist or stop existing. The ε column is the free
-              moves. A row with no chip for a symbol is a branch that dies.
+              {generated
+                ? 'These arrows were produced by the construction, so they are printed as sets instead of tapped. Choose a course preset in the selector above to add or remove moves one chip at a time.'
+                : 'Tap a state chip to make that move exist or stop existing. The ε column is the free moves. A row with no chip for a symbol is a branch that dies.'}
             </p>
           </div>
           {edited && (
@@ -350,6 +475,16 @@ export function NfaLab() {
             >
               <RotateCcw size={13} />
               Reset to course table
+            </button>
+          )}
+          {generated && (
+            <button
+              type="button"
+              onClick={() => pick('secondLast1')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <RotateCcw size={13} />
+              Back to the Ticket 6 machine
             </button>
           )}
         </div>
@@ -389,6 +524,11 @@ export function NfaLab() {
                   </td>
                   {[...spec.classes.map((c) => c.key), NFA_EPS].map((k) => (
                     <td key={k} className="px-2 py-1.5 align-top">
+                      {generated ? (
+                        <span className="font-mono text-2xs text-slate-700 dark:text-slate-300">
+                          {setText(k === NFA_EPS ? spec.epsilon[s] ?? [] : spec.delta[s]?.[k] ?? [])}
+                        </span>
+                      ) : (
                       <div
                         role="group"
                         aria-label={`targets of ${s} on ${k}`}
@@ -415,6 +555,7 @@ export function NfaLab() {
                           );
                         })}
                       </div>
+                      )}
                     </td>
                   ))}
                 </tr>

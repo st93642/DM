@@ -100,6 +100,19 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             conclusion:
               'Partition refinement starts by separating accepting states F from non-accepting states S \\ F, then splits any group whose states transition into different groups on some input symbol.',
           },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Kleene’s theorem has TWO directions and the question usually names one. “Expression → automaton” is mechanical: one two-state fragment per operator, joined by ε-moves (Thompson). “Automaton → expression” is state elimination. Say which you are doing before you draw anything.',
+              'L(M) = { w ∈ I* | f(s₀, w) ∈ F } is the whole definition — to state the language of a given machine, describe where F is and what the loops remember, then give two example words, one accepted and one rejected.',
+              'For Figure 9.1 write the rule f(s_r, b) = s_{(2r + b) mod 3}: appending bit b turns n into 2n + b, so the states ARE the remainders. Then R = (0 + 1(01*0)*1)* is just “any number of blocks that each leave remainder 0”, and λ counts as 0 ⇒ accepted.',
+              'Do not drop the outer star. The inner 0 + 1(01*0)*1 accepts 0 and 1001 but rejects 00, 000, 011 and 110 — every multiple of 3 that needs more than one block. Verified word by word, not by eye.',
+              'Star binds to the single symbol or group before it: 01* is “a 0 then any number of 1s” (it takes 011 and refuses 0101), while (01)* is “repeat 01”. Writing the parentheses you did not mean is the most common slip in this question.',
+              'Labs → “DFA & Mealy FSM Lab” → NFA → DFA Construction has a regular-expression box: type R and the bench builds the ε-NFA, prints the parse so a precedence slip is visible, determinises it and re-runs Myhill–Nerode. For (0 + 1(01*0)*1)* it lands on 20 NFA states → 7 subsets → 3 DFA states, which is Figure 9.1 recovered from the expression alone.',
+              'The Pumping Lemma answer is written, not built: assume L regular with p states, take s = 0ᵖ1ᵖ, then |xy| ≤ p forces y = 0ᵏ inside the zeros, so xy²z = 0^{p+k}1ᵖ ∉ L. Finish with “therefore no DFA recognises L”, and say why the same argument fails on a regular language such as 0*1* (there the loop may sit in the middle).',
+            ],
+          },
         ],
       },
       {

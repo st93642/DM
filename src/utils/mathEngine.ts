@@ -726,7 +726,8 @@ export const NFA_EPS = 'ε';
  * machine can be checked against what it is supposed to accept.
  */
 export interface NfaSpec {
-  id: NfaId;
+  /** `'regex'` marks the machine Thompson construction built from an expression. */
+  id: NfaId | 'regex';
   title: string;
   language: string;
   why: string;
@@ -1127,6 +1128,307 @@ export function checkNfaAgainstLanguage(spec: NfaSpec, maxLen = 5): DfaConforman
   walk([]);
   return { tested, maxLen, mismatches, ok: mismatches.length === 0 };
 }
+
+/* ------------------------------------------------------------------ *
+ * Regular expressions → ε-NFA (Thompson construction) — Ticket 9 Q1.
+ * ------------------------------------------------------------------ */
+
+const NFA_SUBS = '₀₁₂₃₄₅₆₇₈₉';
+const nfaSub = (n: number) =>
+  String(n)
+    .split('')
+    .map((d) => NFA_SUBS[Number(d)])
+    .join('');
+
+/** Course Kleene syntax: `+` (also `|` or `∪`) union, juxtaposition concatenation, `*` closure, `λ`/`ε` the empty word. */
+export type RegexNode =
+  | { kind: 'empty' }
+  | { kind: 'letter'; ch: string }
+  | { kind: 'concat'; left: RegexNode; right: RegexNode }
+  | { kind: 'union'; left: RegexNode; right: RegexNode }
+  | { kind: 'star'; child: RegexNode };
+
+export type RegexParse =
+  | { ok: true; ast: RegexNode; letters: string[]; source: string }
+  | { ok: false; error: string };
+
+const REGEX_SPACES = ' \t\n\r';
+const REGEX_UNION_CHARS = ['+', '|', '∪'];
+const REGEX_LAMBDA_CHARS = ['λ', 'ε'];
+const REGEX_UNSUPPORTED = ['?', '∅', '∧', '∘', '{', '}', '[', ']', ','];
+
+/**
+ * Recursive-descent parser: union binds loosest, then concatenation, then `*`.
+ * Anything the course does not use (`?`, `∅`, character classes) is refused with
+ * the position it occurred at rather than silently reinterpreted.
+ */
+export function parseRegex(raw: string): RegexParse {
+  const src = raw.replace(/·/g, ' ').trim();
+  if (!src) return { ok: false, error: 'Type an expression first, for example (0 + 1)*1(0 + 1).' };
+  const at = (k: number) => (k < src.length ? src[k] : '');
+  const isUnion = (c: string) => REGEX_UNION_CHARS.includes(c);
+  try {
+    let i = 0;
+    const skip = () => {
+      while (i < src.length && REGEX_SPACES.includes(src[i])) i += 1;
+    };
+    const fail = (msg: string) => {
+      throw new Error(`${msg} (at position ${i + 1} of “${src}”)`);
+    };
+    const parseAtom = (): RegexNode => {
+      skip();
+      const c = at(i);
+      if (c === '') fail('the expression stops before an operand');
+      if (c === ')') fail('a “)” has nothing to close');
+      if (c === '*') fail('a “*” has nothing to repeat');
+      if (isUnion(c)) fail('two operators in a row');
+      if (REGEX_UNSUPPORTED.includes(c)) fail(`“${c}” is not part of this syntax`);
+      i += 1;
+      if (c === '(') {
+        const inner = parseExpr();
+        skip();
+        if (at(i) !== ')') fail('a “(” was never closed');
+        i += 1;
+        return inner;
+      }
+      if (REGEX_LAMBDA_CHARS.includes(c)) return { kind: 'empty' };
+      return { kind: 'letter', ch: c };
+    };
+    const parseRepeat = (): RegexNode => {
+      let node = parseAtom();
+      for (;;) {
+        skip();
+        if (at(i) !== '*') break;
+        i += 1;
+        node = { kind: 'star', child: node };
+      }
+      return node;
+    };
+    const parseConcat = (): RegexNode => {
+      let left = parseRepeat();
+      for (;;) {
+        skip();
+        const c = at(i);
+        if (c === '' || c === ')' || isUnion(c)) break;
+        left = { kind: 'concat', left, right: parseRepeat() };
+      }
+      return left;
+    };
+    function parseExpr(): RegexNode {
+      let left = parseConcat();
+      for (;;) {
+        skip();
+        if (!isUnion(at(i))) break;
+        i += 1;
+        left = { kind: 'union', left, right: parseConcat() };
+      }
+      return left;
+    }
+    const ast = parseExpr();
+    skip();
+    if (i < src.length) fail(`unexpected “${at(i)}”`);
+    const letters: string[] = [];
+    const collect = (node: RegexNode) => {
+      if (node.kind === 'letter') {
+        if (!letters.includes(node.ch)) letters.push(node.ch);
+      } else if (node.kind === 'concat' || node.kind === 'union') {
+        collect(node.left);
+        collect(node.right);
+      } else if (node.kind === 'star') collect(node.child);
+    };
+    collect(ast);
+    letters.sort();
+    return { ok: true, ast, letters, source: src };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
+/** Re-print a parse tree with the minimum parentheses, so a precedence slip is visible. */
+const regexPrec = (node: RegexNode) =>
+  node.kind === 'union' ? 1 : node.kind === 'concat' ? 2 : node.kind === 'star' ? 3 : 4;
+
+const regexPrint = (node: RegexNode, minPrec: number): string => {
+  let body: string;
+  if (node.kind === 'empty') body = 'λ';
+  else if (node.kind === 'letter') body = node.ch;
+  else if (node.kind === 'union')
+    body = `${regexPrint(node.left, 2)} + ${regexPrint(node.right, 2)}`;
+  else if (node.kind === 'concat')
+    body = `${regexPrint(node.left, 2)}${regexPrint(node.right, 2)}`;
+  else body = `${regexPrint(node.child, 3)}*`;
+  return regexPrec(node) < minPrec ? `(${body})` : body;
+};
+
+export const regexText = (node: RegexNode): string => regexPrint(node, 1);
+
+const sortedSet = (list: number[]) => Array.from(new Set(list)).sort((a, b) => a - b);
+
+/** Positions in `keys` that `node` can land on when it starts reading at index `from`. */
+function regexEnds(node: RegexNode, keys: readonly string[], from: number): number[] {
+  switch (node.kind) {
+    case 'empty':
+      return [from];
+    case 'letter':
+      return keys[from] === node.ch ? [from + 1] : [];
+    case 'concat': {
+      const out: number[] = [];
+      for (const p of regexEnds(node.left, keys, from)) out.push(...regexEnds(node.right, keys, p));
+      return sortedSet(out);
+    }
+    case 'union':
+      return sortedSet([
+        ...regexEnds(node.left, keys, from),
+        ...regexEnds(node.right, keys, from),
+      ]);
+    case 'star': {
+      const seen = new Set<number>([from]);
+      const queue = [from];
+      while (queue.length > 0) {
+        const p = queue.shift() as number;
+        for (const q of regexEnds(node.child, keys, p)) {
+          if (!seen.has(q)) {
+            seen.add(q);
+            queue.push(q);
+          }
+        }
+      }
+      return Array.from(seen).sort((a, b) => a - b);
+    }
+  }
+}
+
+/**
+ * Direct membership test on the syntax tree. Written without states, ε-moves or
+ * subset construction so that it can serve as an independent oracle for the
+ * machine `regexThompson` builds from the same tree.
+ */
+export const regexAcceptsKeys = (node: RegexNode, keys: readonly string[]): boolean =>
+  regexEnds(node, keys, 0).includes(keys.length);
+
+export interface RegexNfaParts {
+  states: string[];
+  start: string;
+  accepting: string[];
+  delta: Record<string, Record<string, string[]>>;
+  epsilon: Record<string, string[]>;
+}
+
+/** One two-state fragment per operator, glued together with ε-moves. */
+export function regexThompson(ast: RegexNode, letters: readonly string[]): RegexNfaParts {
+  let count = 0;
+  const fresh = () => `p${nfaSub((count += 1))}`;
+  const free: Record<string, string[]> = {};
+  const moves: Record<string, Record<string, string[]>> = {};
+  const link = (list: Record<string, string[]>, from: string, to: string) => {
+    if (!list[from]) list[from] = [];
+    if (!list[from].includes(to)) list[from].push(to);
+  };
+  const build = (node: RegexNode): { from: string; to: string } => {
+    switch (node.kind) {
+      case 'empty': {
+        const from = fresh();
+        const to = fresh();
+        link(free, from, to);
+        return { from, to };
+      }
+      case 'letter': {
+        const from = fresh();
+        const to = fresh();
+        if (!moves[from]) moves[from] = {};
+        moves[from][node.ch] = [to];
+        return { from, to };
+      }
+      case 'concat': {
+        const left = build(node.left);
+        const right = build(node.right);
+        link(free, left.to, right.from);
+        return { from: left.from, to: right.to };
+      }
+      case 'union': {
+        const from = fresh();
+        const to = fresh();
+        const left = build(node.left);
+        const right = build(node.right);
+        link(free, from, left.from);
+        link(free, from, right.from);
+        link(free, left.to, to);
+        link(free, right.to, to);
+        return { from, to };
+      }
+      case 'star': {
+        const from = fresh();
+        const to = fresh();
+        const inner = build(node.child);
+        link(free, from, inner.from);
+        link(free, from, to);
+        link(free, inner.to, inner.from);
+        link(free, inner.to, to);
+        return { from, to };
+      }
+    }
+  };
+  const top = build(ast);
+  const states: string[] = [];
+  for (let k = 1; k <= count; k += 1) states.push(`p${nfaSub(k)}`);
+  const delta: Record<string, Record<string, string[]>> = {};
+  for (const s of states) {
+    delta[s] = Object.fromEntries(letters.map((ch) => [ch, moves[s]?.[ch] ? [...moves[s][ch]] : []]));
+  }
+  const epsilon: Record<string, string[]> = {};
+  for (const s of states) if (free[s]) epsilon[s] = [...free[s]];
+  return { states, start: top.from, accepting: [top.to], delta, epsilon };
+}
+
+export type RegexSpecResult =
+  | { ok: true; spec: NfaSpec; ast: RegexNode; letters: string[] }
+  | { ok: false; error: string };
+
+/** The machine the course would draw for `R`, wrapped as an `NfaSpec` so every NFA tool accepts it. */
+export function regexToNfaSpec(
+  raw: string,
+  opts?: { title?: string; why?: string }
+): RegexSpecResult {
+  const parsed = parseRegex(raw);
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+  if (parsed.letters.length === 0)
+    return {
+      ok: false,
+      error: 'The expression names no input symbol — add at least one letter, such as 0 or 1.',
+    };
+  const r = regexText(parsed.ast);
+  const parts = regexThompson(parsed.ast, parsed.letters);
+  const alphabet = `{${parsed.letters.join(', ')}}`;
+  return {
+    ok: true,
+    ast: parsed.ast,
+    letters: parsed.letters,
+    spec: {
+      id: 'regex',
+      title: opts?.title ?? `R = ${r}`,
+      language: `L = { w ∈ ${alphabet}* | w matches R = ${r} }`,
+      why:
+        opts?.why ??
+        'Thompson construction: every operator contributes its own two-state fragment, glued together with ε-moves, so the machine is written mechanically from the expression.',
+      classes: parsed.letters.map((ch) => ({ key: ch, match: (c: string) => c === ch })),
+      states: parts.states,
+      start: parts.start,
+      accepting: parts.accepting,
+      delta: parts.delta,
+      epsilon: parts.epsilon,
+      alphabetError: `Input alphabet I = ${alphabet}. Enter only ${parsed.letters.join(', ')} characters.`,
+      acceptsKeys: (keys) => regexAcceptsKeys(parsed.ast, keys),
+    },
+  };
+}
+
+/** Expressions the course itself writes down, with the language each one stands for. */
+export const REGEX_PRESETS: Array<{ src: string; caption: string }> = [
+  { src: '(0 + 1)*1(0 + 1)', caption: 'the 2nd-to-last symbol is 1 — Ticket 6 Q1’s language' },
+  { src: '(0 + 1(01*0)*1)*', caption: 'the ticket’s R for binary words divisible by 3 (Ticket 9 Q1)' },
+  { src: '(0 + 1)*00(0 + 1)*', caption: 'words containing the factor 00' },
+  { src: '11(0 + 1)*', caption: 'words beginning with 11' },
+];
 
 export type MealyId = 'threeOnes' | 'unitDelay' | 'binaryAdder';
 
