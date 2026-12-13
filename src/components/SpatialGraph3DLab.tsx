@@ -1149,13 +1149,13 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
 
         {/* Top-Left Compact Invariant Header (no backdrop-filter over WebGL) */}
         <div className="pointer-events-none absolute top-3 left-3 z-10 max-w-[calc(100%-6.5rem)] rounded-lg border border-slate-200 bg-white/95 px-3.5 py-2.5 shadow-sm dark:border-slate-700 dark:bg-slate-900/95">
-          <div className="text-[11px] font-semibold tracking-wide text-blue-700 uppercase dark:text-blue-400">
+          <div className="text-xs font-semibold tracking-wide text-blue-700 uppercase dark:text-blue-400">
             {model.ticketRef}
           </div>
           <h2 className="mt-0.5 font-serif text-base font-bold text-slate-900 sm:text-lg dark:text-slate-50">
             {model.name}
           </h2>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[11px] text-slate-700 tabular-nums dark:text-slate-300">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-xs text-slate-700 tabular-nums dark:text-slate-300">
             <span>|V| = {vCount}</span>
             <span>|E| = {eCount}</span>
             {!model.isFlowNetwork && <span>χ(G) = {model.chromaticNumber}</span>}
@@ -1207,13 +1207,13 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
                   <span>e(v) = max d(v,u):</span>
                   <span className="font-bold text-slate-900 dark:text-white">{bfsInfo.eccentricity}</span>
                 </div>
-                <div className="pt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
+                <div className="pt-0.5 text-xs text-slate-600 dark:text-slate-400">
                   Neighbors:{' '}
                   <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                     {bfsInfo.neighbors.length ? bfsInfo.neighbors.join(', ') : '∅ (sink)'}
                   </span>
                 </div>
-                <div className="pt-1 text-[10.5px] text-slate-500 dark:text-slate-400">
+                <div className="pt-1 text-2xs text-slate-500 dark:text-slate-400">
                   Nodes colored by hop distance d({selectedVertexId}, u) = 0, 1, 2…
                 </div>
               </div>
@@ -1234,7 +1234,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
                       key={id}
                       type="button"
                       onClick={() => setModelId(id)}
-                      className={`shrink-0 whitespace-nowrap rounded-md border px-2 py-1 text-[11px] font-semibold transition ${
+                      className={`shrink-0 whitespace-nowrap rounded-md border px-2 py-1 text-xs font-semibold transition ${
                         active
                           ? 'border-blue-700 bg-blue-700 text-white dark:border-blue-500 dark:bg-blue-600'
                           : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
@@ -1251,7 +1251,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
                 onClick={() => setDockOpen((o) => !o)}
                 aria-expanded={dockOpen}
                 aria-label={dockOpen ? 'Collapse 3D controls' : 'Expand 3D controls'}
-                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
               >
                 {dockOpen ? (
                   <>
@@ -1297,7 +1297,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({ isDark = f
                       setPlanarMorph(to2D ? 1 : 0);
                       resetCameraRef.current?.(to2D ? '2d' : '3d');
                     }}
-                    className="shrink-0 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    className="shrink-0 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                   >
                     {planarMorph < 0.5 ? 'Flatten 2D' : 'Lift 3D'}
                   </button>

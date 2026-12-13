@@ -4,6 +4,7 @@ import { EXAM_TICKETS, DIAGRAMS } from '../data/tickets';
 import { PRACTICE_PROBLEMS } from '../data/supplements';
 import {
   DFA_SPECS,
+  FLOW_PRESETS,
   checkDfaAgainstLanguage,
   evaluateCircuit,
   evaluateCircuitPreset,
@@ -12,9 +13,13 @@ import {
   filterTickets,
   getCircuitPresetTruthTable,
   getCircuitTruthTable,
+  gradeFlowAssignment,
+  gradeSTCut,
   minimizeDfa,
+  resolveFlowArcs,
   runDfa,
   runDijkstra,
+  runMaxFlow,
   runMealy,
   runMst,
   runTuringMachine,
@@ -1123,4 +1128,159 @@ test('Formula sheet collects every definition formula and theorem statement from
   const onlyFormulas = groupFormulaEntries(formulas, EXAM_TICKETS);
   assert.equal(onlyFormulas.reduce((n, g) => n + g.entries.length, 0), 20);
   assert.equal(groupFormulaEntries([], EXAM_TICKETS).length, 0);
+});
+
+test('Max-flow workbench replays all three course augmenting-path traces and certifies each min cut', () => {
+  // Ticket 2, Figure 2.1 — the ticket's own Edmonds–Karp table, path for path.
+  const fig = runMaxFlow(FLOW_PRESETS.fig21);
+  assert.deepEqual(
+    fig.steps.map((s) => [s.chain, s.bottleneck, s.valueAfter]),
+    [
+      ['s → a → c → t', 4, 4],
+      ['s → a → d → t', 6, 10],
+      ['s → b → d → t', 4, 14],
+      ['s → b → d → c → t', 5, 19],
+    ]
+  );
+  assert.equal(fig.value, 19);
+  assert.deepEqual(fig.flows, {
+    's-a': 10,
+    's-b': 9,
+    'a-b': 0,
+    'a-c': 4,
+    'a-d': 6,
+    'b-d': 9,
+    'd-c': 5,
+    'c-t': 9,
+    'd-t': 10,
+  });
+  assert.deepEqual(fig.sSide, ['s', 'b']);
+  assert.deepEqual(fig.tSide, ['a', 'c', 'd', 't']);
+  assert.deepEqual(fig.cutArcIds, ['s-a', 'b-d']);
+  assert.equal(fig.cutCapacity, 19); // c(s, a) + c(b, d) = 10 + 9
+  assert.ok(fig.certified && fig.conservationOk);
+  assert.ok(!fig.reachable.includes('t'));
+  assert.deepEqual(fig.saturatedArcIds, ['s-a', 'a-c', 'b-d', 'd-t']);
+
+  // Worked Example 2 — the greedy first choice strands ω(f) = 1; only a reversal finishes it.
+  const diamond = runMaxFlow(FLOW_PRESETS.unitDiamond);
+  assert.ok(diamond.steps[0].seeded, 'the course first path must be the seeded one');
+  assert.deepEqual(
+    diamond.steps.map((s) => [s.chain, s.reversedArcIds]),
+    [
+      ['s → x → y → t', []],
+      ['s → y → x → t', ['x-y']],
+    ]
+  );
+  assert.equal(diamond.value, 2);
+  assert.deepEqual(diamond.flows, { 's-x': 1, 's-y': 1, 'x-y': 0, 'x-t': 1, 'y-t': 1 });
+  assert.deepEqual(diamond.sSide, ['s']);
+  assert.equal(diamond.cutCapacity, 2);
+  assert.ok(diamond.steps[1].explanation.includes('cancels 1 on x→y'));
+  // Edmonds–Karp from zero never needs the reversal, which is exactly why the demo is seeded.
+  const bfsOnly = runMaxFlow({ ...FLOW_PRESETS.unitDiamond, seedPath: undefined });
+  assert.equal(bfsOnly.value, 2);
+  assert.ok(bfsOnly.steps.every((s) => s.reversedArcIds.length === 0));
+
+  // Extremal Problems lecture demo: 4 augmentations to ω(f) = 10 with div(vᵢ) = 0 throughout.
+  const lecture = runMaxFlow(FLOW_PRESETS.lecture7);
+  assert.deepEqual(
+    lecture.steps.map((s) => [s.chain, s.bottleneck, s.valueAfter]),
+    [
+      ['s → v₁ → v₃ → t', 4, 4],
+      ['s → v₂ → v₃ → t', 2, 6],
+      ['s → v₂ → v₅ → t', 2, 8],
+      ['s → v₁ → v₄ → v₅ → t', 2, 10],
+    ]
+  );
+  assert.equal(lecture.value, 10);
+  assert.deepEqual(lecture.sSide, ['s']);
+  assert.deepEqual(lecture.cutArcIds, ['s-v1', 's-v2']);
+  assert.equal(lecture.cutCapacity, 10);
+  for (const v of ['v1', 'v2', 'v3', 'v4', 'v5']) assert.equal(lecture.div[v], 0);
+
+  // Independent oracle: on random capacity vectors compare the flow with the smallest s-t cut
+  // found by enumerating every vertex subset that keeps s and drops t (max-flow = min-cut).
+  const specs = Object.values(FLOW_PRESETS);
+  let seed = 20261213;
+  const rnd = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  let reversals = 0;
+  for (let trial = 0; trial < 240; trial++) {
+    const spec = specs[trial % specs.length];
+    const caps: Record<string, number> = {};
+    for (const a of spec.arcs) caps[a.id] = Math.floor(rnd() * 8);
+    const res = runMaxFlow(spec, caps);
+    const arcs = resolveFlowArcs(spec, caps);
+    const rest = spec.nodes.filter((n) => n !== spec.source && n !== spec.sink);
+    let enumerated = Number.POSITIVE_INFINITY;
+    for (let mask = 0; mask < 1 << rest.length; mask++) {
+      const inS = new Set([spec.source]);
+      rest.forEach((n, i) => {
+        if (mask & (1 << i)) inS.add(n);
+      });
+      let cap = 0;
+      for (const a of arcs) if (inS.has(a.u) && !inS.has(a.v)) cap += a.cap;
+      if (cap < enumerated) enumerated = cap;
+    }
+    assert.equal(res.value, enumerated, `trial ${trial} ${spec.id}: flow vs enumerated cut`);
+    assert.equal(res.cutCapacity, enumerated, `trial ${trial} ${spec.id}: reported cut`);
+    assert.ok(res.certified && res.conservationOk, `trial ${trial} ${spec.id}: certification`);
+    for (const a of arcs) {
+      assert.ok(
+        res.flows[a.id] >= 0 && res.flows[a.id] <= a.cap,
+        `trial ${trial} ${spec.id}: bounds on ${a.id}`
+      );
+    }
+    const replay: Record<string, number> = {};
+    for (const a of arcs) replay[a.id] = 0;
+    for (const st of res.steps) {
+      assert.ok(st.bottleneck > 0 && st.tightArcIds.length > 0, `trial ${trial}: step ${st.step}`);
+      for (const leg of st.legs) {
+        replay[leg.arcId] += (leg.forward ? 1 : -1) * st.bottleneck;
+      }
+    }
+    assert.deepEqual(replay, res.flows, `trial ${trial} ${spec.id}: steps replay to the flow`);
+    if (res.steps.some((st) => st.reversedArcIds.length > 0)) reversals++;
+  }
+  assert.ok(reversals > 10, `sweep must exercise backward residual arcs (saw ${reversals})`);
+
+  // Grading a hand-entered flow.
+  assert.deepEqual(
+    [gradeFlowAssignment(fig, fig.flows).feasible, gradeFlowAssignment(fig, fig.flows).maximal],
+    [true, true]
+  );
+  const overCap = gradeFlowAssignment(fig, { ...fig.flows, 'a-d': 9 });
+  assert.ok(!overCap.feasible && overCap.problems.some((p) => p.includes('capacity constraint')));
+  const leaking = gradeFlowAssignment(fig, { ...fig.flows, 'd-c': 0 });
+  assert.ok(!leaking.feasible && leaking.problems.some((p) => p.includes('div(c) = -5')));
+  const negative = gradeFlowAssignment(fig, { ...fig.flows, 's-b': -3 });
+  assert.ok(negative.problems.some((p) => p.includes('can never be negative')));
+  const blank = gradeFlowAssignment(fig, {});
+  assert.ok(!blank.complete && blank.missingArcIds.length === fig.arcs.length);
+  const subopt = gradeFlowAssignment(fig, {
+    's-a': 4,
+    's-b': 4,
+    'a-b': 0,
+    'a-c': 4,
+    'a-d': 0,
+    'b-d': 4,
+    'd-c': 0,
+    'c-t': 4,
+    'd-t': 4,
+  });
+  assert.ok(subopt.feasible && !subopt.maximal);
+  assert.deepEqual([subopt.value, subopt.maxValue, subopt.deficit], [8, 19, 11]);
+  assert.match(subopt.verdict, /not maximum/);
+
+  // Grading a hand-chosen cut.
+  const best = gradeSTCut(fig, ['s', 'b']);
+  assert.ok(best.valid && best.isMinimum && best.capacity === 19);
+  assert.deepEqual(best.arcIds, ['s-a', 'b-d']);
+  assert.ok(!gradeSTCut(fig, ['a', 'c']).valid, 'S must contain the source, T must contain the sink');
+  assert.ok(!gradeSTCut(fig, ['s', 'a', 'b', 'c', 'd', 't']).valid, 'the sink cannot sit in S');
+  const wider = gradeSTCut(fig, ['s', 'a', 'b', 'd']);
+  assert.ok(wider.valid && !wider.isMinimum && wider.capacity === 20);
 });

@@ -633,7 +633,7 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
               'MST comparison on Figure S7.1: Kruskal’s sorts all edges globally (O(|E| log |E|), great for sparse graphs), whereas Prim’s grows a single connected tree from vertex A by adding the lightest frontier edge at each step (AB=3 → BC=6 → CD=4 → DE=4 → EF=7, total weight 24 ✓).',
             ],
             conclusion:
-              'Try stepping through Kruskal’s and Reverse-Delete algorithms on this exact 6-vertex graph in the Dijkstra & MST Lab!',
+              'Try stepping through Kruskal’s and Reverse-Delete algorithms on this exact 6-vertex graph in the Dijkstra, MST & Max-Flow Lab!',
           },
           {
             type: 'example',

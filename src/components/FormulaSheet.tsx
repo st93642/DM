@@ -92,10 +92,10 @@ export function FormulaSheet({ tickets, entries }: FormulaSheetProps) {
             className="print-avoid-break mb-4 break-inside-avoid rounded-xl border border-slate-200 bg-slate-50/70 p-4 print:border-slate-300 print:bg-white dark:border-slate-800 dark:bg-slate-900/60"
           >
             <div className="mb-2 border-b border-slate-200 pb-1.5 print:border-slate-300 dark:border-slate-800">
-              <div className="text-[11px] font-bold tracking-wider text-blue-700 uppercase dark:text-blue-400">
+              <div className="text-xs font-bold tracking-wider text-blue-700 uppercase dark:text-blue-400">
                 {group.ticketCode}
               </div>
-              <h3 className="font-serif text-[13px] font-bold text-slate-900 print:text-[12px] dark:text-slate-100">
+              <h3 className="font-serif text-sm font-bold text-slate-900 print:text-[12px] dark:text-slate-100">
                 {group.ticketTitle}
               </h3>
             </div>
@@ -106,14 +106,14 @@ export function FormulaSheet({ tickets, entries }: FormulaSheetProps) {
                   className="print-avoid-break rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-950/40"
                 >
                   <div className="flex items-baseline gap-2">
-                    <span className="font-mono text-[10px] font-bold text-slate-400">
+                    <span className="font-mono text-2xs font-bold text-slate-400">
                       Q{e.questionNumber}
                     </span>
-                    <span className="text-[12px] font-bold text-slate-900 print:text-[11px] dark:text-slate-100">
+                    <span className="text-xs font-bold text-slate-900 print:text-[11px] dark:text-slate-100">
                       {e.label}
                     </span>
                     <span
-                      className={`ml-auto rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                      className={`ml-auto rounded-full px-1.5 py-0.5 text-2xs font-bold uppercase ${
                         e.kind === 'formula'
                           ? 'bg-blue-50 text-blue-700 print:border print:border-blue-300 dark:bg-blue-950/50 dark:text-blue-300'
                           : 'bg-slate-100 text-slate-600 print:border print:border-slate-300 dark:bg-slate-800 dark:text-slate-300'
@@ -123,7 +123,7 @@ export function FormulaSheet({ tickets, entries }: FormulaSheetProps) {
                     </span>
                   </div>
                   <p
-                    className={`mt-1 text-[12px] leading-5 text-slate-700 print:text-[11px] print:leading-4 dark:text-slate-300 ${
+                    className={`mt-1 text-xs leading-5 text-slate-700 print:text-[11px] print:leading-4 dark:text-slate-300 ${
                       e.kind === 'formula' ? 'font-mono' : ''
                     } ${recall ? 'select-none blur-[3px]' : ''}`}
                   >

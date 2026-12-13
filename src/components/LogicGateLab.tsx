@@ -154,7 +154,7 @@ function GateShape({
             y="3.5"
             textAnchor="middle"
             fontFamily="ui-monospace, monospace"
-            fontSize="8.5"
+            fontSize="10"
             fontWeight="700"
             fill={textColor}
           >
@@ -179,7 +179,7 @@ function GateShape({
             y="4"
             textAnchor="middle"
             fontFamily="ui-monospace, monospace"
-            fontSize="10"
+            fontSize="12"
             fontWeight="700"
             fill={textColor}
           >
@@ -213,7 +213,7 @@ function GateShape({
             y="4"
             textAnchor="middle"
             fontFamily="ui-monospace, monospace"
-            fontSize="9.5"
+            fontSize="11"
             fontWeight="700"
             fill={textColor}
           >
@@ -281,7 +281,7 @@ function SignalPill({
         y={4}
         textAnchor="middle"
         fontFamily="ui-monospace, monospace"
-        fontSize="10"
+        fontSize="12"
         fontWeight="700"
         fill={val === 1 ? pal.badgeOnInk : pal.badgeOffInk}
       >
@@ -336,7 +336,7 @@ function InputTerminal({
         y={4.5}
         textAnchor="middle"
         fontFamily="ui-monospace, monospace"
-        fontSize="12"
+        fontSize="14"
         fontWeight="700"
         fill={val === 1 ? '#ffffff' : pal.ink}
       >
@@ -378,7 +378,7 @@ function OutputLamp({
         y={4.5}
         textAnchor="middle"
         fontFamily="ui-monospace, monospace"
-        fontSize="12"
+        fontSize="14"
         fontWeight="700"
         fill={val === 1 ? pal.badgeOnInk : pal.badgeOffInk}
       >
@@ -900,7 +900,7 @@ function BuilderSchematicSvg({
           y={44}
           textAnchor="middle"
           fontFamily="ui-monospace, monospace"
-          fontSize="10"
+          fontSize="12"
           fontWeight="700"
           fill={pal.muted}
         >
@@ -914,7 +914,7 @@ function BuilderSchematicSvg({
           y={222}
           textAnchor="middle"
           fontFamily="ui-monospace, monospace"
-          fontSize="10"
+          fontSize="12"
           fontWeight="700"
           fill={pal.muted}
         >
@@ -929,7 +929,7 @@ function BuilderSchematicSvg({
         y={96}
         textAnchor="middle"
         fontFamily="ui-monospace, monospace"
-        fontSize="10"
+        fontSize="12"
         fontWeight="700"
         fill={pal.muted}
       >
@@ -1145,7 +1145,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                     : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300'
                 }`}
               >
-                <div className="text-[11px] opacity-80">{st.label}</div>
+                <div className="text-xs opacity-80">{st.label}</div>
                 <div className="mt-0.5 text-lg font-bold tabular-nums">{st.value}</div>
               </div>
             ))}
@@ -1158,7 +1158,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                     : 'border-slate-300 bg-slate-50 text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200'
                 }`}
               >
-                <div className="text-[11px] font-semibold">Output {out.label}</div>
+                <div className="text-xs font-semibold">Output {out.label}</div>
                 <div className="mt-0.5 text-lg font-bold tabular-nums">
                   {out.value} ({out.value === 1 ? 'HIGH' : 'LOW'})
                 </div>
@@ -1404,7 +1404,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                           <td className="px-3 py-2 font-bold text-teal-700 dark:text-teal-300">
                             {row.out}
                           </td>
-                          <td className="px-3 py-2 text-[11px]">
+                          <td className="px-3 py-2 text-xs">
                             {row.out === 1 ? 'HIGH (1)' : 'LOW (0)'}
                           </td>
                         </tr>
@@ -1420,7 +1420,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                   Universal Gate Synthesis (Ticket 8 &amp; Post’s Theorem)
                 </div>
                 <div className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-blue-700 dark:text-blue-400">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-blue-700 dark:text-blue-400">
                     <span>NAND-Only ({gateSpec.nandCount} {gateSpec.nandCount === 1 ? 'gate' : 'gates'})</span>
                     <span className="font-mono text-teal-700 dark:text-teal-300">
                       Eval = {gateNandOut} {gateNandOut === gateOut ? '✓' : '✗'}
@@ -1431,7 +1431,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                   </div>
                 </div>
                 <div className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-violet-700 dark:text-violet-400">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-violet-700 dark:text-violet-400">
                     <span>NOR-Only ({gateSpec.norCount} {gateSpec.norCount === 1 ? 'gate' : 'gates'})</span>
                     <span className="font-mono text-teal-700 dark:text-teal-300">
                       Eval = {gateNorOut} {gateNorOut === gateOut ? '✓' : '✗'}
@@ -1441,7 +1441,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                     {gateSpec.norFormula}
                   </div>
                 </div>
-                <p className="text-[11.5px] text-slate-600 dark:text-slate-400">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   <strong className="text-slate-800 dark:text-slate-200">Post Class Profile:</strong>{' '}
                   {gateSpec.postNote}
                 </p>
@@ -1475,7 +1475,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                     else if (tpl.id === 'xorFromNand') setTargetId('xor2');
                     else if (tpl.id === 'test3Min') setTargetId('test3');
                   }}
-                  className="whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:bg-blue-950/50 dark:hover:text-blue-300"
+                  className="whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700 transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:bg-blue-950/50 dark:hover:text-blue-300"
                 >
                   {tpl.name}
                 </button>
@@ -1484,7 +1484,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
             <button
               type="button"
               onClick={() => setBuilderConfig(BUILDER_TEMPLATES[0].config)}
-              className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
             >
               <RotateCcw className="h-3 w-3" />
               Reset
@@ -1553,7 +1553,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-2">
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Gate
                   <select
                     aria-label="Gate G1 type"
@@ -1570,7 +1570,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                     ))}
                   </select>
                 </label>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Input 1
                   <select
                     aria-label="Gate G1 input A"
@@ -1587,7 +1587,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                     ))}
                   </select>
                 </label>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Input 2
                   <select
                     aria-label="Gate G1 input B"
@@ -1616,7 +1616,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-2">
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Gate
                   <select
                     aria-label="Gate G2 type"
@@ -1633,7 +1633,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                     ))}
                   </select>
                 </label>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Input 1
                   <select
                     aria-label="Gate G2 input A"
@@ -1650,7 +1650,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                     ))}
                   </select>
                 </label>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Input 2
                   <select
                     aria-label="Gate G2 input B"
@@ -1674,7 +1674,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
             <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
               <div className="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-100">
                 <span>Layer 2 · Output Gate G₃</span>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-[11px] font-semibold text-blue-700 dark:text-blue-400">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs font-semibold text-blue-700 dark:text-blue-400">
                   <input
                     type="checkbox"
                     checked={builderConfig.invertOut}
@@ -1687,7 +1687,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                 </label>
               </div>
               <div className="grid grid-cols-3 gap-2">
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Gate
                   <select
                     aria-label="Output Gate G3 type"
@@ -1704,7 +1704,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                     ))}
                   </select>
                 </label>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Input 1
                   <select
                     aria-label="Output Gate G3 input A"
@@ -1721,7 +1721,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                     ))}
                   </select>
                 </label>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Input 2
                   <select
                     aria-label="Output Gate G3 input B"
@@ -1796,7 +1796,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                       setBQ(eqReport.firstCounterexample.q);
                       setBR(eqReport.firstCounterexample.r);
                     }}
-                    className="whitespace-nowrap rounded-md border border-amber-400 bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-200 dark:hover:bg-slate-800"
+                    className="whitespace-nowrap rounded-md border border-amber-400 bg-white px-2.5 py-1 font-mono text-xs font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-200 dark:hover:bg-slate-800"
                   >
                     Test Counterexample
                   </button>

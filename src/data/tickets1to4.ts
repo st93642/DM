@@ -437,6 +437,17 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
           },
           {
             type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Order of attack: write the residual capacity c_f(u, v) = c(u, v) − f(u, v) on every arc, BFS for a shortest s→t path in G_f, push its bottleneck Δ, then stop the moment t becomes unreachable and read the cut off the reachable set S. Never guess the cut.',
+              'Certify, do not merely compute: the answer is finished only when ω(f) = c(S, T) for a cut you state explicitly. If the two numbers differ, an arc across your cut still has spare headroom, so the flow is not maximum.',
+              'Backward residual arcs are the whole trick: on the 4-vertex diamond the greedy first path s → x → y → t strands ω(f) = 1, and only s → y → x → t — cancelling 1 unit on (x, y) — reaches ω(f) = 2. Examiners set exactly this trap.',
+              'Open the Dijkstra, MST & Max-Flow Lab → “Max-Flow & Min-Cut”. It re-runs Figure 2.1 augmentation by augmentation (Δ = 4, 6, 4, 5 → ω = 19, S = {s, b}, c(S, T) = 10 + 9), replays the diamond cancellation, and matches the lecture 7-vertex demo (Δ = 4, 2, 2, 2 → ω = 10 with the cut {s→v₁, s→v₂}).',
+              'Then switch to “Grade my flow” and submit your own f on every arc: it checks 0 ≤ f ≤ c, div(u) = 0 at each internal vertex, and whether ω(f) truly reaches the maximum. “Build my cut” grades an S-side you pick yourself, counting forward arcs only.',
+            ],
+          },
+          {
+            type: 'callout',
             label: 'Engineering Application',
             items: [
               'Maximum Bipartite Matching: Add super-source s and super-sink t with unit capacities to match jobs to workers, organ donors, or airline crews.',
@@ -589,7 +600,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
               'Verify two additional Dijkstra networks from the course Extremal Problems lecture: (a) Undirected {A..F} with {A,B}=7, {A,C}=9, {A,F}=14, {B,C}=10, {B,D}=15, {C,D}=11, {C,F}=2, {D,E}=6, {E,F}=9; (b) Directed {A..H} with A→B(1), A→C(1), A→D(1), B→E(2), C→E(3), C→G(4), D→G(2), E→F(6), E→H(8), F→G(7), G→H(4).',
             steps: [
               'Part (a) Undirected A..F: Step 1 (A ACTUAL): B=7, C=9, F=14. Step 2 (B ACTUAL, λ=7): D=7+15=22. Step 3 (C ACTUAL, λ=9): F improves 14→9+2=11; D improves 22→9+11=20! Step 4 (F ACTUAL, λ=11): E=11+9=20.',
-              'Part (a) Result: λ(A)=0, λ(B)=7, λ(C)=9, λ(F)=11, λ(D)=20 (A→C→D), λ(E)=20 (A→C→F→E). Try stepping through this exact graph in the Dijkstra & MST Lab!',
+              'Part (a) Result: λ(A)=0, λ(B)=7, λ(C)=9, λ(F)=11, λ(D)=20 (A→C→D), λ(E)=20 (A→C→F→E). Try stepping through this exact graph in the Dijkstra, MST & Max-Flow Lab!',
               'Part (b) Directed A..H: A→B(1), C(1), D(1); then B sets λ(E)=3, C sets λ(G)=5, D improves λ(G) from 5→3; E sets λ(F)=9 and λ(H)=11; finally G (λ=3) relaxes G→H(4) to improve λ(H) from 11 down to 3 + 4 = 7!',
             ],
             conclusion:

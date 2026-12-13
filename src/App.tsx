@@ -277,7 +277,7 @@ export default function App() {
                 style={{ width: `${Math.round((studiedIds.size / totalAnswers) * 100)}%` }}
               />
             </div>
-            <div className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">
               {EXAM_TICKETS.length} tickets · {totalAnswers} answers · ~{totalPagesAll} handwritten pages
             </div>
           </>
@@ -299,7 +299,7 @@ export default function App() {
                 }}
               />
             </div>
-            <div className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">
               Official course test sheet · 16 verified problems
             </div>
           </>
@@ -415,7 +415,7 @@ export default function App() {
                       : 'border-transparent bg-transparent text-slate-700 hover:border-slate-200 hover:bg-white dark:text-slate-300 dark:hover:border-slate-800 dark:hover:bg-slate-900'
                   }`}
                 >
-                  <div className="flex items-center justify-between font-mono text-[11px]">
+                  <div className="flex items-center justify-between font-mono text-xs">
                     <span
                       className={
                         isSelected
@@ -448,7 +448,7 @@ export default function App() {
                 onClick={() => setMobileMenuOpen(false)}
                 className="block rounded-lg border border-transparent px-3 py-2 text-left text-slate-700 transition hover:border-slate-200 hover:bg-white dark:text-slate-300 dark:hover:border-slate-800 dark:hover:bg-slate-900"
               >
-                <div className="flex items-center justify-between font-mono text-[11px]">
+                <div className="flex items-center justify-between font-mono text-xs">
                   <span className="font-semibold text-blue-700 dark:text-blue-400">
                     Problem {String(p.number).padStart(2, '0')}
                   </span>

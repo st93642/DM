@@ -13,7 +13,9 @@ all content is static data in `src/data`, and every diagram is inline SVG.
   minimality checker), Graph Metrics
   (colouring, matrices, Havel–Hakimi, plane maps + the geometric dual `G*`), Turing Machine
   Tape, DFA & Mealy FSM (editable transition tables + Myhill–Nerode minimiser), Logic Gates
-  & Circuits, Dijkstra & MST. Step-by-step playback with per-step annotations.
+  & Circuits, Dijkstra, MST & Max-Flow (Edmonds–Karp trace on the three course networks,
+  editable capacities, a min-cut certificate, and self-grading for your own flow and your own
+  cut). Step-by-step playback with per-step annotations.
 - **Exam Mode** — draws one random ticket, runs a 45/60/90-minute stopwatch while you
   answer on paper, then reveals the model answers for self-grading. Coverage chips and
   a readiness line show which tickets are still untouched; the attempt log and the
@@ -51,7 +53,8 @@ no server framework, no animation library, no PostCSS plugin chain.
 
 ```
 src/data/        tickets, practice problems, diagram SVGs, type union
-src/utils/       mathEngine.ts (shared lab logic), labAlgorithms.ts (3D graphs, plane
+src/utils/       mathEngine.ts (shared lab logic + Edmonds–Karp max-flow/min-cut grader),
+                 labAlgorithms.ts (3D graphs, plane
                  embeddings & geometric dual, Karnaugh minimiser, Boolean/ANF & Post
                  engines),
                  logicGateEngine.ts (gate netlists),

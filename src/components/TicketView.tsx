@@ -28,7 +28,7 @@ function renderBlock(
           key={idx}
           className="rounded-xl border border-blue-200 bg-blue-50/60 p-5 dark:border-blue-900/70 dark:bg-blue-950/35"
         >
-          <div className="mb-1 text-[11px] font-bold tracking-wider text-blue-800 uppercase dark:text-blue-400">
+          <div className="mb-1 text-xs font-bold tracking-wider text-blue-800 uppercase dark:text-blue-400">
             Key Definition
           </div>
           <h4 className="font-serif text-base font-bold text-slate-900 dark:text-slate-100">
@@ -36,7 +36,7 @@ function renderBlock(
           </h4>
           <p className="mt-2 text-sm leading-7 text-slate-700 dark:text-slate-300">{block.body}</p>
           {block.formula && (
-            <div className="mt-3 overflow-x-auto rounded-lg border border-blue-200 bg-white px-3.5 py-2.5 font-mono text-xs text-slate-900 sm:text-[13px] dark:border-blue-900/70 dark:bg-slate-950 dark:text-slate-100">
+            <div className="mt-3 overflow-x-auto rounded-lg border border-blue-200 bg-white px-3.5 py-2.5 font-mono text-xs text-slate-900 sm:text-sm dark:border-blue-900/70 dark:bg-slate-950 dark:text-slate-100">
               {block.formula}
             </div>
           )}
@@ -79,7 +79,7 @@ function renderBlock(
           key={idx}
           className="rounded-xl border border-slate-300 bg-slate-50/80 p-5 dark:border-slate-700 dark:bg-slate-950/60"
         >
-          <div className="mb-1 text-[11px] font-bold tracking-wider text-slate-600 uppercase dark:text-slate-400">
+          <div className="mb-1 text-xs font-bold tracking-wider text-slate-600 uppercase dark:text-slate-400">
             Key Rule &amp; Proof
           </div>
           <h4 className="font-serif text-base font-bold text-slate-900 dark:text-slate-100">
@@ -108,7 +108,7 @@ function renderBlock(
           key={idx}
           className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/80 dark:bg-slate-950/40"
         >
-          <div className="mb-1 text-[11px] font-bold tracking-wider text-teal-800 uppercase dark:text-teal-400">
+          <div className="mb-1 text-xs font-bold tracking-wider text-teal-800 uppercase dark:text-teal-400">
             Worked Example
           </div>
           <h4 className="font-serif text-base font-bold text-slate-900 dark:text-slate-100">
@@ -136,7 +136,7 @@ function renderBlock(
           key={idx}
           className="rounded-xl border border-amber-200 bg-amber-50/50 p-5 dark:border-amber-900/60 dark:bg-amber-950/25"
         >
-          <div className="mb-1 text-[11px] font-bold tracking-wider text-amber-800 uppercase dark:text-amber-400">
+          <div className="mb-1 text-xs font-bold tracking-wider text-amber-800 uppercase dark:text-amber-400">
             Step-by-Step Practical Solution
           </div>
           <h4 className="font-serif text-base font-bold text-slate-900 dark:text-slate-100">
@@ -257,7 +257,7 @@ function renderBlock(
           key={idx}
           className="rounded-xl border border-teal-200 bg-teal-50/60 p-5 dark:border-teal-900/70 dark:bg-teal-950/35"
         >
-          <div className="mb-2 text-[11px] font-bold tracking-wider text-teal-800 uppercase dark:text-teal-400">
+          <div className="mb-2 text-xs font-bold tracking-wider text-teal-800 uppercase dark:text-teal-400">
             {block.label}
           </div>
           <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">

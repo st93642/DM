@@ -1401,6 +1401,505 @@ export function runMst(algorithm: 'kruskal' | 'reverseDelete'): {
 }
 
 // ============================================================================
+// 4B. MAX-FLOW & MIN-CUT WORKBENCH (Ford–Fulkerson, BFS = Edmonds–Karp)
+// ============================================================================
+
+export type FlowPresetId = 'fig21' | 'unitDiamond' | 'lecture7';
+
+export interface FlowArcSpec {
+  id: string;
+  u: string;
+  v: string;
+  cap: number;
+}
+
+export interface FlowNetworkSpec {
+  id: string;
+  name: string;
+  courseRef: string;
+  source: string;
+  sink: string;
+  nodes: string[];
+  display?: Record<string, string>;
+  coords: Record<string, { x: number; y: number }>;
+  arcs: FlowArcSpec[];
+  seedPath?: string[];
+}
+
+export const FLOW_PRESETS: Record<FlowPresetId, FlowNetworkSpec> = {
+  fig21: {
+    id: 'fig21',
+    name: 'Ticket 2 Figure 2.1 — ω(f) = 19, min cut {s, b}',
+    courseRef: 'Ticket 2 Q1 — Worked Augmenting-Path Trace (Edmonds–Karp)',
+    source: 's',
+    sink: 't',
+    nodes: ['s', 'a', 'b', 'c', 'd', 't'],
+    coords: {
+      s: { x: 52, y: 140 },
+      a: { x: 212, y: 58 },
+      b: { x: 212, y: 222 },
+      c: { x: 424, y: 58 },
+      d: { x: 424, y: 222 },
+      t: { x: 584, y: 140 },
+    },
+    arcs: [
+      { id: 's-a', u: 's', v: 'a', cap: 10 },
+      { id: 's-b', u: 's', v: 'b', cap: 10 },
+      { id: 'a-b', u: 'a', v: 'b', cap: 2 },
+      { id: 'a-c', u: 'a', v: 'c', cap: 4 },
+      { id: 'a-d', u: 'a', v: 'd', cap: 8 },
+      { id: 'b-d', u: 'b', v: 'd', cap: 9 },
+      { id: 'd-c', u: 'd', v: 'c', cap: 6 },
+      { id: 'c-t', u: 'c', v: 't', cap: 10 },
+      { id: 'd-t', u: 'd', v: 't', cap: 10 },
+    ],
+  },
+  unitDiamond: {
+    id: 'unitDiamond',
+    name: 'Ticket 2 Worked Example 2 — 4-vertex diamond, ω(f) = 2 needs a reversal',
+    courseRef: 'Ticket 2 Q1 Worked Example 2 — Why Backward Residual Edges Are Essential',
+    source: 's',
+    sink: 't',
+    nodes: ['s', 'x', 'y', 't'],
+    coords: {
+      s: { x: 70, y: 140 },
+      x: { x: 300, y: 52 },
+      y: { x: 300, y: 228 },
+      t: { x: 530, y: 140 },
+    },
+    arcs: [
+      { id: 's-x', u: 's', v: 'x', cap: 1 },
+      { id: 's-y', u: 's', v: 'y', cap: 1 },
+      { id: 'x-y', u: 'x', v: 'y', cap: 1 },
+      { id: 'x-t', u: 'x', v: 't', cap: 1 },
+      { id: 'y-t', u: 'y', v: 't', cap: 1 },
+    ],
+    seedPath: ['s', 'x', 'y', 't'],
+  },
+  lecture7: {
+    id: 'lecture7',
+    name: 'Extremal-Problems lecture 7-vertex demo — ω(f) = 10',
+    courseRef: 'Ticket 2 Q1 Worked Example 3 — Course Lecture Notation (ω(f), div(u) = 0)',
+    source: 's',
+    sink: 't',
+    nodes: ['s', 'v1', 'v2', 'v3', 'v4', 'v5', 't'],
+    display: {
+      v1: 'v₁',
+      v2: 'v₂',
+      v3: 'v₃',
+      v4: 'v₄',
+      v5: 'v₅',
+    },
+    coords: {
+      s: { x: 50, y: 140 },
+      v1: { x: 172, y: 56 },
+      v2: { x: 172, y: 224 },
+      v4: { x: 336, y: 56 },
+      v3: { x: 336, y: 224 },
+      v5: { x: 470, y: 100 },
+      t: { x: 592, y: 108 },
+    },
+    arcs: [
+      { id: 's-v1', u: 's', v: 'v1', cap: 6 },
+      { id: 's-v2', u: 's', v: 'v2', cap: 4 },
+      { id: 'v1-v3', u: 'v1', v: 'v3', cap: 4 },
+      { id: 'v1-v4', u: 'v1', v: 'v4', cap: 2 },
+      { id: 'v2-v3', u: 'v2', v: 'v3', cap: 2 },
+      { id: 'v2-v5', u: 'v2', v: 'v5', cap: 4 },
+      { id: 'v3-t', u: 'v3', v: 't', cap: 6 },
+      { id: 'v4-v5', u: 'v4', v: 'v5', cap: 4 },
+      { id: 'v5-t', u: 'v5', v: 't', cap: 4 },
+    ],
+  },
+};
+
+export interface FlowLeg {
+  arcId: string;
+  forward: boolean;
+  residual: number;
+}
+
+export interface FlowStep {
+  step: number;
+  path: string[];
+  chain: string;
+  legs: FlowLeg[];
+  bottleneck: number;
+  tightArcIds: string[];
+  reversedArcIds: string[];
+  valueAfter: number;
+  flows: Record<string, number>;
+  seeded: boolean;
+  explanation: string;
+}
+
+export interface FlowSolveResult {
+  spec: FlowNetworkSpec;
+  arcs: FlowArcSpec[];
+  nodes: string[];
+  flows: Record<string, number>;
+  residual: Record<string, { fwd: number; back: number }>;
+  value: number;
+  steps: FlowStep[];
+  reachable: string[];
+  sSide: string[];
+  tSide: string[];
+  cutArcIds: string[];
+  cutCapacity: number;
+  certified: boolean;
+  div: Record<string, number>;
+  conservationOk: boolean;
+  saturatedArcIds: string[];
+}
+
+export function resolveFlowArcs(
+  spec: FlowNetworkSpec,
+  capacityOverride?: Record<string, number>
+): FlowArcSpec[] {
+  return spec.arcs.map((a) => {
+    const raw = capacityOverride?.[a.id];
+    const cap = typeof raw === 'number' && Number.isFinite(raw) ? Math.max(0, raw) : a.cap;
+    return { ...a, cap };
+  });
+}
+
+export function runMaxFlow(
+  spec: FlowNetworkSpec,
+  capacityOverride?: Record<string, number>
+): FlowSolveResult {
+  const arcs = resolveFlowArcs(spec, capacityOverride);
+  const byId: Record<string, FlowArcSpec> = {};
+  for (const a of arcs) byId[a.id] = a;
+
+  const nodes: string[] = [...spec.nodes];
+  for (const a of arcs) {
+    if (!nodes.includes(a.u)) nodes.push(a.u);
+    if (!nodes.includes(a.v)) nodes.push(a.v);
+  }
+
+  const label = (n: string) => spec.display?.[n] ?? n;
+  const outArcs: Record<string, FlowArcSpec[]> = {};
+  const inArcs: Record<string, FlowArcSpec[]> = {};
+  for (const n of nodes) {
+    outArcs[n] = [];
+    inArcs[n] = [];
+  }
+  for (const a of arcs) {
+    outArcs[a.u].push(a);
+    inArcs[a.v].push(a);
+  }
+
+  const flow: Record<string, number> = {};
+  for (const a of arcs) flow[a.id] = 0;
+
+  const legHead = (leg: FlowLeg) => {
+    const a = byId[leg.arcId];
+    return leg.forward ? a.v : a.u;
+  };
+  const legText = (leg: FlowLeg) => {
+    const a = byId[leg.arcId];
+    return leg.forward
+      ? `${label(a.u)}→${label(a.v)}`
+      : `${label(a.v)}→${label(a.u)}⁻¹`;
+  };
+
+  // Residual arcs of a node: unused headroom first, then cancellable flow.
+  const residualFrom = (n: string): FlowLeg[] => {
+    const legs: FlowLeg[] = [];
+    for (const a of outArcs[n] ?? []) {
+      const fwd = a.cap - flow[a.id];
+      if (fwd > 0) legs.push({ arcId: a.id, forward: true, residual: fwd });
+    }
+    for (const a of inArcs[n] ?? []) {
+      if (flow[a.id] > 0) legs.push({ arcId: a.id, forward: false, residual: flow[a.id] });
+    }
+    return legs;
+  };
+
+  const reachFromSource = (): string[] => {
+    const seen = new Set<string>([spec.source]);
+    const queue = [spec.source];
+    for (let i = 0; i < queue.length; i++) {
+      for (const leg of residualFrom(queue[i])) {
+        const v = legHead(leg);
+        if (!seen.has(v)) {
+          seen.add(v);
+          queue.push(v);
+        }
+      }
+    }
+    return nodes.filter((n) => seen.has(n));
+  };
+
+  const bfsPath = (): FlowLeg[] | null => {
+    const parent: Record<string, FlowLeg | null> = { [spec.source]: null };
+    const queue = [spec.source];
+    for (let i = 0; i < queue.length && !Object.prototype.hasOwnProperty.call(parent, spec.sink); i++) {
+      for (const leg of residualFrom(queue[i])) {
+        const v = legHead(leg);
+        if (Object.prototype.hasOwnProperty.call(parent, v)) continue;
+        parent[v] = leg;
+        if (v === spec.sink) break;
+        queue.push(v);
+      }
+    }
+    if (!Object.prototype.hasOwnProperty.call(parent, spec.sink)) return null;
+    const legs: FlowLeg[] = [];
+    let cur: string = spec.sink;
+    let guard = 0;
+    while (parent[cur] && guard++ < nodes.length + 4) {
+      const leg = parent[cur] as FlowLeg;
+      legs.unshift(leg);
+      cur = leg.forward ? byId[leg.arcId].u : byId[leg.arcId].v;
+    }
+    return legs;
+  };
+
+  const steps: FlowStep[] = [];
+  let value = 0;
+
+  const pushLegs = (legs: FlowLeg[], seeded: boolean): void => {
+    const bottleneck = Math.min(...legs.map((l) => l.residual));
+    if (!(bottleneck > 0)) return;
+    for (const leg of legs) {
+      flow[leg.arcId] += leg.forward ? bottleneck : -bottleneck;
+    }
+    value += bottleneck;
+    const path: string[] = [legs.length ? byId[legs[0].arcId].u : spec.source];
+    for (const leg of legs) path.push(legHead(leg));
+    const tightArcIds = legs.filter((l) => l.residual === bottleneck).map((l) => l.arcId);
+    const reversedArcIds = legs.filter((l) => !l.forward).map((l) => l.arcId);
+    steps.push({
+      step: steps.length + 1,
+      path,
+      chain: path.map(label).join(' → '),
+      legs,
+      bottleneck,
+      tightArcIds,
+      reversedArcIds,
+      valueAfter: value,
+      flows: { ...flow },
+      seeded,
+      explanation: `${path.map(label).join(' → ')}; Δ = min(${legs
+        .map((l) => l.residual)
+        .join(', ')}) = ${bottleneck}${
+        reversedArcIds.length
+          ? ` — cancels ${bottleneck} on ${reversedArcIds
+              .map((id) => `${label(byId[id].u)}→${label(byId[id].v)}`)
+              .join(', ')}`
+          : ''
+      }; ω(f) = ${value}.`,
+    });
+  };
+
+  const seed = spec.seedPath;
+  if (seed && seed.length > 1) {
+    const legs: FlowLeg[] = [];
+    let ok = true;
+    for (let i = 0; i < seed.length - 1; i++) {
+      const hop = (outArcs[seed[i]] ?? []).find((a) => a.v === seed[i + 1]);
+      if (!hop || hop.cap - flow[hop.id] <= 0) {
+        ok = false;
+        break;
+      }
+      legs.push({ arcId: hop.id, forward: true, residual: hop.cap - flow[hop.id] });
+    }
+    if (ok) pushLegs(legs, true);
+  }
+
+  for (let guard = 0; guard < 200; guard++) {
+    const legs = bfsPath();
+    if (!legs) break;
+    pushLegs(legs, false);
+  }
+
+  const reachable = reachFromSource();
+  const inS = new Set(reachable);
+  const cutArcIds = arcs.filter((a) => inS.has(a.u) && !inS.has(a.v)).map((a) => a.id);
+  const cutCapacity = cutArcIds.reduce((s, id) => s + byId[id].cap, 0);
+
+  const div: Record<string, number> = {};
+  for (const n of nodes) {
+    const into = (inArcs[n] ?? []).reduce((s, a) => s + flow[a.id], 0);
+    const out = (outArcs[n] ?? []).reduce((s, a) => s + flow[a.id], 0);
+    div[n] = into - out;
+  }
+  const conservationOk = nodes
+    .filter((n) => n !== spec.source && n !== spec.sink)
+    .every((n) => div[n] === 0);
+
+  const residual: Record<string, { fwd: number; back: number }> = {};
+  for (const a of arcs) {
+    residual[a.id] = { fwd: a.cap - flow[a.id], back: flow[a.id] };
+  }
+
+  return {
+    spec,
+    arcs,
+    nodes,
+    flows: { ...flow },
+    residual,
+    value,
+    steps,
+    reachable,
+    sSide: reachable,
+    tSide: nodes.filter((n) => !inS.has(n)),
+    cutArcIds,
+    cutCapacity,
+    certified: !inS.has(spec.sink) && cutCapacity === value && conservationOk,
+    div,
+    conservationOk,
+    saturatedArcIds: arcs.filter((a) => a.cap > 0 && flow[a.id] === a.cap).map((a) => a.id),
+  };
+}
+
+export interface FlowGrade {
+  complete: boolean;
+  missingArcIds: string[];
+  feasible: boolean;
+  problems: string[];
+  div: Record<string, number>;
+  value: number;
+  valueAtSink: number;
+  maxValue: number;
+  maximal: boolean;
+  deficit: number;
+  verdict: string;
+}
+
+export function gradeFlowAssignment(
+  result: FlowSolveResult,
+  entered: Record<string, number>
+): FlowGrade {
+  const { arcs, spec } = result;
+  const label = (n: string) => spec.display?.[n] ?? n;
+  const missingArcIds = arcs
+    .filter((a) => {
+      const v = entered[a.id];
+      return v === undefined || v === null || !Number.isFinite(v);
+    })
+    .map((a) => a.id);
+  const problems: string[] = [];
+
+  for (const a of arcs) {
+    const v = entered[a.id];
+    if (!Number.isFinite(v)) continue;
+    if (v < 0) {
+      problems.push(
+        `${label(a.u)}→${label(a.v)} carries ${v}: flow can never be negative (0 ≤ f ≤ c).`
+      );
+    } else if (v > a.cap) {
+      problems.push(
+        `${label(a.u)}→${label(a.v)} carries ${v} but c = ${a.cap}: the capacity constraint is violated.`
+      );
+    }
+  }
+
+  const div: Record<string, number> = {};
+  for (const n of result.nodes) {
+    const into = arcs
+      .filter((a) => a.v === n && Number.isFinite(entered[a.id]))
+      .reduce((s, a) => s + (entered[a.id] as number), 0);
+    const out = arcs
+      .filter((a) => a.u === n && Number.isFinite(entered[a.id]))
+      .reduce((s, a) => s + (entered[a.id] as number), 0);
+    div[n] = into - out;
+  }
+  for (const n of result.nodes) {
+    if (n === spec.source || n === spec.sink) continue;
+    if (div[n] !== 0) {
+      problems.push(
+        `div(${label(n)}) = ${div[n]} ≠ 0 — ${label(n)} must emit exactly what it receives.`
+      );
+    }
+  }
+
+  const outOfSource = arcs
+    .filter((a) => a.u === spec.source && Number.isFinite(entered[a.id]))
+    .reduce((s, a) => s + (entered[a.id] as number), 0);
+  const intoSource = arcs
+    .filter((a) => a.v === spec.source && Number.isFinite(entered[a.id]))
+    .reduce((s, a) => s + (entered[a.id] as number), 0);
+  const intoSink = arcs
+    .filter((a) => a.v === spec.sink && Number.isFinite(entered[a.id]))
+    .reduce((s, a) => s + (entered[a.id] as number), 0);
+  const outOfSink = arcs
+    .filter((a) => a.u === spec.sink && Number.isFinite(entered[a.id]))
+    .reduce((s, a) => s + (entered[a.id] as number), 0);
+  const value = outOfSource - intoSource;
+  const valueAtSink = intoSink - outOfSink;
+  const complete = missingArcIds.length === 0;
+  if (complete && value !== valueAtSink) {
+    problems.push(
+      `ω(f) counted at s is ${value} but counted at t is ${valueAtSink}: the two must agree.`
+    );
+  }
+
+  const feasible = complete && problems.length === 0;
+  const maximal = feasible && value === result.value;
+  const verdict = !complete
+    ? `Fill all ${arcs.length} arc flows before grading (${arcs.length - missingArcIds.length} entered).`
+    : problems.length > 0
+      ? `Not a feasible flow — ${problems.length} violation${problems.length === 1 ? '' : 's'} above.`
+      : maximal
+        ? `Feasible and maximal: ω(f) = ${value} = c(S, T) = ${result.cutCapacity}. Certified optimal.`
+        : `Feasible, but ω(f) = ${value} < ${result.value}: it is not maximum — ${result.value - value} more can still be pushed.`;
+
+  return {
+    complete,
+    missingArcIds,
+    feasible,
+    problems,
+    div,
+    value,
+    valueAtSink,
+    maxValue: result.value,
+    maximal,
+    deficit: result.value - value,
+    verdict,
+  };
+}
+
+export interface CutGrade {
+  valid: boolean;
+  problems: string[];
+  arcIds: string[];
+  capacity: number;
+  minCapacity: number;
+  isMinimum: boolean;
+  verdict: string;
+}
+
+export function gradeSTCut(result: FlowSolveResult, sSide: string[]): CutGrade {
+  const { arcs, spec } = result;
+  const label = (n: string) => spec.display?.[n] ?? n;
+  const chosen = new Set(sSide);
+  const problems: string[] = [];
+  if (!chosen.has(spec.source)) problems.push(`An s-t cut must put the source ${label(spec.source)} in S.`);
+  if (chosen.has(spec.sink)) problems.push(`An s-t cut must keep the sink ${label(spec.sink)} in T = V \\ S.`);
+
+  const arcIds = arcs.filter((a) => chosen.has(a.u) && !chosen.has(a.v)).map((a) => a.id);
+  const capacity = arcIds.reduce((s, id) => s + (arcs.find((a) => a.id === id)?.cap ?? 0), 0);
+  const valid = problems.length === 0 && sSide.length > 0;
+
+  return {
+    valid,
+    problems,
+    arcIds,
+    capacity,
+    minCapacity: result.cutCapacity,
+    isMinimum: valid && capacity === result.cutCapacity,
+    verdict: !valid
+      ? `Not a valid s-t cut: ${problems.join(' ')}`
+      : `c(S, T) = ${capacity}${capacity === result.value ? ` = ω(f) = ${result.value}` : ` > ω(f) = ${result.value}`} — ${
+          capacity === result.cutCapacity
+            ? `this IS a minimum cut; every arc across it (${arcIds.map((id) => {const a = arcs.find((x) => x.id === id)!;return `${label(a.u)}→${label(a.v)}`;}).join(', ')}) is saturated.`
+            : `not minimum: the reachable-side cut {${result.sSide.map(label).join(', ')}} has capacity ${result.cutCapacity}.`
+        }`,
+  };
+}
+
+// ============================================================================
 // 5. COMPENDIUM & PRACTICE BANK FILTERS
 // ============================================================================
 

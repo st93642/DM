@@ -17,6 +17,7 @@ import type { LabId } from '../data/types';
 import { BooleanPostLab } from './BooleanPostLab';
 import { GraphPropertiesLab } from './GraphPropertiesLab';
 import { LogicGateLab } from './LogicGateLab';
+import { MaxFlowLab } from './MaxFlowLab';
 import {
   DIJKSTRA_PRESETS,
   DFA_SPECS,
@@ -134,7 +135,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
   const mealyResult = useMemo(() => runMealy(mealyId, mealyInput), [mealyId, mealyInput]);
 
   // --- Lab 4: Graph Algorithms (Dijkstra 5 Presets + MST Kruskal/Reverse-Delete) ---
-  const [graphLabMode, setGraphLabMode] = useState<'dijkstra' | 'mst'>('dijkstra');
+  const [graphLabMode, setGraphLabMode] = useState<'dijkstra' | 'mst' | 'flow'>('dijkstra');
   const [dijkstraPresetId, setDijkstraPresetId] = useState<DijkstraPresetId>('compendium');
   const [dijkstraSource, setDijkstraSource] = useState<string>('A');
   const [dijkstraStepIdx, setDijkstraStepIdx] = useState<number>(0);
@@ -199,8 +200,8 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
     },
     {
       id: 'dijkstra',
-      label: 'Dijkstra & MST Lab',
-      subtitle: '5 Dijkstra Presets & MST',
+      label: 'Dijkstra, MST & Max-Flow Lab',
+      subtitle: '5 Dijkstra Presets · MST · Ford–Fulkerson',
       icon: <Waypoints className="h-4 w-4" />,
     },
   ];
@@ -360,7 +361,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
                         >
                           {cell}
                         </div>
-                        <span className="mt-1 h-4 font-mono text-[10px] font-bold text-blue-700 dark:text-blue-400">
+                        <span className="mt-1 h-4 font-mono text-2xs font-bold text-blue-700 dark:text-blue-400">
                           {isHead ? 'HEAD' : ''}
                         </span>
                       </div>
@@ -635,12 +636,12 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
                               <td className="px-3 py-2 font-bold text-slate-900 dark:text-slate-100">
                                 {s}
                                 {s === dfaSpec.start && (
-                                  <span className="ml-2 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
+                                  <span className="ml-2 rounded bg-blue-100 px-1.5 py-0.5 text-2xs font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
                                     start
                                   </span>
                                 )}
                                 {dfaSpec.accepting.includes(s) && (
-                                  <span className="ml-2 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                                  <span className="ml-2 rounded bg-teal-100 px-1.5 py-0.5 text-2xs font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
                                     final
                                   </span>
                                 )}
@@ -769,10 +770,10 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
                                         <td className="px-2 py-1.5 font-bold text-slate-900 dark:text-slate-100">
                                           {label}
                                           {b.includes(dfaSpec.start) && (
-                                            <span className="ml-1 text-[10px] font-semibold text-blue-700 dark:text-blue-300">→</span>
+                                            <span className="ml-1 text-2xs font-semibold text-blue-700 dark:text-blue-300">→</span>
                                           )}
                                           {b.some((s) => dfaSpec.accepting.includes(s)) && (
-                                            <span className="ml-1 text-[10px] font-semibold text-teal-700 dark:text-teal-300">◎</span>
+                                            <span className="ml-1 text-2xs font-semibold text-teal-700 dark:text-teal-300">◎</span>
                                           )}
                                         </td>
                                         {dfaSpec.classes.map((c) => (
@@ -885,7 +886,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
       {/* LAB 3: LOGIC GATE & COMBINATIONAL CIRCUIT STUDIO */}
       {activeLab === 'circuit' && <LogicGateLab isDark={isDark} />}
 
-      {/* LAB 4: DIJKSTRA 5-PRESET & MINIMUM SPANNING TREE (MST) */}
+      {/* LAB 4: DIJKSTRA 5-PRESET, MST (KRUSKAL/REVERSE-DELETE) & MAX-FLOW/MIN-CUT */}
       {activeLab === 'dijkstra' && (
         <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
@@ -911,6 +912,17 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
                 }`}
               >
                 Minimum Spanning Tree (Kruskal &amp; Reverse-Delete)
+              </button>
+              <button
+                type="button"
+                onClick={() => setGraphLabMode('flow')}
+                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                  graphLabMode === 'flow'
+                    ? 'bg-white text-blue-700 shadow-xs dark:bg-slate-800 dark:text-blue-400'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                }`}
+              >
+                Max-Flow &amp; Min-Cut (Ford–Fulkerson)
               </button>
             </div>
           </div>
@@ -1044,7 +1056,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
                           x={mx}
                           y={my + 4}
                           textAnchor="middle"
-                          fontSize="11"
+                          fontSize="12.5"
                           fontWeight="700"
                           fill={inTree ? '#1d4ed8' : '#475569'}
                         >
@@ -1073,7 +1085,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
                           x={pt.x}
                           y={pt.y + 4}
                           textAnchor="middle"
-                          fontSize="13"
+                          fontSize="15"
                           fontWeight="700"
                           fill={settled ? '#ffffff' : '#0f172a'}
                         >
@@ -1083,7 +1095,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
                           x={pt.x}
                           y={pt.y + 34}
                           textAnchor="middle"
-                          fontSize="10.5"
+                          fontSize="12"
                           fontWeight="700"
                           fill="#0f172a"
                         >
@@ -1231,7 +1243,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
                           x={mx}
                           y={my + 4}
                           textAnchor="middle"
-                          fontSize="11"
+                          fontSize="12.5"
                           fontWeight="700"
                           fill={isCurrent ? '#b45309' : isSelected ? '#1d4ed8' : '#475569'}
                         >
@@ -1245,7 +1257,7 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
                     return (
                       <g key={n}>
                         <circle cx={pt.x} cy={pt.y} r="20" fill="#eff6ff" stroke="#1d4ed8" strokeWidth="2.4" />
-                        <text x={pt.x} y={pt.y + 5} textAnchor="middle" fontSize="13" fontWeight="700" fill="#0f172a">
+                        <text x={pt.x} y={pt.y + 5} textAnchor="middle" fontSize="15" fontWeight="700" fill="#0f172a">
                           {n}
                         </text>
                       </g>
@@ -1267,6 +1279,8 @@ export function InteractiveLabs({ initialLab = 'spatial3d', isDark = false }: In
               </div>
             </>
           )}
+
+          {graphLabMode === 'flow' && <MaxFlowLab />}
         </section>
       )}
     </div>

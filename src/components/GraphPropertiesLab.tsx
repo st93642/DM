@@ -449,7 +449,7 @@ export function GraphPropertiesLab() {
                       x={pt.x}
                       y={pt.y + 4}
                       textAnchor="middle"
-                      fontSize="12.5"
+                      fontSize="14"
                       fontWeight="700"
                       fontFamily="ui-monospace, monospace"
                       fill={textColor}
@@ -460,7 +460,7 @@ export function GraphPropertiesLab() {
                       x={pt.x}
                       y={pt.y + 33}
                       textAnchor="middle"
-                      fontSize="10"
+                      fontSize="12"
                       fontWeight="700"
                       fontFamily="ui-monospace, monospace"
                       fill={isCenter ? '#059669' : '#334155'}
@@ -478,43 +478,43 @@ export function GraphPropertiesLab() {
           {/* Key Graph Invariants Summary */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
-              <div className="text-[11px] font-semibold text-slate-500 uppercase dark:text-slate-400">
+              <div className="text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
                 Order &amp; Size
               </div>
               <div className="mt-1 font-mono text-sm font-bold text-slate-900 dark:text-slate-100">
                 |V| = {preset.nodes.length}, |E| = {preset.edges.length}
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-slate-600 dark:text-slate-400">
+              <div className="mt-0.5 font-mono text-xs text-slate-600 dark:text-slate-400">
                 ∑ d(v) = {metrics.handshakingSum} = 2|E| · δ={metrics.minDegree}, Δ={metrics.maxDegree}
               </div>
             </div>
 
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
-              <div className="text-[11px] font-semibold text-slate-500 uppercase dark:text-slate-400">
+              <div className="text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
                 Radius &amp; Diameter
               </div>
               <div className="mt-1 font-mono text-sm font-bold text-blue-800 dark:text-blue-300">
                 rad(G) = {metrics.radius}, diam(G) = {metrics.diameter}
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-slate-600 dark:text-slate-400">
+              <div className="mt-0.5 font-mono text-xs text-slate-600 dark:text-slate-400">
                 rad ≤ diam ≤ 2·rad ({metrics.radius} ≤ {metrics.diameter} ≤ {metrics.radius * 2} ✓)
               </div>
             </div>
 
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
-              <div className="text-[11px] font-semibold text-slate-500 uppercase dark:text-slate-400">
+              <div className="text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
                 Center &amp; Periphery
               </div>
               <div className="mt-1 font-mono text-sm font-bold text-teal-800 dark:text-teal-300">
                 Center = &#123;{metrics.center.join(', ')}&#125;
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-slate-600 dark:text-slate-400">
+              <div className="mt-0.5 font-mono text-xs text-slate-600 dark:text-slate-400">
                 P(G) = &#123;{metrics.periphery.join(', ')}&#125;
               </div>
             </div>
 
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
-              <div className="text-[11px] font-semibold text-slate-500 uppercase dark:text-slate-400">
+              <div className="text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
                 Eulerian &amp; Chromatic
               </div>
               <div className="mt-1 font-mono text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -524,7 +524,7 @@ export function GraphPropertiesLab() {
                     ? 'Open Eulerian Trail'
                     : 'Non-Eulerian'}
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-slate-600 dark:text-slate-400">
+              <div className="mt-0.5 font-mono text-xs text-slate-600 dark:text-slate-400">
                 Odd vertices: {metrics.oddDegreeVertices.length} · χ(G) = {preset.chromaticNumber}
               </div>
             </div>
@@ -822,7 +822,7 @@ export function GraphPropertiesLab() {
                 <div className="font-mono text-lg font-bold text-slate-900 dark:text-slate-100">
                   {cell.value}
                 </div>
-                <div className="text-[11px] text-slate-600 dark:text-slate-400">{cell.label}</div>
+                <div className="text-xs text-slate-600 dark:text-slate-400">{cell.label}</div>
               </div>
             ))}
           </div>
@@ -978,7 +978,7 @@ export function GraphPropertiesLab() {
                       y={at.y}
                       textAnchor="middle"
                       className="font-mono"
-                      fontSize="12"
+                      fontSize="14"
                       fontWeight="700"
                       fill="#0f766e"
                     >
@@ -1001,7 +1001,7 @@ export function GraphPropertiesLab() {
                     x={c.at.x}
                     y={c.at.y + 4}
                     textAnchor="middle"
-                    fontSize="12"
+                    fontSize="14"
                     fontWeight="700"
                     fill="#b91c1c"
                   >
@@ -1027,7 +1027,7 @@ export function GraphPropertiesLab() {
                       y={d.point.y + 4}
                       textAnchor="middle"
                       className="font-mono"
-                      fontSize="11"
+                      fontSize="12.5"
                       fontWeight="700"
                       fill="#78350f"
                     >
@@ -1085,7 +1085,7 @@ export function GraphPropertiesLab() {
                       y={pt.y + 4}
                       textAnchor="middle"
                       className="font-mono"
-                      fontSize="12"
+                      fontSize="14"
                       fontWeight="700"
                       fill="#0f172a"
                     >
@@ -1096,7 +1096,7 @@ export function GraphPropertiesLab() {
                       y={pt.y + 30}
                       textAnchor="middle"
                       className="font-mono"
-                      fontSize="10"
+                      fontSize="12"
                       fill="#475569"
                     >
                       d={vertexDeg[v]}
@@ -1105,7 +1105,7 @@ export function GraphPropertiesLab() {
                 );
               })}
             </svg>
-            <p className="mt-2 text-center text-[11px] text-slate-600 dark:text-slate-500">
+            <p className="mt-2 text-center text-xs text-slate-600 dark:text-slate-500">
               Slate = the drawing you placed · filled regions = faces of this embedding · amber dashed =
               the geometric dual G* (one vertex per region, one edge per shared border, one loop per
               bridge)

@@ -197,7 +197,7 @@ export function BooleanPostLab() {
               }`}
             >
               <div
-                className={`text-[10px] ${
+                className={`text-2xs ${
                   row.value === 1 ? 'text-blue-100' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
@@ -219,7 +219,7 @@ export function BooleanPostLab() {
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950/60">
-            <div className="text-[11px] font-semibold text-slate-500 uppercase dark:text-slate-400">
+            <div className="text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
               Zhegalkin Polynomial (ANF · Degree {analysis.anfDegree})
             </div>
             <div className="mt-1 font-mono text-sm font-bold text-blue-800 dark:text-blue-300">
@@ -228,7 +228,7 @@ export function BooleanPostLab() {
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950/60">
-            <div className="text-[11px] font-semibold text-slate-500 uppercase dark:text-slate-400">
+            <div className="text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
               PDNF (Sum of 1-Minterms)
             </div>
             <div className="mt-1 break-words font-mono text-xs text-slate-900 dark:text-slate-100">
@@ -237,7 +237,7 @@ export function BooleanPostLab() {
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950/60">
-            <div className="text-[11px] font-semibold text-slate-500 uppercase dark:text-slate-400">
+            <div className="text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
               PCNF (Product of 0-Maxterms)
             </div>
             <div className="mt-1 break-words font-mono text-xs text-slate-900 dark:text-slate-100">
@@ -269,14 +269,14 @@ export function BooleanPostLab() {
             <div className="text-xs font-bold tracking-wide text-slate-600 uppercase dark:text-slate-400">
               Pascal XOR Triangle (Left Column = ANF Coefficients)
             </div>
-            <span className="font-mono text-[11px] text-blue-700 dark:text-blue-400">
+            <span className="font-mono text-xs text-blue-700 dark:text-blue-400">
               [{analysis.anfCoefficients.join(',')}]
             </span>
           </div>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full border-collapse font-mono text-xs tabular-nums">
               <thead>
-                <tr className="text-left text-[11px] text-slate-500 dark:text-slate-400">
+                <tr className="text-left text-xs text-slate-500 dark:text-slate-400">
                   <th className="pb-1.5 pr-3">Term</th>
                   <th className="pb-1.5 pr-3">Coeff</th>
                   <th className="pb-1.5">XOR Row</th>
@@ -341,7 +341,7 @@ export function BooleanPostLab() {
                   <div className="font-bold">
                     {cls.code}: {cls.member ? '+' : '−'}
                   </div>
-                  <div className="text-[10px]">{cls.hint}</div>
+                  <div className="text-2xs">{cls.hint}</div>
                 </div>
               ))}
             </div>
@@ -401,7 +401,7 @@ export function BooleanPostLab() {
           <div className="flex flex-wrap items-start gap-5">
             <div className="relative shrink-0" style={{ width: K_PLATE_W, height: K_PLATE_H }}>
               <div
-                className="absolute flex items-center justify-center font-mono text-[11px] text-slate-500 dark:text-slate-400"
+                className="absolute flex items-center justify-center font-mono text-xs text-slate-500 dark:text-slate-400"
                 style={{ left: 0, top: 0, width: K_HEAD_W, height: K_HEAD_H }}
               >
                 {'x \\ yz'}
@@ -409,7 +409,7 @@ export function BooleanPostLab() {
               {KMAP_COLS.map((c, i) => (
                 <div
                   key={c}
-                  className="absolute flex items-center justify-center rounded-md bg-slate-200 font-mono text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  className="absolute flex items-center justify-center rounded-md bg-slate-200 font-mono text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
                   style={{ left: kColX(i), top: 0, width: K_CELL_W, height: K_HEAD_H }}
                 >
                   {c}
@@ -418,7 +418,7 @@ export function BooleanPostLab() {
               {[0, 1].map((r) => (
                 <div
                   key={r}
-                  className="absolute flex items-center justify-center rounded-md bg-slate-200 font-mono text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  className="absolute flex items-center justify-center rounded-md bg-slate-200 font-mono text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
                   style={{ left: 0, top: kRowY(r), width: K_HEAD_W, height: K_CELL_H }}
                 >
                   x={r}
@@ -438,7 +438,7 @@ export function BooleanPostLab() {
                   }`}
                   style={{ left: kColX(kColOf(i)), top: kRowY(kRowOf(i)), width: K_CELL_W, height: K_CELL_H }}
                 >
-                  <span className={`text-[10px] ${b === 1 ? 'text-blue-100' : 'text-slate-500 dark:text-slate-500'}`}>
+                  <span className={`text-2xs ${b === 1 ? 'text-blue-100' : 'text-slate-500 dark:text-slate-500'}`}>
                     m{i} {i.toString(2).padStart(3, '0')}
                   </span>
                   <span className="text-xl leading-tight font-bold">{b}</span>
@@ -462,7 +462,7 @@ export function BooleanPostLab() {
                   >
                     {ri === 0 && (
                       <span
-                        className="absolute -top-2 left-2 rounded px-1.5 py-px font-mono text-[10px] font-bold text-white"
+                        className="absolute -top-2 left-2 rounded px-1.5 py-px font-mono text-2xs font-bold text-white"
                         style={{ background: color }}
                       >
                         {t.term}
@@ -499,7 +499,7 @@ export function BooleanPostLab() {
                         {p.term}
                         {kmap.essentialIds.includes(p.id) && (
                           <span
-                            className={`rounded px-1 text-[9px] uppercase ${
+                            className={`rounded px-1 text-2xs uppercase ${
                               on ? 'bg-white/25' : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
                             }`}
                           >
@@ -507,7 +507,7 @@ export function BooleanPostLab() {
                           </span>
                         )}
                       </div>
-                      <div className={`text-[10px] ${on ? 'text-white/80' : 'text-slate-500 dark:text-slate-400'}`}>
+                      <div className={`text-2xs ${on ? 'text-white/80' : 'text-slate-500 dark:text-slate-400'}`}>
                         {p.shape} over {p.cells.map((c) => `m${c}`).join(', ')}
                       </div>
                     </button>
@@ -550,25 +550,25 @@ export function BooleanPostLab() {
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-                  <div className="text-[11px] font-semibold text-slate-500 uppercase dark:text-slate-400">
+                  <div className="text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
                     Your loops
                   </div>
                   <div className="mt-1 break-words font-mono text-sm font-bold text-slate-900 dark:text-slate-100">
                     {kCover.expression === '0' ? '—' : kCover.expression}
                   </div>
-                  <div className="mt-1 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                  <div className="mt-1 font-mono text-xs text-slate-500 dark:text-slate-400">
                     {picked.length} term{picked.length === 1 ? '' : 's'} · {kCover.literalCount} literal
                     {kCover.literalCount === 1 ? '' : 's'}
                   </div>
                 </div>
                 <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-900 dark:bg-blue-950/50">
-                  <div className="text-[11px] font-semibold text-blue-700 uppercase dark:text-blue-300">
+                  <div className="text-xs font-semibold text-blue-700 uppercase dark:text-blue-300">
                     Minimal DNF (engine-checked)
                   </div>
                   <div className="mt-1 break-words font-mono text-sm font-bold text-blue-900 dark:text-blue-200">
                     f = {kmap.expression}
                   </div>
-                  <div className="mt-1 font-mono text-[11px] text-blue-700 dark:text-blue-300">
+                  <div className="mt-1 font-mono text-xs text-blue-700 dark:text-blue-300">
                     {kmap.bestTermCount} term{kmap.bestTermCount === 1 ? '' : 's'} · {kmap.bestLiteralCount} literal
                     {kmap.bestLiteralCount === 1 ? '' : 's'} · {kmap.essentialIds.length}/{kmap.primes.length} essential ·{' '}
                     {kmap.best.length} minimal cover{kmap.best.length === 1 ? '' : 's'}
@@ -610,7 +610,7 @@ export function BooleanPostLab() {
                 setSelectedBasisIds(['imp', 'c0']);
                 setIncludeCustomInBasis(false);
               }}
-              className="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               &#123;→, 0&#125;
             </button>
@@ -620,7 +620,7 @@ export function BooleanPostLab() {
                 setSelectedBasisIds(['xor', 'and', 'c1']);
                 setIncludeCustomInBasis(false);
               }}
-              className="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               &#123;⊕, ∧, 1&#125;
             </button>
@@ -630,7 +630,7 @@ export function BooleanPostLab() {
                 setSelectedBasisIds(['xor', 'c1', 'not']);
                 setIncludeCustomInBasis(false);
               }}
-              className="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               &#123;⊕, 1, ¬&#125;
             </button>
@@ -640,7 +640,7 @@ export function BooleanPostLab() {
                 setSelectedBasisIds(['nand']);
                 setIncludeCustomInBasis(false);
               }}
-              className="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               &#123;↑&#125;
             </button>

@@ -167,7 +167,7 @@ export function ExamMode({
 
           <div className="ml-auto flex items-center gap-2">
             <label
-              className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400"
+              className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400"
               title="The course material states no exam duration — these budgets are self-imposed practice targets."
             >
               Self-set target
@@ -197,12 +197,12 @@ export function ExamMode({
           >
             <Hourglass className="h-3.5 w-3.5" />
             {clock(seconds)}
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">/ {target}:00</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">/ {target}:00</span>
             <button
               type="button"
               onClick={() => setRunning((r) => !r)}
               disabled={!drawn}
-              className="ml-1 rounded border border-slate-300 px-1.5 py-0.5 text-[10px] font-bold uppercase disabled:opacity-40 dark:border-slate-600"
+              className="ml-1 rounded border border-slate-300 px-1.5 py-0.5 text-2xs font-bold uppercase disabled:opacity-40 dark:border-slate-600"
             >
               {running ? 'Pause' : 'Run'}
             </button>
@@ -224,7 +224,7 @@ export function ExamMode({
                   setRunning(true);
                 }}
                 title={g ? `Last attempt: ${GRADE_LABELS[g]}` : 'Not attempted yet'}
-                className={`rounded-md border px-2 py-1 text-[11px] font-semibold transition ${
+                className={`rounded-md border px-2 py-1 text-xs font-semibold transition ${
                   drawn?.id === t.id
                     ? 'border-blue-600 bg-blue-600 text-white dark:border-blue-400 dark:bg-blue-500'
                     : g === 'recalled'
@@ -275,7 +275,7 @@ export function ExamMode({
         <section className="rounded-xl border border-slate-300 bg-white p-5 sm:p-6 print:border-0 print:p-0 dark:border-slate-700 dark:bg-slate-900">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
-              <div className="text-[11px] font-bold tracking-wider text-blue-700 uppercase dark:text-blue-400">
+              <div className="text-xs font-bold tracking-wider text-blue-700 uppercase dark:text-blue-400">
                 {drawn.code} · {drawn.domainTags.join(' / ')}
               </div>
               <h2 className="font-serif text-xl font-bold text-slate-900 dark:text-slate-100">
@@ -302,7 +302,7 @@ export function ExamMode({
                   <span className="font-serif text-sm font-bold text-slate-900 dark:text-slate-100">
                     {q.title}
                   </span>
-                  <span className="ml-auto rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-700 uppercase dark:bg-slate-800 dark:text-slate-300">
+                  <span className="ml-auto rounded-full bg-slate-200 px-2 py-0.5 text-2xs font-semibold text-slate-700 uppercase dark:bg-slate-800 dark:text-slate-300">
                     {q.kind} · {q.estimatedPages.toFixed(1)} pp
                   </span>
                 </div>
@@ -339,7 +339,7 @@ export function ExamMode({
                     {GRADE_LABELS[g]}
                   </button>
                 ))}
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
                   elapsed {clock(seconds)}
                 </span>
               </>
@@ -368,7 +368,7 @@ export function ExamMode({
             <button
               type="button"
               onClick={() => setHistory([])}
-              className="text-[11px] font-semibold text-slate-500 hover:text-rose-600 dark:text-slate-400"
+              className="text-xs font-semibold text-slate-500 hover:text-rose-600 dark:text-slate-400"
             >
               Clear log
             </button>
