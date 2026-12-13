@@ -280,8 +280,8 @@ test('buildStandaloneExamHtml exports complete offline HTML with Dark Mode, cour
   assert.ok(html.includes('id="tp-16"'));
   assert.ok(html.includes('id="tp-30"'));
   assert.ok(html.includes('id="formula-sheet"'));
-  assert.ok(html.includes('Formula &amp; Theorem Sheet (35)'));
-  assert.equal((html.match(/class="sheet-kind"/g) || []).length, 35);
+  assert.ok(html.includes('Formula &amp; Theorem Sheet (37)'));
+  assert.equal((html.match(/class="sheet-kind"/g) || []).length, 37);
   assert.ok(html.includes('Kuratowski'));
   assert.ok(html.includes('Petersen'));
   assert.ok(html.includes('[data-theme="dark"]'));
@@ -376,6 +376,31 @@ test('Graph metrics, coloring validation, and Havel-Hakimi algorithm match all c
   assert.equal(runHavelHakimi([4, 3, 3, 2, 2, 2]).graphical, true);
   assert.equal(runHavelHakimi([5, 5, 3, 2, 2, 1]).graphical, false);
   assert.equal(runHavelHakimi([3, 3, 3, 3, 3, 3, 3]).graphical, false);
+});
+
+test('Havel-Hakimi trace reports each intermediate sequence it actually produced', () => {
+  const small = runHavelHakimi([3, 3, 2, 2, 2]);
+  assert.deepEqual(
+    small.steps.map((s) => s.before),
+    [[3, 3, 2, 2, 2], [2, 2, 1, 1], [1, 1, 0]]
+  );
+  assert.deepEqual(
+    small.steps.map((s) => s.after),
+    [[2, 2, 1, 1], [1, 1, 0], [0, 0]]
+  );
+
+  // Each row is shown in the table, so a later step must never rewrite an earlier one.
+  for (const seq of [[5, 5, 4, 4, 3, 3, 2, 2], [4, 4, 4, 4, 2], [4, 3, 3, 2, 2, 2]]) {
+    const run = runHavelHakimi(seq);
+    assert.equal(run.steps[0].before.join(','), [...seq].sort((a, b) => b - a).join(','));
+    for (let i = 0; i + 1 < run.steps.length; i++) {
+      assert.equal(
+        run.steps[i].after.join(','),
+        run.steps[i + 1].before.join(','),
+        `step ${i + 1} of ${seq.join(',')} breaks the trace chain`
+      );
+    }
+  }
 });
 
 test('All 11 3D Spatial Graph models satisfy Euler formula, proper colorings, Dual G*, Eulerian circuits, Hamiltonian cycles/paths, and Max-Flow conservation', () => {
@@ -733,9 +758,9 @@ test('Formula sheet collects every definition formula and theorem statement from
   const formulas = entries.filter((e) => e.kind === 'formula');
   const rules = entries.filter((e) => e.kind === 'rule');
 
-  assert.equal(entries.length, 35);
-  assert.equal(formulas.length, 19);
-  assert.equal(rules.length, 16);
+  assert.equal(entries.length, 37);
+  assert.equal(formulas.length, 20);
+  assert.equal(rules.length, 17);
 
   // Every entry must point back at real content and carry something printable.
   const ticketById = new Map(EXAM_TICKETS.map((t) => [t.id, t]));
@@ -761,8 +786,8 @@ test('Formula sheet collects every definition formula and theorem statement from
 
   // Filtering the same way the sheet UI does leaves only the requested kind.
   const onlyRules = groupFormulaEntries(rules, EXAM_TICKETS);
-  assert.equal(onlyRules.reduce((n, g) => n + g.entries.length, 0), 16);
+  assert.equal(onlyRules.reduce((n, g) => n + g.entries.length, 0), 17);
   const onlyFormulas = groupFormulaEntries(formulas, EXAM_TICKETS);
-  assert.equal(onlyFormulas.reduce((n, g) => n + g.entries.length, 0), 19);
+  assert.equal(onlyFormulas.reduce((n, g) => n + g.entries.length, 0), 20);
   assert.equal(groupFormulaEntries([], EXAM_TICKETS).length, 0);
 });

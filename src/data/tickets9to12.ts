@@ -177,6 +177,74 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             ],
             finalAnswer: '(a) Impossible whenever both k and n are odd; (b) 12 edges.',
           },
+          {
+            type: 'solution',
+            title: 'Worked Problem 4 — Undirected Degrees with a Self-Loop and a Leaf',
+            problem:
+              'For G with V = {a, b, c, d, e} and E = {{a,b}, {b,c}, {c,a}, {c,d}, (e,e)}: compute every degree, classify the special vertices, write the degree sequence, and check both corollaries of the Handshaking Lemma.',
+            steps: [
+              {
+                label: 'Step 1 — Count incidences, loop counted TWICE',
+                detail:
+                  'a: {a,b}, {c,a} ⇒ 2. b: {a,b}, {b,c} ⇒ 2. c: {b,c}, {c,a}, {c,d} ⇒ 3. d: {c,d} ⇒ 1. e: the loop (e,e) touches e twice ⇒ 2.',
+              },
+              {
+                label: 'Step 2 — Check ∑d(v) = 2|E|',
+                detail: '2 + 2 + 3 + 1 + 2 = 10 = 2 × 5 ✓ (five edges, one of them a loop).',
+                math: 'δ(G) = 1 (leaf d), Δ(G) = 3 (vertex c)',
+              },
+              {
+                label: 'Step 3 — Count the ODD-degree vertices',
+                detail:
+                  'Odd set = {c (3), d (1)} — exactly 2 vertices, an EVEN count ✓. This is the parity corollary, and it is what forces an Euler trail (Ticket 3) to have either 0 or 2 odd vertices, never 1 or 3.',
+              },
+              {
+                label: 'Step 4 — Classify',
+                detail:
+                  'd is a pendant/leaf vertex (d = 1). There is NO isolated vertex here — e is looped, so d(e) = 2, not 0. c is the only internal branching vertex (d ≥ 3).',
+              },
+            ],
+            finalAnswer:
+              'd(c)=3, d(a)=d(b)=d(e)=2, d(d)=1 ⇒ degree sequence (3, 2, 2, 2, 1); |E| = 5, ∑d = 10 ✓, odd vertices = 2 ✓.',
+          },
+          {
+            type: 'solution',
+            title: 'Worked Problem 5 — Is the Sequence Graphical? (Havel–Hakimi)',
+            problem:
+              'Decide whether (5, 5, 4, 4, 3, 3, 2, 2) and (4, 4, 4, 4, 2) are degree sequences of simple graphs.',
+            steps: [
+              {
+                label: 'Step 1 — Cheap necessary tests first',
+                detail:
+                  'Both sums are even (28 and 14) and max degree ≤ n − 1, so neither can be rejected by Handshaking alone — run the reduction.',
+              },
+              {
+                label: 'Step 2 — Reduce (5,5,4,4,3,3,2,2) row by row',
+                detail:
+                  'Delete the leading 5 and subtract 1 from the next 5 entries, re-sorting descending each time. The chain ends in all zeros, so the sequence IS graphical, with |E| = 28/2 = 14 edges on 8 vertices.',
+                math: '(5,5,4,4,3,3,2,2) → (4,3,3,2,2,2,2) → (2,2,2,2,1,1) → (2,1,1,1,1) → (1,1,0,0) → (0,0,0)',
+              },
+              {
+                label: 'Step 3 — Reduce (4,4,4,4,2) and watch it fail',
+                detail:
+                  'The first reduction lands exactly on (3,3,3,1); that one reduces to (2,2,0), and taking 2 more neighbors from (2,2,0) drives a degree negative. A negative degree is a proof that NO simple graph realises the sequence.',
+                math: '(4,4,4,4,2) → (3,3,3,1) → (2,2,0) → (1,−1) ✗',
+              },
+            ],
+            finalAnswer:
+              '(5,5,4,4,3,3,2,2) is graphical (8 vertices, 14 edges); (4,4,4,4,2) is NOT — the reduction reaches a negative degree at Step 3. Reproduce both traces in the Graph Metrics & H–H lab.',
+          },
+          {
+            type: 'callout',
+            label: 'Common Pitfall',
+            items: [
+              'A self-loop adds 2 to the degree, not 1 — and in a digraph it adds 1 to d⁻ AND 1 to d⁺, which is why a looped vertex can be balanced.',
+              'Do not confuse the two sums: ∑d(v) = 2|E| for undirected graphs, but ∑d⁻ = ∑d⁺ = |E| for digraphs. Forgetting the factor 2 breaks every follow-up count.',
+              'An even degree sum is necessary but NOT sufficient: (4,4,4,4,2) sums to 14 = 2·7 and is still impossible. Only the Havel–Hakimi reduction decides.',
+              'd⁻ and d⁺ exist only for digraphs. On an undirected graph there is no in/out split, so a label like d⁺(v) has no meaning — the course writes plain d(v).',
+              'A looped vertex is not isolated: d(e) = 2 with a single loop. Isolated means d = 0 and no loop at all.',
+            ],
+          },
         ],
       },
       {
@@ -702,7 +770,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
         kind: 'theory',
         estimatedPages: 1.7,
         summary:
-          'Syntax of well-formed formulas (WFFs), complete master table of Boolean algebraic equivalence laws, step-by-step algebraic simplification proof without truth tables, and systematic CNF/DNF conversion algorithm.',
+          'Syntax of well-formed formulas (WFFs), connective precedence and parse trees, complete master table of Boolean algebraic equivalence laws, the principle of duality, step-by-step algebraic simplification proof without truth tables, and systematic CNF/DNF conversion algorithm.',
         labLink: 'boolean',
         sections: [
           {
@@ -752,6 +820,42 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             ],
             conclusion:
               'Every automated theorem prover and SAT solver converts logical expressions to CNF first so Resolution can mechanically test satisfiability.',
+          },
+          {
+            type: 'definition',
+            title: 'Connective Precedence — How an Expression Is Parsed',
+            body:
+              'To avoid parentheses on every pair, the connectives bind in a fixed order. The formula below is the one students most often mis-parse, and the two readings really differ (they disagree at p=1,q=0,r=0 and at p=1,q=1,r=0).',
+            formula: '¬ binds hardest, then ∧, then ∨, then →, then ↔  ⇒  p ∨ q ∧ r ≡ p ∨ (q ∧ r) ≠ (p ∨ q) ∧ r',
+            bullets: [
+              'Binding strength: ¬(A) is an atom-level operation; ∧ before ∨ before → before ↔, so A → B ∧ C means A → (B ∧ C) and A ↔ B → C means A ↔ (B → C).',
+              'Repeated same-precedence connectives group left to right for ∧, ∨ and ↔ (they are associative, so it does not matter) but NOT for →, which is not associative: (p → q) → r ≢ p → (q → r).',
+              'Read any expression as a parse tree: leaves are variables/constants, each internal node is one connective, the root is the LAST operation evaluated. Two expressions are equal only if their trees agree after relabelling.',
+              'When in doubt, restore the parentheses. A fully parenthesized WFF has exactly one reading, so the exam answer cannot be marked wrong for grouping.',
+            ],
+          },
+          {
+            type: 'example',
+            title: 'Worked Example 3 — The Principle of Duality',
+            setup:
+              'The DUAL A* of a valid equivalence is obtained by swapping ∧↔∨, 0↔1 and leaving the negations untouched. Every law therefore comes in pairs — prove one half, and the other half is free.',
+            steps: [
+              'De Morgan pair: ¬(p ∧ q) ≡ ¬p ∨ ¬q is a tautology (all 8 rows of p,q,r agree). Dualising gives ¬(p ∨ q) ≡ ¬p ∧ ¬q — verified as a tautology too, no second proof needed.',
+              'Absorption pair: p ∧ (p ∨ q) ≡ p has dual p ∨ (p ∧ q) ≡ p. Check p = 0: both sides 0 ✓. p = 1: both sides 1 ✓ regardless of q.',
+              'The dual of a TAUTOLOGY is a tautology, and the dual of a contradiction is a contradiction — but be careful: duality does not preserve implication, so rewrite p → q as ¬p ∨ q first, then dualise.',
+            ],
+            conclusion:
+              'Duality halves the memorising work on this question: the 11-law master table above is really 6 independent facts plus their duals.',
+          },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'Ticket 11 Q3 is a theory question — the grader expects the inductive WFF definition, the precedence order, the law table, and one worked simplification. Write the definition BEFORE the example.',
+              'Two acceptable proofs of equivalence: an algebraic chain (each step annotated with the law used) or a 2ⁿ-row truth table comparing final columns. The algebraic chain is shorter to write and easier to partial-mark.',
+              'Always eliminate → and ↔ first (p → q ≡ ¬p ∨ q, p ↔ q ≡ (¬p ∨ q) ∧ (p ∨ ¬q)); every law in the table then applies mechanically.',
+              'If asked for a normal form, say which one: DNF = OR of AND-terms, CNF = AND of OR-terms, and the minimal result may differ in size from the canonical PDNF/PCNF extracted from the truth table (Ticket 5 Q3).',
+            ],
           },
         ],
       },

@@ -731,6 +731,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             bullets: [
               'Clique lower bound: χ(G) ≥ ω(G) (size of largest complete subgraph). For complete graphs, χ(K_n) = n.',
               'Bipartite characterization: χ(G) = 2 (for G with ≥ 1 edge) ⇔ G is bipartite ⇔ G contains NO odd cycles.',
+              'What "bipartite" really demands: V splits into two INDEPENDENT sets V₁ ⊎ V₂ with every edge crossing them. The choice is made per component — c edge-bearing components give 2^c bipartitions (each may swap sides) and every isolated vertex may go either way — and an edgeless graph is bipartite with χ = 1, which is exactly why the "χ(G) = 2" clause needs ≥ 1 edge.',
               'Cycles & Wheels: χ(C_{2k}) = 2, χ(C_{2k+1}) = 3; Wheel W_n = C_n + hub (which has n + 1 vertices total: n rim + 1 hub) satisfies χ(W_{2k}) = 3 and χ(W_{2k+1}) = 4.',
               'Brooks’ Theorem: For connected G other than K_n or an odd cycle, χ(G) ≤ Δ(G).',
               'Four Color Theorem (Appel & Haken, 1976): Every loopless planar graph satisfies χ(G) ≤ 4.',
@@ -761,6 +762,8 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
               'Kuratowski’s Theorem (1930): A finite graph is NONPLANAR if and only if it contains a subgraph homeomorphic to K₅ (complete graph on 5 vertices) or K₃,₃ (Three Houses & Three Utilities bipartite graph) via elementary subdivisions.',
               'Proof K₃,₃ is Nonplanar: K₃,₃ has v = 6, e = 9 and is bipartite (contains no triangles C₃). Any triangle-free planar graph must satisfy e ≤ 2v − 4 = 8, contradicting e = 9. Similarly K₅ has v = 5, e = 10 > 3(5) − 6 = 9.',
               'Map Coloring ↔ Planar Dual Graph: Place one vertex inside every map region and connect two dual vertices whenever their regions share a border segment. Coloring the countries of any planar map is equivalent to proper vertex coloring of its planar dual (guaranteed ≤ 4 colors by the Four Color Theorem).',
+              'Point contact is NOT adjacency: two regions that meet only at a single point (the classic Four Corners corner where Utah and New Mexico touch) get NO dual edge, because a dual edge needs a whole border segment. Adding the edge anyway can push χ from 3 to 4 and destroy planarity of the dual.',
+              'Bridges turn duals into pseudographs: an edge that is a bridge borders the SAME region on both sides, so it contributes a SELF-LOOP in G*. The dual is a simple graph exactly when G is 2-connected — and the counts always swap as v* = r, e* = e, r* = v, so (G*)* ≅ G for a connected plane graph.',
               'Classical Eulerian Puzzle (Mohammed’s Scimitars): Every vertex has even degree (2 or 4), so the entire intertwined two-blade figure can be traced in one continuous closed stroke without lifting the pen.',
             ],
           },
@@ -827,7 +830,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
         kind: 'practical',
         estimatedPages: 1.7,
         summary:
-          'Constructing |V|×|E| incidence matrices for both undirected and directed graphs, column/row sum invariants, algebraic connection B·Bᵀ = D + A (undirected) and B·Bᵀ = L = D − A_undir (graph Laplacian for directed), and worked problem.',
+          'Constructing |V|×|E| incidence matrices for both undirected and directed graphs, the self-loop column convention, column/row sum invariants, algebraic connection B·Bᵀ = D + A (undirected) and B·Bᵀ = L = D − A_undir (graph Laplacian for directed), the rank formulas n − c (oriented) and n − b (unoriented), and worked problems.',
         labLink: 'graphProps',
         sections: [
           {
@@ -901,6 +904,42 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
               ['v₃', '0', '+1', '−1', '0', '+1', '1 / 2'],
               ['v₄', '0', '0', '0', '+1', '−1', '1 / 1'],
               ['Col ∑', '0', '0', '0', '0', '0', '5 / 5'],
+            ],
+          },
+          {
+            type: 'table',
+            caption: 'Self-Loop Convention — G₃ has a loop e₁ = (v₁,v₁) plus edges {v₁,v₂}, {v₂,v₃}',
+            variant: 'matrix',
+            highlightLastRow: true,
+            headers: ['B(G₃)', 'e₁ (loop)', 'e₂', 'e₃', 'Row ∑ = d(v)'],
+            rows: [
+              ['v₁', '2', '1', '0', '3'],
+              ['v₂', '0', '1', '1', '2'],
+              ['v₃', '0', '0', '1', '1'],
+              ['Col ∑', '2', '2', '2', '6 = 2|E|'],
+            ],
+          },
+          {
+            type: 'theorem',
+            title: 'Rank of an Incidence Matrix',
+            statement:
+              'For a graph on n vertices: the ORIENTED (−1/+1) incidence matrix has rank n − c, and the UNORIENTED (0/1) incidence matrix has rank n − b, where c = number of connected components and b = number of BIPARTITE components.',
+            proof: [
+              'Oriented case: each column holds one −1 and one +1, so the row sum is the zero vector and rank ≤ n − 1. On a spanning tree the tree columns are linearly independent, which lifts the bound to equality; each extra component costs one more row.',
+              'Unoriented case: inside a bipartite component the rows carry exactly one dependence — add the rows on side X and subtract the rows on side Y, and every column (one endpoint per side) cancels. A component containing an ODD cycle has no such ±1 assignment, because the signs would have to alternate all the way around that cycle.',
+              'Check on Figure 3.2: G₁ contains triangles, so b = 0 and rank B(G₁) = 4 − 0 = 4 (full row rank). The same vertex set oriented gives rank B(G₂) = 4 − 1 = 3 — one less, purely from the column-sum rule.',
+              'Contrast pair: C₄ is bipartite and connected, so rank = 4 − 1 = 3, while K₃ has an odd cycle, so rank = 3 − 0 = 3. Same rank, opposite reasons.',
+            ],
+          },
+          {
+            type: 'callout',
+            label: 'Common Pitfall',
+            items: [
+              'A self-loop is the one column that breaks the pattern: write 2 in the touched row for the unoriented matrix, but −1 AND +1 in the SAME row for the oriented one (so that column still sums to 0).',
+              'Rows follow vertices, columns follow edges — the table is n × m. Writing m × n is the most common lost mark, because the "row sums equal degrees" check only works in the n × m layout.',
+              'Renumbering vertices permutes rows and reordering edges permutes columns. Two correct incidence matrices for the same graph rarely look alike — verify the invariants, not the picture.',
+              'B·Bᵀ = D + A only for the UNORIENTED matrix. The oriented product is the Laplacian D − A, and off-diagonal entries are −(number of edges joining the two vertices).',
+              'Finish by adding down every column: 2s for an undirected loop-free graph, 0s for a directed one. A column summing to 1 means a missed endpoint.',
             ],
           },
         ],
@@ -1022,6 +1061,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
               ['Path Graph', 'P_n', 'n', 'n−1', 'two 1s, rest 2 (n≥2)', '2 (n≥2)'],
               ['Complete Bipartite', 'K_{r,s}', 'r + s', 'r · s', 's (on r), r (on s)', '2 (r,s≥1)'],
               ['n-Hypercube', 'Q_n', '2ⁿ', 'n · 2^{n−1}', 'n-regular', '2 (bipartite)'],
+              ['Wheel', 'W_n = C_n + hub', 'n + 1 (n≥3)', '2n', '3 (rim), n (hub)', '3 (n even), 4 (n odd)'],
             ],
           },
           {

@@ -666,6 +666,7 @@ export function runHavelHakimi(rawSeq: readonly number[]): HavelHakimiResult {
 
     for (let i = 0; i < d1; i++) cur[i] -= 1;
     const hasNeg = cur.some((x) => x < 0);
+    // A copy per step: the trace is kept live in the table, so `cur` must not alias it.
     const afterSorted = [...cur].sort((a, b) => b - a);
     steps.push({
       step: iter,
@@ -684,7 +685,7 @@ export function runHavelHakimi(rawSeq: readonly number[]): HavelHakimiResult {
         steps,
       };
     }
-    cur = afterSorted;
+    cur = [...afterSorted];
     iter++;
   }
 

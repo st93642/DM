@@ -15,7 +15,7 @@ all content is static data in `src/data`, and every diagram is inline SVG.
   answer on paper, then reveals the model answers for self-grading. Coverage chips and
   a readiness line show which tickets are still untouched; the attempt log and the
   in-progress draw survive a reload or a tab switch.
-- **Formula & theorem sheet** — 19 definition formulas + 16 theorem statements collected
+- **Formula & theorem sheet** — 20 definition formulas + 17 theorem statements collected
   automatically from the ticket answers, in two printable columns with a blur "recall mode".
   The same sheet is the first section of the exported standalone `.html`.
 - **Light / dark / follow-system theme** — printed and PDF-exported pages always

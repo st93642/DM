@@ -193,7 +193,7 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
         kind: 'practical',
         estimatedPages: 1.6,
         summary:
-          'Semantic classification of propositional formulas (tautology, contradiction, contingency), logical equivalence (≡) and entailment (⊨), full 8-row Hypothetical Syllogism proof, and Modus Tollens / Distributivity verification.',
+          'Semantic classification of propositional formulas (tautology, contradiction, contingency), logical equivalence (≡) and entailment (⊨), full 8-row Hypothetical Syllogism proof, Modus Tollens / Distributivity verification, and the 3-variable minterm–maxterm index map behind PDNF/PCNF extraction.',
         labLink: 'boolean',
         sections: [
           {
@@ -261,6 +261,33 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             ],
             conclusion:
               'Truth tables both certify valid inference rules (tautologies) and yield exact canonical formulas (PDNF/PCNF) mechanically.',
+          },
+          {
+            type: 'table',
+            caption:
+              'Minterm / Maxterm Index Map for 3 Variables — mᵢ is 1 on row i ONLY, Mᵢ is 0 on row i ONLY',
+            headers: ['Row i', 'p q r', 'Minterm mᵢ (conjunction)', 'Maxterm Mᵢ (disjunction)'],
+            rows: [
+              ['0', '0 0 0', '¬p ∧ ¬q ∧ ¬r', 'p ∨ q ∨ r'],
+              ['1', '0 0 1', '¬p ∧ ¬q ∧ r', 'p ∨ q ∨ ¬r'],
+              ['2', '0 1 0', '¬p ∧ q ∧ ¬r', 'p ∨ ¬q ∨ r'],
+              ['3', '0 1 1', '¬p ∧ q ∧ r', 'p ∨ ¬q ∨ ¬r'],
+              ['4', '1 0 0', 'p ∧ ¬q ∧ ¬r', '¬p ∨ q ∨ r'],
+              ['5', '1 0 1', 'p ∧ ¬q ∧ r', '¬p ∨ q ∨ ¬r'],
+              ['6', '1 1 0', 'p ∧ q ∧ ¬r', '¬p ∨ ¬q ∨ r'],
+              ['7', '1 1 1', 'p ∧ q ∧ r', '¬p ∨ ¬q ∨ ¬r'],
+            ],
+          },
+          {
+            type: 'callout',
+            label: 'Exam Strategy',
+            items: [
+              'A formula with n variables needs 2ⁿ rows — 2, 4, 8, 16 for n = 1, 2, 3, 4. Write the assignments in binary order 00…0 to 11…1 so a missed row is impossible.',
+              'PDNF = OR of the minterms of the 1-rows. PCNF = AND of the maxterms of the 0-rows. Both come straight off the same table, and |1-rows| + |0-rows| = 2ⁿ is your completeness check.',
+              'Read the index map above to avoid the classic sign slip: in a MINTERM a 0-bit becomes a negated letter, but in a MAXTERM a 1-bit becomes the negated letter. Row 2 = 010 gives m₂ = ¬p ∧ q ∧ ¬r yet M₂ = p ∨ ¬q ∨ r.',
+              'A variable is dummy (inessential) when the truth vector repeats in pairs along that variable; dropping it does not change the function.',
+              'Counting question variant: there are 2^(2ⁿ) distinct Boolean functions of n variables — 2 for n = 1, 16 for n = 2, 256 for n = 3.',
+            ],
           },
         ],
       },
@@ -1018,7 +1045,7 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
         kind: 'theory',
         estimatedPages: 1.6,
         summary:
-          'How FSA acceptors work, why complete DFAs use a trap (dead) state, how to get the complement language by flipping F to S\\F, and a worked variable-name checker.',
+          'How FSA acceptors work, the transition table behind Figure 8.3, why complete DFAs use a trap (dead) state, how to read L(M) = Letter(Letter ∪ Digit)* off the graph, how to get the complement language by flipping F to S\\F, and worked variable-name checker and product-automaton traces.',
         labLink: 'dfa',
         sections: [
           {
@@ -1035,6 +1062,29 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
           {
             type: 'diagram',
             diagramId: 't8-acceptor',
+          },
+          {
+            type: 'table',
+            caption: 'Transition Table for the Figure 8.3 Acceptor — 3 states × 2 symbol classes = 6 arrows',
+            headers: ['State', 'What It Remembers', 'σ is a Letter', 'σ is a Digit', 'Accepting?'],
+            rows: [
+              ['s₀ (start)', 'nothing read yet — a name MUST begin with a letter', 's₁', 's₂', 'no'],
+              ['s₁', 'a legal identifier so far', 's₁', 's₁', 'YES — s₁ ∈ F'],
+              ['s₂ (trap)', 'already invalid; no suffix can repair it', 's₂', 's₂', 'no'],
+            ],
+          },
+          {
+            type: 'prose',
+            heading: 'Describing L(M) and Its Complement',
+            paragraphs: [
+              'Every arrow of the table becomes a regular expression by asking what the surviving states remember. Here the only way to finish in s₁ is to take the Letter arrow out of s₀ first and then stay inside s₁, so L(M) = Letter (Letter ∪ Digit)* — exactly the identifier rule of Pascal/C/Java naming, minus the leading digit.',
+              'Because the machine is complete (two arrows leave every state) the complement costs nothing but a set difference: with Fᶜ = S \\ F = {s₀, s₂} the SAME diagram accepts λ, "9var", "4x" and every word holding a character outside Letter ∪ Digit. Making the machine complete first is mandatory — a missing arrow is not a rejection, it is an undefined transition.',
+            ],
+            bullets: [
+              's₀ ∈ Fᶜ is why the empty word λ is rejected by M but accepted by Mᶜ: the start state is never visited "after reading" anything.',
+              'A trap state, once entered, is unavoidable: f(s₂, σ) = s₂ for every σ, so a single bad symbol anywhere in the word condemns it.',
+              'To describe L(M) for an acceptor with several accepting states, union the path expressions of all accepting states reachable from s₀.',
+            ],
           },
           {
             type: 'example',
