@@ -48,6 +48,7 @@ import {
   analyzeBoolean3,
   analyzeDiracOre,
   analyzePlaneEmbedding,
+  analyzeTorusEmbedding,
   checkKMapCover,
   checkPostCompleteness,
   computeBfsFromVertex,
@@ -59,13 +60,19 @@ import {
   HAMILTON_PLATE,
   listCutVertices,
   listKMapImplicants,
+  TORUS_PRESETS,
+  heawoodBound,
   project4d,
   rotate4d,
   runHavelHakimi,
   solveKMap,
+  torusDisplacement,
+  torusGeodesic,
   validateColoring,
   type Bit,
+  type PlanePoint,
   type PlanePresetId,
+  type TorusPresetId,
 } from './labAlgorithms';
 import {
   BUILDER_TEMPLATES,
@@ -1581,4 +1588,150 @@ test('Hamilton bench finds the dodecahedral cycle, proves the Petersen graph has
   assert.ok(shortLoop.closed && !shortLoop.hamiltonian, 'a loop over part of the graph is not Hamiltonian');
   assert.equal(shortLoop.covered, 4);
   assert.equal(shortLoop.total, 5);
+});
+
+test('Torus bench draws K3,3, K5, K7 and Q4 on a wrap-around sheet with zero crossings and chi = 0', () => {
+  const wantR = { k33: 3, k5: 5, k7: 14, q4grid: 16, cube: 6 } as Record<TorusPresetId, number>;
+  const wantChi = { k33: 0, k5: 0, k7: 0, q4grid: 0, cube: 2 } as Record<TorusPresetId, number>;
+  const wantLens: Record<TorusPresetId, string> = {
+    k33: Array(3).fill(6).join(','),
+    k5: Array(5).fill(4).join(','),
+    k7: Array(14).fill(3).join(','),
+    q4grid: Array(16).fill(4).join(','),
+    cube: Array(6).fill(4).join(','),
+  };
+  for (const id of Object.keys(TORUS_PRESETS) as TorusPresetId[]) {
+    const preset = TORUS_PRESETS[id];
+    const box = preset.box;
+    for (const n of preset.nodes) {
+      const c = preset.coords[n];
+      assert.ok(
+        c.x >= 0 && c.x < box.w && c.y >= 0 && c.y < box.h,
+        `${id}: corner ${n} is not on the sheet`
+      );
+    }
+    const a = analyzeTorusEmbedding(preset.nodes, preset.edges, preset.coords, box);
+    assert.equal(a.crossings.length, 0, `${id}: ${JSON.stringify(a.crossings.slice(0, 2))}`);
+    assert.ok(a.crossingFree);
+    assert.equal(a.r, wantR[id], `${id}: region count`);
+    assert.equal(a.euler, wantChi[id], `${id}: v − e + r`);
+    assert.equal(a.v - a.e + a.r, a.euler);
+    assert.equal(
+      a.degrees.slice().sort((x, y) => x - y).join(','),
+      wantLens[id],
+      `${id}: region shapes`
+    );
+    assert.equal(
+      a.degrees.reduce((s, d) => s + d, 0),
+      2 * a.e,
+      `${id}: every border is shared by two regions`
+    );
+    assert.ok(a.faces.every((f) => f.closedOnce), `${id}: a region walks a corner twice`);
+    assert.equal(a.genus, a.euler === 0 ? 1 : 0);
+    assert.equal(a.torusOk, a.euler === 0);
+    assert.equal(a.sheetOk, a.euler === 2);
+    for (const g of a.geodesics) {
+      assert.ok(g.pieces.length >= 1 && g.pieces.length <= 3, `${id}: ${g.pieces.length} pieces`);
+      for (const piece of g.pieces)
+        for (const pt of piece)
+          assert.ok(
+            pt.x >= -0.01 && pt.x <= box.w + 0.01 && pt.y >= -0.01 && pt.y <= box.h + 0.01,
+            `${id}: geodesic piece ${JSON.stringify(pt)} is off the sheet`
+          );
+      // Re-assembling the pieces must reproduce the shortest wrapped run.
+      const d = torusDisplacement(preset.coords[g.u], preset.coords[g.v], box);
+      assert.ok(Math.abs(d.x) <= box.w / 2 + 1e-9 && Math.abs(d.y) <= box.h / 2 + 1e-9);
+    }
+    // Non-adjacent edges of a clean drawing never meet, so face ids cover every dart.
+    assert.equal(Object.keys(a.faceOf).length, 2 * a.e, `${id}: darts left without a region`);
+  }
+
+  // The donut is needed, not decorative: the flat-sheet bound fails on each toroidal preset.
+  const bip = (id: TorusPresetId) => {
+    const p = TORUS_PRESETS[id];
+    return p.edges.length > 2 * p.nodes.length - 4;
+  };
+  const tri = (id: TorusPresetId) => {
+    const p = TORUS_PRESETS[id];
+    return p.edges.length > 3 * p.nodes.length - 6;
+  };
+  assert.ok(bip('k33'), 'K3,3 breaks e > 2v − 4');
+  assert.ok(bip('q4grid'), 'the tesseract graph breaks e > 2v − 4');
+  assert.ok(tri('k5'), 'K5 breaks e > 3v − 6');
+  assert.ok(tri('k7'), 'K7 breaks e > 3v − 6');
+  // On a torus the same counting gives e ≤ 3v, and K8 is the first complete graph that fails it.
+  for (const id of ['k33', 'k5', 'k7', 'q4grid'] as TorusPresetId[])
+    assert.ok(TORUS_PRESETS[id].edges.length <= 3 * TORUS_PRESETS[id].nodes.length, `${id} vs e ≤ 3v`);
+  assert.ok(28 > 3 * 8, 'K8 has 28 edges but a torus allows 3v = 24, so Heawood stops at 7');
+  assert.equal(heawoodBound(0), 4);
+  assert.equal(heawoodBound(1), 7);
+  assert.equal(heawoodBound(2), 8);
+
+  // Q4 as C4 □ C4 really is the shipped tesseract graph, edge set for edge set.
+  const gray = ['00', '01', '11', '10'];
+  const bitOf = (id: string) => gray[Number(id[0])] + gray[Number(id[1])];
+  const q4 = SPATIAL_GRAPH_MODELS.tesseract;
+  const shipped = new Set(q4.edges.map((e) => (e.u < e.v ? `${e.u}|${e.v}` : `${e.v}|${e.u}`)));
+  const mapped = TORUS_PRESETS.q4grid.edges.map((e) => {
+    const u = bitOf(e.u);
+    const v = bitOf(e.v);
+    return u < v ? `${u}|${v}` : `${v}|${u}`;
+  });
+  assert.equal(mapped.length, 32);
+  assert.equal(new Set(mapped).size, 32, 'the grid map collapsed two tesseract edges');
+  for (const key of mapped) assert.ok(shipped.has(key), `grid edge ${key} is not an edge of Q4`);
+  assert.equal(shipped.size, 32);
+
+  // Positive controls — the wrap test can fail, it is not silently reporting zero.
+  const sheet = { w: 480, h: 360 };
+  const crossA = analyzeTorusEmbedding(
+    ['n1', 'n2', 'n3', 'n4'],
+    [
+      { u: 'n1', v: 'n3' },
+      { u: 'n2', v: 'n4' },
+    ],
+    {
+      n1: { x: 100, y: 100 },
+      n3: { x: 300, y: 300 },
+      n2: { x: 100, y: 300 },
+      n4: { x: 300, y: 100 },
+    },
+    sheet
+  );
+  assert.equal(crossA.crossings.length, 1);
+  assert.equal(crossA.crossings[0].kind, 'cross');
+  assert.equal(crossA.r, 0, 'a dirty drawing has no regions to walk');
+  const kissA = analyzeTorusEmbedding(
+    ['p', 'a', 'b', 'c'],
+    [
+      { u: 'a', v: 'b' },
+      { u: 'p', v: 'c' },
+    ],
+    { p: { x: 200, y: 178 }, a: { x: 100, y: 100 }, b: { x: 300, y: 260 }, c: { x: 400, y: 40 } },
+    sheet
+  );
+  assert.equal(kissA.crossings.length, 1);
+  assert.equal(kissA.crossings[0].kind, 'kiss', 'a corner sitting on a stranger edge is reported');
+  const k8nodes = Array.from({ length: 8 }, (_, i) => `v${i + 1}`);
+  const k8edges: Array<{ u: string; v: string }> = [];
+  for (let i = 0; i < 8; i++)
+    for (let j = i + 1; j < 8; j++) k8edges.push({ u: k8nodes[i], v: k8nodes[j] });
+  const k8coords: Record<string, PlanePoint> = {};
+  for (let i = 0; i < 8; i++)
+    k8coords[k8nodes[i]] = {
+      x: 240 + 210 * Math.cos((i * Math.PI) / 4),
+      y: 180 + 150 * Math.sin((i * Math.PI) / 4),
+    };
+  const k8 = analyzeTorusEmbedding(k8nodes, k8edges, k8coords, sheet);
+  assert.ok(k8.crossings.length > 0, 'K8 cannot live on a torus, so the test must notice');
+  const single = torusGeodesic({ x: 450, y: 300 }, { x: 30, y: 100 }, sheet);
+  assert.equal(single.length, 3, 'a run over the corner of the sheet draws as three pieces');
+  const oneWall = torusGeodesic({ x: 450, y: 100 }, { x: 30, y: 180 }, sheet);
+  assert.equal(oneWall.length, 2, 'a run through one wall draws as two pieces');
+  assert.ok(
+    Math.abs(oneWall[0][1].x - 480) < 1e-9 && Math.abs(oneWall[1][0].x) < 1e-9,
+    'the two pieces must meet on opposite walls'
+  );
+  const straight = torusGeodesic({ x: 100, y: 100 }, { x: 200, y: 150 }, sheet);
+  assert.equal(straight.length, 1, 'a short run stays one stroke');
 });

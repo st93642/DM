@@ -12,8 +12,10 @@ all content is static data in `src/data`, and every diagram is inline SVG.
   Boolean ANF & Post (truth vectors,
   Zhegalkin ANF, Post classes + an interactive Karnaugh map with prime-implicant loops and a
   minimality checker), Graph Metrics
-  (colouring, matrices, Havel–Hakimi, plane maps + the geometric dual `G*`, and a Hamilton-walk
-  bench that runs Dirac/Ore, grades your clicked cycle and proves the Petersen graph has none),
+  (colouring, matrices, Havel–Hakimi, plane maps + the geometric dual `G*`, a Hamilton-walk
+  bench that runs Dirac/Ore, grades your clicked cycle and proves the Petersen graph has none,
+  and a wrap-around torus sheet where K₃,₃, K₅, K₇ and Q₄ finally draw without a single
+  crossing so you can read off `χ = v − e + r = 2 − 2g`),
   Turing Machine
   Tape, DFA & Mealy FSM (editable transition tables + Myhill–Nerode minimiser), Logic Gates
   & Circuits, Dijkstra, MST & Max-Flow (Edmonds–Karp trace on the three course networks,

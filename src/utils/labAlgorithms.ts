@@ -1833,6 +1833,435 @@ export const HAMILTON_PRESETS: Record<HamiltonPresetId, HamiltonPreset> = {
 };
 
 // ============================================================================
+// 2E. TORUS (WRAP-AROUND) EMBEDDINGS — genus, Euler characteristic (Tickets 3, 4)
+// ============================================================================
+
+/**
+ * A flat rectangle whose opposite edges are glued is a torus: a line that walks
+ * off the right wall comes back on the left, and off the top comes back on the
+ * bottom. Every edge of a drawing is then the shortest such straight run
+ * (a geodesic), so an edge can leave the plate and still be one straight stroke.
+ */
+export interface TorusBox {
+  w: number;
+  h: number;
+}
+
+export interface TorusFace {
+  id: string;
+  boundary: string[];
+  degree: number;
+  /** How many times the region walk runs around the donut: [horizontal, vertical]. */
+  winding: [number, number];
+  closedOnce: boolean;
+}
+
+export interface TorusCrossing {
+  a: [string, string];
+  b: [string, string];
+  at: PlanePoint;
+  /** 'cross' = two edges overlap; 'kiss' = a corner sits on an edge it does not end. */
+  kind: 'cross' | 'kiss';
+}
+
+export interface TorusAnalysis {
+  v: number;
+  e: number;
+  box: TorusBox;
+  crossings: TorusCrossing[];
+  crossingFree: boolean;
+  faces: TorusFace[];
+  r: number;
+  /** v − e + r: the Euler characteristic of the surface the drawing fills. */
+  euler: number;
+  /** (2 − χ) / 2 for an even χ; how many holes the surface needs. */
+  genus: number | null;
+  /** χ = 0: the regions tile a one-holed surface, so this is a torus embedding. */
+  torusOk: boolean;
+  /** χ = 2: the walk counts the sphere, so the donut is not actually being used. */
+  sheetOk: boolean;
+  degrees: number[];
+  faceOf: Record<string, string>;
+  /** Wrapped straight runs, ready to stroke: each piece lies inside the box. */
+  geodesics: Array<{ u: string; v: string; pieces: PlanePoint[][] }>;
+}
+
+/** Shortest wrapped run from p to q: the displacement, folded into one period. */
+export function torusDisplacement(p: PlanePoint, q: PlanePoint, box: TorusBox): PlanePoint {
+  return {
+    x: q.x - p.x - box.w * Math.round((q.x - p.x) / box.w),
+    y: q.y - p.y - box.h * Math.round((q.y - p.y) / box.h),
+  };
+}
+
+/** Fold a point of the infinite strip back into the plate. */
+export const foldIntoBox = (p: PlanePoint, box: TorusBox): PlanePoint => ({
+  x: ((p.x % box.w) + box.w) % box.w,
+  y: ((p.y % box.h) + box.h) % box.h,
+});
+
+/**
+ * The single geodesic between two corners, cut where it crosses a wall and each
+ * piece slid back onto the plate — so a wrapped edge still draws as straight ink.
+ */
+export function torusGeodesic(p: PlanePoint, q: PlanePoint, box: TorusBox): PlanePoint[][] {
+  const d = torusDisplacement(p, q, box);
+  const cuts = new Set<number>([0, 1]);
+  for (const k of [-1, 0, 1]) {
+    if (Math.abs(d.x) > 1e-9) {
+      const t = (k * box.w - p.x) / d.x;
+      if (t > 1e-9 && t < 1 - 1e-9) cuts.add(t);
+    }
+    if (Math.abs(d.y) > 1e-9) {
+      const t = (k * box.h - p.y) / d.y;
+      if (t > 1e-9 && t < 1 - 1e-9) cuts.add(t);
+    }
+  }
+  const ts = [...cuts].sort((a, b) => a - b);
+  const pieces: PlanePoint[][] = [];
+  for (let i = 0; i < ts.length - 1; i++) {
+    const mid = { x: p.x + d.x * (ts[i] + ts[i + 1]) / 2, y: p.y + d.y * (ts[i] + ts[i + 1]) / 2 };
+    const off = {
+      x: Math.floor(mid.x / box.w) * box.w,
+      y: Math.floor(mid.y / box.h) * box.h,
+    };
+    pieces.push([
+      { x: p.x + d.x * ts[i] - off.x, y: p.y + d.y * ts[i] - off.y },
+      { x: p.x + d.x * ts[i + 1] - off.x, y: p.y + d.y * ts[i + 1] - off.y },
+    ]);
+  }
+  return pieces;
+}
+
+const straddle = (p1: PlanePoint, p2: PlanePoint, p3: PlanePoint, p4: PlanePoint) => {
+  const d1x = p2.x - p1.x;
+  const d1y = p2.y - p1.y;
+  const d2x = p4.x - p3.x;
+  const d2y = p4.y - p3.y;
+  const den = d1x * d2y - d1y * d2x;
+  if (Math.abs(den) < 1e-7) return null;
+  const rx = p3.x - p1.x;
+  const ry = p3.y - p1.y;
+  const t = (rx * d2y - ry * d2x) / den;
+  const s = (rx * d1y - ry * d1x) / den;
+  if (t <= 1e-5 || t >= 1 - 1e-5 || s <= 1e-5 || s >= 1 - 1e-5) return null;
+  return { x: p1.x + d1x * t, y: p1.y + d1y * t };
+};
+
+/** Shortest distance from a point to the interior of a segment, with that foot. */
+const dropToSegment = (p: PlanePoint, a: PlanePoint, b: PlanePoint) => {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy || 1;
+  const t = Math.min(1 - 1e-6, Math.max(1e-6, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2));
+  const foot = { x: a.x + dx * t, y: a.y + dy * t };
+  return { d: Math.hypot(p.x - foot.x, p.y - foot.y), foot };
+};
+
+/** How close a corner may sit on someone else’s edge before the drawing stops counting as clean. */
+const KISS_TOL = 9;
+
+/**
+ * Read a wrap-around drawing the way the donut reads it: crossings are tested
+ * against every neighbouring copy of the plate, and the regions come from the
+ * rotation system that the wrapped directions induce at each corner.
+ */
+export function analyzeTorusEmbedding(
+  nodes: readonly string[],
+  edges: ReadonlyArray<{ u: string; v: string }>,
+  coords: Record<string, PlanePoint>,
+  box: TorusBox
+): TorusAnalysis {
+  const ring = new Map<string, string[]>();
+  for (const n of nodes) ring.set(n, []);
+  for (const e of edges) {
+    ring.get(e.u)?.push(e.v);
+    ring.get(e.v)?.push(e.u);
+  }
+  for (const [n, list] of ring) {
+    list.sort((p, q) => {
+      const dp = torusDisplacement(coords[n], coords[p], box);
+      const dq = torusDisplacement(coords[n], coords[q], box);
+      return Math.atan2(dp.y, dp.x) - Math.atan2(dq.y, dq.x);
+    });
+  }
+
+  const crossings: TorusCrossing[] = [];
+  for (let i = 0; i < edges.length; i++) {
+    for (let j = i + 1; j < edges.length; j++) {
+      const A = edges[i];
+      const B = edges[j];
+      if (A.u === B.u || A.u === B.v || A.v === B.u || A.v === B.v) continue;
+      const pa = coords[A.u];
+      const da = torusDisplacement(pa, coords[A.v], box);
+      const pb = coords[B.u];
+      const db = torusDisplacement(pb, coords[B.v], box);
+      let hit: PlanePoint | null = null;
+      for (let m = -1; m <= 1 && !hit; m++) {
+        for (let k = -1; k <= 1 && !hit; k++) {
+          hit = straddle(
+            pa,
+            { x: pa.x + da.x, y: pa.y + da.y },
+            { x: pb.x + m * box.w, y: pb.y + k * box.h },
+            { x: pb.x + m * box.w + db.x, y: pb.y + k * box.h + db.y }
+          );
+        }
+      }
+      if (hit) crossings.push({ a: [A.u, A.v], b: [B.u, B.v], at: foldIntoBox(hit, box), kind: 'cross' });
+    }
+  }
+
+  // A corner parked on a stranger’s edge divides nothing, yet the drawing is not clean either.
+  for (const n of nodes) {
+    const p = coords[n];
+    for (const e of edges) {
+      if (e.u === n || e.v === n) continue;
+      const pa = coords[e.u];
+      const da = torusDisplacement(pa, coords[e.v], box);
+      let best = Infinity;
+      let foot: PlanePoint | null = null;
+      for (let m = -1; m <= 1; m++) {
+        for (let k = -1; k <= 1; k++) {
+          const q = dropToSegment(
+            { x: p.x + m * box.w, y: p.y + k * box.h },
+            pa,
+            { x: pa.x + da.x, y: pa.y + da.y }
+          );
+          if (q.d < best) {
+            best = q.d;
+            foot = q.foot;
+          }
+        }
+      }
+      if (foot && best < KISS_TOL) {
+        crossings.push({
+          a: [n, n],
+          b: [e.u, e.v],
+          at: foldIntoBox(foot, box),
+          kind: 'kiss',
+        });
+      }
+    }
+  }
+
+  const faces: TorusFace[] = [];
+  const faceOf: Record<string, string> = {};
+  if (crossings.length === 0) {
+    const used = new Set<string>();
+    const budget = edges.length * 2 + 4;
+    for (const e of edges) {
+      for (const seed of [
+        [e.u, e.v],
+        [e.v, e.u],
+      ] as Array<[string, string]>) {
+        if (used.has(`${seed[0]}>${seed[1]}`)) continue;
+        const boundary: string[] = [];
+        let run = { x: 0, y: 0 };
+        let u = seed[0];
+        let v = seed[1];
+        for (let guard = 0; guard < budget; guard++) {
+          const key = `${u}>${v}`;
+          if (used.has(key)) break;
+          used.add(key);
+          boundary.push(u);
+          const d = torusDisplacement(coords[u], coords[v], box);
+          run = { x: run.x + d.x, y: run.y + d.y };
+          const list = ring.get(v) ?? [];
+          const next = list[(list.indexOf(u) + 1) % list.length];
+          u = v;
+          v = next;
+        }
+        const id = `F${faces.length + 1}`;
+        boundary.forEach((_, i) => {
+          faceOf[`${boundary[i]}>${boundary[(i + 1) % boundary.length]}`] = id;
+        });
+        faces.push({
+          id,
+          boundary,
+          degree: boundary.length,
+          winding: [Math.round(run.x / box.w), Math.round(run.y / box.h)],
+          closedOnce: new Set(boundary).size === boundary.length,
+        });
+      }
+    }
+  }
+
+  const r = faces.length;
+  const euler = nodes.length - edges.length + r;
+  return {
+    v: nodes.length,
+    e: edges.length,
+    box,
+    crossings,
+    crossingFree: crossings.length === 0,
+    faces,
+    r,
+    euler,
+    genus: Number.isInteger(euler) && (2 - euler) % 2 === 0 && euler <= 2 ? (2 - euler) / 2 : null,
+    torusOk: crossings.length === 0 && euler === 0,
+    sheetOk: crossings.length === 0 && euler === 2,
+    degrees: faces.map((f) => f.degree),
+    faceOf,
+    geodesics: edges.map((e) => ({
+      u: e.u,
+      v: e.v,
+      pieces: torusGeodesic(coords[e.u], coords[e.v], box),
+    })),
+  };
+}
+
+/** Heawood's bound: K_n fits on a genus-g surface only for n ≤ ⌊(7+√(1+48g))/2⌋. */
+export const heawoodBound = (genus: number) =>
+  genus === 0 ? 4 : Math.floor((7 + Math.sqrt(1 + 48 * genus)) / 2);
+
+export type TorusPresetId = 'k33' | 'k5' | 'k7' | 'q4grid' | 'cube';
+
+export interface TorusPreset {
+  id: TorusPresetId;
+  name: string;
+  ticketRef: string;
+  /** What the flat sheet cannot do, stated as the counting bound that fails. */
+  sheetBound: string;
+  note: string;
+  nodes: string[];
+  edges: Array<{ u: string; v: string }>;
+  coords: Record<string, PlanePoint>;
+  box: TorusBox;
+}
+
+const DONUT: TorusBox = { w: 480, h: 360 };
+
+const gridEdges = (m: number, n: number) => {
+  const nodes: string[] = [];
+  const edges: Array<{ u: string; v: string }> = [];
+  const coords: Record<string, PlanePoint> = {};
+  for (let i = 0; i < m; i++) {
+    for (let j = 0; j < n; j++) {
+      const id = `${i}${j}`;
+      nodes.push(id);
+      coords[id] = { x: ((i + 0.5) * DONUT.w) / m, y: ((j + 0.5) * DONUT.h) / n };
+    }
+  }
+  for (let i = 0; i < m; i++) {
+    for (let j = 0; j < n; j++) {
+      edges.push({ u: `${i}${j}`, v: `${(i + 1) % m}${j}` });
+      edges.push({ u: `${i}${j}`, v: `${i}${(j + 1) % n}` });
+    }
+  }
+  return { nodes, edges, coords };
+};
+
+const completeEdges = (n: number, prefix = 'v') => {
+  const nodes = Array.from({ length: n }, (_, i) => `${prefix}${i + 1}`);
+  const edges: Array<{ u: string; v: string }> = [];
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) edges.push({ u: nodes[i], v: nodes[j] });
+  return { nodes, edges };
+};
+
+/**
+ * Layouts found by annealing random wrap drawings down to zero crossings, then
+ * frozen here; test 24 re-reads every one of them from the plate geometry.
+ */
+export const TORUS_PRESETS: Record<TorusPresetId, TorusPreset> = {
+  k33: {
+    id: 'k33',
+    name: 'K₃,₃ — three utilities on a donut',
+    ticketRef: 'Ticket 3 Q1 · non-planar graphs',
+    sheetBound: 'e = 9 > 2v − 4 = 8, so no crossing-free drawing exists',
+    note: 'Three hexagonal regions: v − e + r = 6 − 9 + 3 = 0. A plane needs 2, so the extra pair of holes costs exactly one handle.',
+    nodes: ['a1', 'a2', 'a3', 'b1', 'b2', 'b3'],
+    edges: ['a1', 'a2', 'a3'].flatMap((u) => ['b1', 'b2', 'b3'].map((v) => ({ u, v }))),
+    coords: {
+      a1: { x: 373, y: 342 },
+      a2: { x: 120, y: 46 },
+      a3: { x: 420, y: 224 },
+      b1: { x: 199, y: 202 },
+      b2: { x: 177, y: 317 },
+      b3: { x: 26, y: 161 },
+    },
+    box: DONUT,
+  },
+  k5: {
+    id: 'k5',
+    name: 'K₅ on a donut',
+    ticketRef: 'Ticket 3 Q1 · Kuratowski graph',
+    sheetBound: 'e = 10 > 3v − 6 = 9 — K₅ never draws flat',
+    note: 'Five quadrilateral regions: v − e + r = 5 − 10 + 5 = 0. Every pair of corners is joined and still nothing crosses.',
+    nodes: completeEdges(5).nodes,
+    edges: completeEdges(5).edges,
+    coords: {
+      v1: { x: 397, y: 220 },
+      v2: { x: 144, y: 212 },
+      v3: { x: 58, y: 38 },
+      v4: { x: 209, y: 25 },
+      v5: { x: 344, y: 67 },
+    },
+    box: DONUT,
+  },
+  k7: {
+    id: 'k7',
+    name: 'K₇ — the biggest complete graph on a donut',
+    ticketRef: 'Ticket 3 Q1 · beyond the planar bound',
+    sheetBound: 'e = 21 > 3v − 6 = 15 — K₇ needs a handle',
+    note: 'Fourteen triangular regions: v − e + r = 7 − 21 + 14 = 0. Heawood’s bound ⌊(7+√49)/2⌋ = 7 says K₇ is the last complete graph that fits, and K₈ cannot.',
+    nodes: completeEdges(7).nodes,
+    edges: completeEdges(7).edges,
+    coords: {
+      v1: { x: 118, y: 259 },
+      v2: { x: 271, y: 310 },
+      v3: { x: 209, y: 128 },
+      v4: { x: 329, y: 186 },
+      v5: { x: 389, y: 14 },
+      v6: { x: 457, y: 195 },
+      v7: { x: 55, y: 29 },
+    },
+    box: DONUT,
+  },
+  q4grid: {
+    id: 'q4grid',
+    name: 'Tesseract graph Q₄ as a 4×4 grid',
+    ticketRef: 'Ticket 4 Q1 & Ticket 12 Q1 · Q₄ = C₄ □ C₄',
+    sheetBound: 'e = 32 > 2v − 4 = 28 — the tesseract graph is not planar',
+    note: 'Q₄ ≅ C₄ □ C₄: the sixteen 4-bit corners are exactly a 4×4 grid whose rows and columns wrap, so 32 edges give 16 square regions and v − e + r = 16 − 32 + 16 = 0.',
+    ...gridEdges(4, 4),
+    box: DONUT,
+  },
+  cube: {
+    id: 'cube',
+    name: 'Cube graph Q₃ — the control case',
+    ticketRef: 'Ticket 3 Q1 · planar dual pair',
+    sheetBound: 'e = 12 ≤ 3v − 6 = 18, so nothing was missing',
+    note: 'Six regions and v − e + r = 8 − 12 + 6 = 2 — the sphere value. The outside region runs around the whole donut instead of filling it, so the handle is doing nothing here.',
+    nodes: ['A1', 'B1', 'C1', 'D1', 'A2', 'B2', 'C2', 'D2'],
+    edges: [
+      { u: 'A1', v: 'B1' },
+      { u: 'B1', v: 'C1' },
+      { u: 'C1', v: 'D1' },
+      { u: 'D1', v: 'A1' },
+      { u: 'A2', v: 'B2' },
+      { u: 'B2', v: 'C2' },
+      { u: 'C2', v: 'D2' },
+      { u: 'D2', v: 'A2' },
+      { u: 'A1', v: 'A2' },
+      { u: 'B1', v: 'B2' },
+      { u: 'C1', v: 'C2' },
+      { u: 'D1', v: 'D2' },
+    ],
+    coords: {
+      A1: { x: 160, y: 100 },
+      B1: { x: 300, y: 100 },
+      C1: { x: 300, y: 250 },
+      D1: { x: 160, y: 250 },
+      A2: { x: 205, y: 145 },
+      B2: { x: 255, y: 145 },
+      C2: { x: 255, y: 205 },
+      D2: { x: 205, y: 205 },
+    },
+    box: DONUT,
+  },
+};
+
+// ============================================================================
 // 3. 3D SPATIAL POLYHEDRA & COURSE GRAPH PRESETS (Three.js Spatial Lab)
 // ============================================================================
 

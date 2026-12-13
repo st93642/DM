@@ -12,6 +12,7 @@ import {
   type SandboxGraphId,
 } from '../utils/labAlgorithms';
 import { HamiltonLab } from './HamiltonLab';
+import { TorusLabBench } from './TorusLabBench';
 
 const COLOR_PALETTE = [
   { id: 0, name: 'C1 (Blue)', fill: '#dbeafe', stroke: '#1d4ed8', text: '#1e3a8a' },
@@ -71,7 +72,7 @@ const loopShape = (from: PlanePoint, mid: PlanePoint) => {
 };
 
 export function GraphPropertiesLab() {
-  const [mode, setMode] = useState<'sandbox' | 'havel' | 'plane' | 'ham'>('sandbox');
+  const [mode, setMode] = useState<'sandbox' | 'havel' | 'plane' | 'ham' | 'torus'>('sandbox');
   const [presetId, setPresetId] = useState<SandboxGraphId>('wheel5');
   const [interactionTool, setInteractionTool] = useState<'color' | 'bfs'>('color');
   const [activeColor, setActiveColor] = useState<number>(0);
@@ -262,10 +263,21 @@ export function GraphPropertiesLab() {
           >
             Hamilton Walk &amp; Dirac–Ore
           </button>
+          <button
+            type="button"
+            onClick={() => setMode('torus')}
+            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+              mode === 'torus'
+                ? 'bg-white text-blue-700 shadow-xs dark:bg-slate-800 dark:text-blue-400'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+            }`}
+          >
+            Torus &amp; Genus Bench
+          </button>
         </div>
         <span className="text-xs text-slate-500 dark:text-slate-400">
           Tickets 1, 3, 4, 6 &amp; 12 · Live χ(G), e(v), rad(G), diam(G), A², B, Graphicality, v − e
-          + r &amp; Hamilton walks
+          + r, Hamilton walks &amp; the genus of a surface
         </span>
       </div>
 
@@ -1206,9 +1218,12 @@ export function GraphPropertiesLab() {
             </div>
           </div>
         </div>
-      ) : (
+      ) : mode === 'ham' ? (
         /* HAMILTON WALK & DIRAC–ORE BENCH */
         <HamiltonLab />
+      ) : (
+        /* TORUS (WRAP-AROUND) EMBEDDING BENCH */
+        <TorusLabBench />
       )}
     </section>
   );
