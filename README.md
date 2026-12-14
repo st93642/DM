@@ -53,7 +53,8 @@ all content is static data in `src/data`, and every diagram is inline SVG.
   than that. Coverage chips and
   a readiness line show which tickets are still untouched, and each logged attempt keeps the
   per-answer writing times it was graded with, naming its slowest answer; a **Pace digest** above the
-  attempt list averages those timings across every timed run and names the costliest questions. The
+  attempt list averages those timings across every timed run and names the costliest questions, each
+  with a button that jumps to the worked answer without disturbing the running attempt. The
   attempt log, the in-progress draw and its per-question ticks survive a reload or a tab switch.
 - **Formula & theorem sheet** — 25 definition formulas + 21 theorem statements collected
   automatically from the ticket answers (every one of the 12 tickets contributes), in two printable

@@ -781,6 +781,7 @@ export default function App() {
               studiedIds={studiedIds}
               onToggleStudied={handleToggleStudied}
               onOpenLab={handleOpenLab}
+              onOpenQuestion={handleJumpToEntry}
             />
           </div>
         )}

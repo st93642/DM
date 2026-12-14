@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Hourglass, RotateCcw, Shuffle, Eye } from 'lucide-react';
 import type { DiagramAsset, ExamTicket, LabId } from '../data/types';
 import {
@@ -29,6 +29,7 @@ interface ExamModeProps {
   studiedIds: Set<string>;
   onToggleStudied: (questionId: string) => void;
   onOpenLab: (labId: LabId) => void;
+  onOpenQuestion: (ticketId: number, questionNumber: number) => void;
 }
 
 const GRADE_STYLES: Record<ExamGrade, string> = {
@@ -66,6 +67,7 @@ export function ExamMode({
   studiedIds,
   onToggleStudied,
   onOpenLab,
+  onOpenQuestion,
 }: ExamModeProps) {
   const [history, setHistory] = useState<ExamAttempt[]>(() => loadHistory());
   const [resumed] = useState<ExamSession | null>(() => {
@@ -522,21 +524,32 @@ export function ExamMode({
               <b className="text-slate-900 dark:text-slate-100">Pace digest:</b> {digest.answers}{' '}
               {digest.answers === 1 ? 'answer' : 'answers'} measured across {digest.runs} timed{' '}
               {digest.runs === 1 ? 'run' : 'runs'} — averaging <b>{clock(digest.average)}</b> per answer.
-              Costliest so far:{' '}
-              {digest.slowest.slice(0, 3).map((q, i) => (
-                <React.Fragment key={q.key}>
-                  {i > 0 ? '; ' : ''}
-                  <b>
-                    {q.ticketCode} Q{q.number}
-                  </b>{' '}
-                  {clock(q.average)}
-                  {q.samples > 1
-                    ? ` avg over ${q.samples} runs, worst ${clock(q.worst)}`
-                    : ' in 1 run'}
-                </React.Fragment>
-              ))}
-              . Drill it with the lab button beside that question when the ticket has one, or reopen the
-              ticket from <b>Ticket coverage</b> and try to beat the recorded time.
+              Costliest so far:
+              <ul className="mt-1.5 space-y-1">
+                {digest.slowest.slice(0, 3).map((q) => (
+                  <li key={q.key} className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onOpenQuestion(q.ticketId, q.number)}
+                      className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    >
+                      {q.ticketCode} · Q{q.number}
+                    </button>
+                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                      {clock(q.average)}
+                      {q.samples > 1
+                        ? ` avg over ${q.samples} runs, worst ${clock(q.worst)}`
+                        : ' in 1 run'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1.5">
+                Tap a <b>Ticket NN · Qn</b> button to read that worked answer in the Study Guide — it
+                opens the ticket and scrolls straight to the question. Your drawn ticket, its stopwatch
+                and its ticks stay on the table while you read, so come back to <b>Exam Mode</b> and
+                try to beat the recorded time.
+              </p>
             </div>
           )}
           <ul className="mt-3 space-y-1.5">

@@ -171,6 +171,7 @@ export interface PaceTicket {
 
 export interface PaceQuestion {
   key: string;
+  ticketId: number;
   ticketCode: string;
   number: number;
   samples: number;
@@ -193,9 +194,11 @@ export interface PaceDigest {
  * id is no longer in the deck are skipped instead of being counted as unnamed time.
  */
 export function digestPace(history: ExamAttempt[], tickets: PaceTicket[]): PaceDigest {
-  const meta = new Map<string, { code: string; number: number }>();
+  const meta = new Map<string, { ticketId: number; code: string; number: number }>();
   for (const t of tickets) {
-    for (const q of t.questions) meta.set(`${t.id}:${q.id}`, { code: t.code, number: q.number });
+    for (const q of t.questions) {
+      meta.set(`${t.id}:${q.id}`, { ticketId: t.id, code: t.code, number: q.number });
+    }
   }
   const acc = new Map<string, PaceQuestion & { sum: number }>();
   let runs = 0;
@@ -209,8 +212,16 @@ export function digestPace(history: ExamAttempt[], tickets: PaceTicket[]): PaceD
       const info = meta.get(key);
       if (!info || !Number.isFinite(seconds) || seconds <= 0) continue;
       const cur =
-        acc.get(key) ??
-        { key, ticketCode: info.code, number: info.number, samples: 0, average: 0, worst: 0, sum: 0 };
+        acc.get(key) ?? {
+          key,
+          ticketId: info.ticketId,
+          ticketCode: info.code,
+          number: info.number,
+          samples: 0,
+          average: 0,
+          worst: 0,
+          sum: 0,
+        };
       cur.sum += seconds;
       cur.samples += 1;
       cur.worst = Math.max(cur.worst, seconds);

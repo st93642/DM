@@ -1498,6 +1498,7 @@ test('The pace digest averages logged timings and names the costliest answers', 
     'digest lines must name a real ticket question'
   );
   assert.equal(d.slowest[0].ticketCode, 'Ticket 08');
+  assert.equal(d.slowest[0].ticketId, 8, 'the digest must carry the id needed to reopen the ticket');
   assert.equal(d.slowest[0].samples, 1);
   assert.equal(d.slowest[0].average, 3000);
 
@@ -1506,6 +1507,7 @@ test('The pace digest averages logged timings and names the costliest answers', 
   );
   assert.ok(twice);
   assert.deepEqual([twice!.samples, twice!.average, twice!.worst], [2, 900, 1000]);
+  assert.equal(twice!.ticketId, 3);
 
   const avgs = d.slowest.map((e) => e.average);
   assert.deepEqual(avgs, [...avgs].sort((x, y) => y - x), 'costliest average first');
