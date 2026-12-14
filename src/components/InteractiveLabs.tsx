@@ -321,7 +321,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                 </span>
                 <span>
                   <span className="block text-sm font-semibold">{tab.label}</span>
-                  <span className="block text-xs text-slate-500 dark:text-slate-400">{tab.subtitle}</span>
+                  <span className="block text-xs text-slate-600 dark:text-slate-400">{tab.subtitle}</span>
                 </span>
               </button>
             );
