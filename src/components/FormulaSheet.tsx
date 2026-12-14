@@ -2,7 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, Eye, EyeOff, Printer, Search as SearchIcon, X } from 'lucide-react';
 import type { ExamTicket } from '../data/types';
 import {
+  SHEET_SEARCH_EXAMPLES,
   groupFormulaEntries,
+  matchesSheetTerm,
   type FormulaEntry,
   type FormulaEntryKind,
 } from '../utils/formulaSheet';
@@ -21,16 +23,6 @@ const FILTERS: Array<{ id: SheetFilter; label: string }> = [
   { id: 'rule', label: 'Rules & theorems' },
 ];
 
-/** One case-insensitive haystack per entry: what it says, and where it came from. */
-function matchesTerm(entry: FormulaEntry, term: string): boolean {
-  if (!term) return true;
-  const hay = `${entry.ticketCode} Q${entry.questionNumber} ${entry.questionTitle} ${entry.label} ${entry.text}`.toLowerCase();
-  return term
-    .toLowerCase()
-    .split(/\s+/)
-    .every((part) => hay.includes(part));
-}
-
 export function FormulaSheet({ tickets, entries, onJumpToEntry }: FormulaSheetProps) {
   const [filter, setFilter] = useState<SheetFilter>('all');
   const [term, setTerm] = useState<string>('');
@@ -39,7 +31,7 @@ export function FormulaSheet({ tickets, entries, onJumpToEntry }: FormulaSheetPr
   const groups = useMemo(() => {
     const kept = entries
       .filter((e) => filter === 'all' || e.kind === filter)
-      .filter((e) => matchesTerm(e, term.trim()));
+      .filter((e) => matchesSheetTerm(e, term));
     return groupFormulaEntries(kept, tickets);
   }, [entries, filter, term, tickets]);
 
@@ -106,7 +98,7 @@ export function FormulaSheet({ tickets, entries, onJumpToEntry }: FormulaSheetPr
               type="search"
               value={term}
               onChange={(e) => setTerm(e.target.value)}
-              placeholder="Euler, Mealy, Dijkstra..."
+              placeholder={`${SHEET_SEARCH_EXAMPLES.slice(0, 3).join(', ')}...`}
               aria-label="Search the formula and theorem sheet"
               className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
             />
@@ -133,9 +125,15 @@ export function FormulaSheet({ tickets, entries, onJumpToEntry }: FormulaSheetPr
           ticket carries at least one of each, so both of those views still hold {cardsByKind} cards while
           the entry count changes. To get to one rule, type words in the <b>search box</b> beside the{' '}
           <b>{shown} of {entries.length} entries shown</b> counter: a line survives only if it contains
-          every word you typed, and the counter tells you how many lines survived — try <b>Euler</b>,{' '}
-          <b>Mealy</b>, <b>Dijkstra</b>, or two words together like <b>Euler formula</b>. If the counter
-          reaches <b>0 of {entries.length}</b> the sheet holds no line phrased with that word, and{' '}
+          every word you typed, and the counter tells you how many lines survived — try{' '}
+          {SHEET_SEARCH_EXAMPLES.map((example, i) => (
+            <React.Fragment key={example}>
+              <b>{example}</b>
+              {i < SHEET_SEARCH_EXAMPLES.length - 1 ? ', ' : ' '}
+            </React.Fragment>
+          ))}
+          or two words together like <b>Euler formula</b>. If the counter reaches{' '}
+          <b>0 of {entries.length}</b> the sheet holds no line phrased with those words, and{' '}
           <b>Clear search</b> puts the whole sheet back. When a line is too thin to reconstruct the answer from,
           press <b>Open Ticket NN · Qn</b> under it — the Study Guide opens that ticket and lands on that
           question with the full definition, proof and worked solution. For self-testing press{' '}

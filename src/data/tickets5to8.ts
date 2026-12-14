@@ -485,6 +485,20 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
               'For ANY complete DFA M = (S, I, f, s₀, F), swapping F with S \\ F immediately yields a DFA for the complement language I* \\ L(M)!',
           },
           {
+            type: 'theorem',
+            title: 'Myhill–Nerode Minimisation: When a DFA Is Already the Smallest',
+            statement:
+              'Call two reachable states EQUIVALENT if every suffix z ∈ I* either accepts from both or rejects from both, and DISTINGUISHABLE if some z sends exactly one of them into F. Splitting the reachable states into blocks of equivalent states yields a DFA with exactly one state per block, and no DFA for the same language can use fewer states — so the block count IS the minimum, and a machine that already sits at that count has nothing left to reduce.',
+            proof: [
+              'Seed the split with two blocks: F and S \\ F. The empty suffix already separates them, so an accepting state can never merge with a rejecting one.',
+              'Refine: inside any block, take two states and look at where a single symbol a sends them. If those successors sit in DIFFERENT blocks, split them apart. The split is never cosmetic — a suffix z that separates the two successors makes the word az separate the original pair.',
+              'Repeat the pass until a whole sweep splits nothing. Every block left holds states with identical accepted-continuation sets, and two states in different blocks differ on some suffix by construction.',
+              'Read the same pass backwards to reduce: make one state per block, point its arrows at the blocks the old arrows landed in, and mark a block accepting when it lies inside F. Nothing about L(M) changes — you only deleted distinctions the language never used.',
+              'Now count on the ticket machine for L₁ = {w ends in "01"}: λ, 0 and 01 reach s₀, s₁, s₂, and they are pairwise distinguishable — appending "1" turns 0 into the accepted word 01 while λ becomes 1, which is rejected, and the empty suffix accepts 01 but rejects both λ and 0. Three mutually separable words force three states, so the 3-state construction above is minimal and no shrinking pass exists to run.',
+              'Two habits keep the count honest: delete states no word reaches from s₀ first (they never change L(M) but an examiner counts them), and re-run the split pass on your own table — the DFA tab of the FSM lab performs both on an editable transition table and reports the equivalence rounds live, so toggling one arrow re-checks the size instead of trusting the memo.',
+            ],
+          },
+          {
             type: 'callout',
             label: 'Exam Strategy',
             items: [
@@ -644,6 +658,8 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
           {
             type: 'definition',
             title: 'Minimum Spanning Tree (MST): Kruskal’s Algorithm vs. Reverse-Delete (Course Supplement)',
+            formula:
+              'MST: T ⊆ E with |T| = n − 1, zero cycles, minimise Σ w(e)   ·   Kruskal: sort edges ASCENDING, O(|E| log |E|)   ·   Reverse-Delete: sort DESCENDING, drop the heaviest safe edge   ·   Figure S7.1 → 3 + 4 + 4 + 6 + 7 = 24',
             body: 'Given a connected weighted graph G = (V, E, w) with n vertices, a Minimum Spanning Tree is a spanning tree T ⊆ E (having exactly n − 1 edges and zero cycles) minimizing total edge weight ∑_{e∈T} w(e). Two classical greedy algorithms construct an MST:',
             bullets: [
               'Kruskal’s Algorithm (Bottom-Up): Sort edges in ASCENDING order of weight. Repeatedly add the cheapest edge that does NOT create a cycle until n − 1 edges are chosen.',

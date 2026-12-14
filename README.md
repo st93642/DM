@@ -48,10 +48,11 @@ all content is static data in `src/data`, and every diagram is inline SVG.
   answer on paper, then reveals the model answers for self-grading. Coverage chips and
   a readiness line show which tickets are still untouched; the attempt log and the
   in-progress draw survive a reload or a tab switch.
-- **Formula & theorem sheet** — 24 definition formulas + 20 theorem statements collected
+- **Formula & theorem sheet** — 25 definition formulas + 21 theorem statements collected
   automatically from the ticket answers (every one of the 12 tickets contributes), in two printable
-  columns with a blur "recall mode". Each entry carries an **Open Ticket NN · Qn** button that jumps to
-  the full worked answer behind it.
+  columns with a blur "recall mode" and a search box that keeps a line only when every typed word
+  appears in it (the example words it prints are checked against the collected entries by the test
+  suite). Each entry carries an **Open Ticket NN · Qn** button that jumps to the full worked answer behind it.
   The same sheet is the first section of the exported standalone `.html`, where each entry links to the
   answer it came from.
 - **Light / dark / follow-system theme** — printed and PDF-exported pages always

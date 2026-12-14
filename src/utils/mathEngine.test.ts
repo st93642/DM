@@ -77,7 +77,12 @@ import {
   type NfaSpec,
 } from './mathEngine';
 import { buildStandaloneExamHtml } from './htmlExporter';
-import { collectFormulaEntries, groupFormulaEntries } from './formulaSheet';
+import {
+  SHEET_SEARCH_EXAMPLES,
+  collectFormulaEntries,
+  groupFormulaEntries,
+  matchesSheetTerm,
+} from './formulaSheet';
 import {
   clock,
   isExamAttempt,
@@ -474,17 +479,21 @@ test('buildStandaloneExamHtml exports complete offline HTML with Dark Mode, cour
   assert.ok(html.includes('id="tp-16"'));
   assert.ok(html.includes('id="tp-30"'));
   assert.ok(html.includes('id="formula-sheet"'));
-  assert.ok(html.includes('Formula &amp; Theorem Sheet (44)'));
-  assert.equal((html.match(/class="sheet-kind"/g) || []).length, 44);
+  assert.ok(html.includes('Formula &amp; Theorem Sheet (46)'));
+  assert.equal((html.match(/class="sheet-kind"/g) || []).length, 46);
   // Every entry links to the answer it was collected from, and no link may be dead.
-  assert.equal((html.match(/class="sheet-jump"/g) || []).length, 44);
+  assert.equal((html.match(/class="sheet-jump"/g) || []).length, 46);
   const sheetTargets = Array.from(
     html.matchAll(/class="sheet-jump" href="#([^"]+)"/g),
     (m) => m[1]
   );
-  assert.equal(sheetTargets.length, 44);
+  assert.equal(sheetTargets.length, 46);
   assert.ok(sheetTargets.includes('t10-q2'), 'Ticket 10 Q2 entry must link to its worked answer');
   assert.ok(sheetTargets.includes('t8-q1'), 'Ticket 8 Q1 entry must link to its worked answer');
+  assert.ok(sheetTargets.includes('t6-q2'), 'Ticket 6 Q2 minimisation rule must link to its answer');
+  assert.ok(sheetTargets.includes('t7-q1'), 'Ticket 7 Q1 MST formula must link to its answer');
+  assert.ok(html.includes('Myhill–Nerode Minimisation'));
+  assert.ok(html.includes('O(|E| log |E|)'));
   for (const target of sheetTargets) {
     assert.ok(html.includes(`id="${target}"`), `sheet link #${target} has no target in the document`);
   }
@@ -1348,9 +1357,9 @@ test('Formula sheet collects every definition formula and theorem statement from
   const formulas = entries.filter((e) => e.kind === 'formula');
   const rules = entries.filter((e) => e.kind === 'rule');
 
-  assert.equal(entries.length, 44);
-  assert.equal(formulas.length, 24);
-  assert.equal(rules.length, 20);
+  assert.equal(entries.length, 46);
+  assert.equal(formulas.length, 25);
+  assert.equal(rules.length, 21);
 
   // Every entry must point back at real content and carry something printable.
   const ticketById = new Map(EXAM_TICKETS.map((t) => [t.id, t]));
@@ -1409,10 +1418,41 @@ test('Formula sheet collects every definition formula and theorem statement from
 
   // Filtering the same way the sheet UI does leaves only the requested kind.
   const onlyRules = groupFormulaEntries(rules, EXAM_TICKETS);
-  assert.equal(onlyRules.reduce((n, g) => n + g.entries.length, 0), 20);
+  assert.equal(onlyRules.reduce((n, g) => n + g.entries.length, 0), 21);
   const onlyFormulas = groupFormulaEntries(formulas, EXAM_TICKETS);
-  assert.equal(onlyFormulas.reduce((n, g) => n + g.entries.length, 0), 24);
+  assert.equal(onlyFormulas.reduce((n, g) => n + g.entries.length, 0), 25);
   assert.equal(groupFormulaEntries([], EXAM_TICKETS).length, 0);
+});
+
+test('The cram sheet collects every search example, including one for every ticket, and filters with AND', () => {
+  const entries = collectFormulaEntries(EXAM_TICKETS);
+
+  // A suggestion that returns nothing tells the student the sheet lacks a theorem it has, so the
+  // printed examples are pinned to the collector instead of being typed out by hand.
+  for (const example of SHEET_SEARCH_EXAMPLES) {
+    const hits = entries.filter((e) => matchesSheetTerm(e, example));
+    assert.ok(hits.length > 0, `the sheet suggests "${example}" but no entry matches it`);
+  }
+
+  // Ticket 6 Q2 is pinned by content: the rule must name Myhill–Nerode and state the block count,
+  // because the search box invites students to type exactly that word.
+  const t6 = entries.filter((e) => e.ticketId === 6 && e.questionNumber === 2);
+  const minimise = t6.find((e) => e.kind === 'rule' && e.label.includes('Myhill–Nerode'));
+  assert.ok(minimise, 'Ticket 6 Q2 must put the Myhill–Nerode minimisation rule on the sheet');
+  assert.equal(minimise!.questionNumber, 2);
+  assert.ok(minimise!.text.includes('one state per block'));
+  assert.ok(minimise!.text.toLowerCase().includes('distinguishable'));
+  const t7 = entries.find((e) => e.ticketId === 7 && e.label.startsWith('Minimum Spanning Tree'));
+  assert.ok(t7, 'the MST definition must reach the sheet');
+  assert.ok(t7!.text.includes('|T| = n − 1'), 'the MST formula must carry the edge count');
+  assert.ok(t7!.text.includes('O(|E| log |E|)'), 'the MST formula must carry the sort cost');
+  assert.ok(t7!.text.includes('3 + 4 + 4 + 6 + 7 = 24'), 'the MST formula must carry the course total');
+
+  // The term filter is an AND over words, and empty input keeps the whole sheet.
+  assert.equal(entries.filter((e) => matchesSheetTerm(e, 'Euler formula')).length, 1);
+  assert.ok(entries.filter((e) => matchesSheetTerm(e, 'Euler')).length >= 3);
+  assert.equal(entries.filter((e) => matchesSheetTerm(e, '   ')).length, entries.length);
+  assert.equal(entries.filter((e) => matchesSheetTerm(e, 'Euler zzzqqq')).length, 0);
 });
 
 test('Max-flow workbench replays all three course augmenting-path traces and certifies each min cut', () => {
