@@ -88,6 +88,7 @@ import {
   isExamAttempt,
   isExamSession,
   lastGradeMap,
+  paceOf,
   summarizeAttempts,
   type ExamAttempt,
 } from './examStats';
@@ -1350,6 +1351,59 @@ test('Exam self-test stats: clock formatting, latest grade per ticket, readiness
   assert.equal(isExamSession({ ticketId: 4, seconds: 120, running: true, target: 60 }), false);
   assert.equal(isExamSession({ seconds: 120, revealed: false, running: true, target: 60 }), false);
   assert.equal(isExamSession(null), false);
+
+  // Per-question ticks ride along with the session, and a pre-tick record still resumes.
+  assert.equal(
+    isExamSession({
+      ticketId: 4,
+      seconds: 120,
+      revealed: false,
+      running: true,
+      target: 60,
+      done: { 't4-q1': 61 },
+    }),
+    true
+  );
+});
+
+test('Exam Mode pace splits the stopwatch into per-question writing times', () => {
+  // Tap order, not question order: the splits are gaps between consecutive readings.
+  const pace = paceOf({ 't2-q3': 660, 't2-q1': 120, 't2-q2': 300 }, ['t2-q1', 't2-q2', 't2-q3'], 45);
+  assert.deepEqual(pace.ids, ['t2-q1', 't2-q2', 't2-q3']);
+  assert.deepEqual(pace.splits, [120, 180, 360]);
+  assert.equal(pace.doneCount, 3);
+  assert.equal(pace.totalQuestions, 3);
+  assert.equal(pace.spent, 660);
+  assert.equal(pace.average, 220);
+  assert.equal(pace.left, 45 * 60 - 660);
+  assert.equal(pace.budget, null, 'nothing left to write means no per-answer budget');
+
+  // Two of three ticked at a 45-minute target, spending 15:40 of the 30 minutes allowed for them.
+  const part = paceOf({ 't2-q1': 1000, 't2-q2': 1900 }, ['t2-q1', 't2-q2', 't2-q3'], 45);
+  assert.deepEqual(part.splits, [1000, 900]);
+  assert.equal(part.spent, 1900);
+  assert.equal(part.average, 950);
+  assert.equal(part.left, 45 * 60 - 1900);
+  assert.equal(part.budget, 45 * 60 - 1900, 'the whole remainder belongs to the last answer');
+  assert.ok(part.average > part.budget!, 'this run is over pace and the strip must say so');
+
+  // Nothing ticked yet: every reading is zero and the target is intact.
+  const fresh = paceOf({}, ['t2-q1', 't2-q2'], 60);
+  assert.deepEqual(fresh.ids, []);
+  assert.equal(fresh.spent, 0);
+  assert.equal(fresh.average, 0);
+  assert.equal(fresh.left, 3600);
+  assert.equal(fresh.budget, 1800);
+
+  // A tick past the target leaves nothing, and it never goes negative.
+  const late = paceOf({ 't9-q1': 46 * 60 }, ['t9-q1', 't9-q2'], 45);
+  assert.equal(late.left, 0);
+  assert.equal(late.budget, 0);
+
+  // Junk in stored data must not create a phantom tick.
+  const junk = paceOf({ 't9-q1': NaN, 't9-q2': 300 }, ['t9-q1', 't9-q2'], 45);
+  assert.deepEqual(junk.ids, ['t9-q2']);
+  assert.equal(junk.doneCount, 1);
 });
 
 test('Formula sheet collects every definition formula and theorem statement from the 12 tickets', () => {

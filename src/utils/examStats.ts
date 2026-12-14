@@ -32,6 +32,8 @@ export interface ExamSession {
   revealed: boolean;
   running: boolean;
   target: number;
+  /** questionId -> stopwatch reading when the student tapped "Done" for that answer. */
+  done?: Record<string, number>;
 }
 
 export function isExamSession(value: unknown): value is ExamSession {
@@ -52,6 +54,50 @@ export function clock(totalSeconds: number): string {
   const m = Math.floor(clamped / 60);
   const s = clamped % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+/** Seconds spent on each question, taken in the order the taps were made. */
+export interface QuestionPace {
+  /** Ticked question ids, earliest tap first. */
+  ids: string[];
+  /** One entry per ticked question, in the same order: the gap from the previous tick. */
+  splits: number[];
+  doneCount: number;
+  totalQuestions: number;
+  /** Elapsed reading of the last tick — the span spent on everything ticked so far. */
+  spent: number;
+  /** `spent / doneCount`, 0 while nothing is ticked. */
+  average: number;
+  /** Seconds of the target still unused after the last tick. */
+  left: number;
+  /** `left / (totalQuestions - doneCount)`, null once every question is ticked. */
+  budget: number | null;
+}
+
+export function paceOf(
+  ticks: Record<string, number>,
+  questionIds: string[],
+  targetMinutes: number
+): QuestionPace {
+  const ordered = questionIds
+    .filter((id) => Number.isFinite(ticks[id]))
+    .map((id) => ({ id, at: Math.max(0, ticks[id]) }))
+    .sort((a, b) => a.at - b.at);
+  const splits = ordered.map((entry, i) => (i === 0 ? entry.at : entry.at - ordered[i - 1].at));
+  const spent = ordered.length ? ordered[ordered.length - 1].at : 0;
+  const doneCount = ordered.length;
+  const remaining = questionIds.length - doneCount;
+  const left = Math.max(0, targetMinutes * 60 - spent);
+  return {
+    ids: ordered.map((entry) => entry.id),
+    splits,
+    doneCount,
+    totalQuestions: questionIds.length,
+    spent,
+    average: doneCount ? spent / doneCount : 0,
+    left,
+    budget: remaining > 0 ? left / remaining : null,
+  };
 }
 
 /** History is newest-first, so the first hit per ticket is the latest grade. */

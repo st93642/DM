@@ -45,9 +45,11 @@ all content is static data in `src/data`, and every diagram is inline SVG.
   editable capacities, a min-cut certificate, and self-grading for your own flow and your own
   cut). Step-by-step playback with per-step annotations.
 - **Exam Mode** — draws one random ticket, runs a 45/60/90-minute stopwatch while you
-  answer on paper, then reveals the model answers for self-grading. Coverage chips and
-  a readiness line show which tickets are still untouched; the attempt log and the
-  in-progress draw survive a reload or a tab switch.
+  answer on paper, then reveals the model answers for self-grading. Tapping **Mark done** beside a
+  question stamps the stopwatch, and the pace line then reports the writing time per answer, the
+  average, and whether the remaining minutes still cover the unwritten answers. Coverage chips and
+  a readiness line show which tickets are still untouched; the attempt log, the in-progress draw and
+  its per-question ticks survive a reload or a tab switch.
 - **Formula & theorem sheet** — 25 definition formulas + 21 theorem statements collected
   automatically from the ticket answers (every one of the 12 tickets contributes), in two printable
   columns with a blur "recall mode" and a search box that keeps a line only when every typed word

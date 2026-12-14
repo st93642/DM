@@ -7,6 +7,7 @@ import {
   isExamAttempt,
   isExamSession,
   lastGradeMap,
+  paceOf,
   summarizeAttempts,
   type ExamAttempt,
   type ExamGrade,
@@ -73,6 +74,13 @@ export function ExamMode({
   const [seconds, setSeconds] = useState<number>(() => resumed?.seconds ?? 0);
   const [running, setRunning] = useState<boolean>(() => resumed?.running ?? false);
   const [target, setTarget] = useState<number>(() => resumed?.target ?? 45);
+  const [done, setDone] = useState<Record<string, number>>(() => {
+    const clean: Record<string, number> = {};
+    for (const [id, at] of Object.entries(resumed?.done ?? {})) {
+      if (Number.isFinite(at) && at >= 0) clean[id] = at;
+    }
+    return clean;
+  });
 
   useEffect(() => {
     if (!running) return;
@@ -94,12 +102,19 @@ export function ExamMode({
         window.localStorage.removeItem(SESSION_STORAGE_KEY);
         return;
       }
-      const session: ExamSession = { ticketId: drawnId, seconds, revealed, running, target };
+      const session: ExamSession = {
+        ticketId: drawnId,
+        seconds,
+        revealed,
+        running,
+        target,
+        done,
+      };
       window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
     } catch {
       // Ignore storage write errors
     }
-  }, [drawnId, seconds, revealed, running, target]);
+  }, [drawnId, seconds, revealed, running, target, done]);
 
   const drawn = useMemo(
     () => tickets.find((t) => t.id === drawnId) ?? null,
@@ -119,6 +134,15 @@ export function ExamMode({
     setRevealed(false);
     setSeconds(0);
     setRunning(true);
+    setDone({});
+  };
+
+  const startTicket = (ticketId: number) => {
+    setDrawnId(ticketId);
+    setRevealed(false);
+    setSeconds(0);
+    setRunning(true);
+    setDone({});
   };
 
   const stopAndClear = () => {
@@ -126,6 +150,16 @@ export function ExamMode({
     setRevealed(false);
     setRunning(false);
     setSeconds(0);
+    setDone({});
+  };
+
+  const tick = (questionId: string) => {
+    setDone((prev) => {
+      const next = { ...prev };
+      if (questionId in next) delete next[questionId];
+      else next[questionId] = seconds;
+      return next;
+    });
   };
 
   const grade = (value: ExamGrade) => {
@@ -137,6 +171,11 @@ export function ExamMode({
   };
 
   const overTarget = seconds >= target * 60;
+  const pace = drawn ? paceOf(done, drawn.questions.map((q) => q.id), target) : null;
+  const numberById = new Map(
+    drawn ? drawn.questions.map((q) => [q.id, q.number] as const) : []
+  );
+  const unwritten = pace ? pace.totalQuestions - pace.doneCount : 0;
 
   return (
     <div className="space-y-6">
@@ -220,12 +259,7 @@ export function ExamMode({
               <button
                 key={t.id}
                 type="button"
-                onClick={() => {
-                  setDrawnId(t.id);
-                  setRevealed(false);
-                  setSeconds(0);
-                  setRunning(true);
-                }}
+                onClick={() => startTicket(t.id)}
                 title={g ? `Last attempt: ${GRADE_LABELS[g]}` : 'Not attempted yet'}
                 className={`rounded-md border px-2 py-1 text-xs font-semibold transition ${
                   drawn?.id === t.id
@@ -253,7 +287,13 @@ export function ExamMode({
           <b>Draw a random ticket</b>: a tap starts a timed attempt on that ticket immediately, so write
           nothing until you have picked. Chip colours are your last grade — teal recalled, amber
           partial, rose missed, grey never attempted. <b>Run / Pause</b> only controls the stopwatch and
-          stays greyed until a ticket is on the table. Answer all three questions on paper, then press{' '}
+          stays greyed until a ticket is on the table. As you finish each answer on paper, press{' '}
+          <b>Mark done</b> beside that question — it stamps the current reading, and the <b>Pace:</b>{' '}
+          strip under the question list splits your time per answer and says what each unwritten answer
+          can still afford; the strip turns red while your average is slower than that. Press the teal{' '}
+          <b>Marked</b> button again to drop a tick, and the ticks survive a reload along with the rest of
+          the attempt — <b>Draw another ticket</b> or <b>Clear</b> wipes them. Answer all three questions
+          on paper, then press{' '}
           <b>Reveal model answers</b> (it stops the clock and opens the full ticket below) and mark
           yourself <b>Recalled</b>, <b>Partial</b> or <b>Missed</b> — one tap logs the attempt at the
           elapsed time under <b>Recent attempts</b>. <b>Clear</b> takes the ticket off the table without
@@ -323,11 +363,58 @@ export function ExamMode({
                   <span className="ml-auto rounded-full bg-slate-200 px-2 py-0.5 text-2xs font-semibold text-slate-700 uppercase dark:bg-slate-800 dark:text-slate-300">
                     {q.kind} · {q.estimatedPages.toFixed(1)} pp
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => tick(q.id)}
+                    className={`rounded-lg border px-2.5 py-1 text-2xs font-semibold transition ${
+                      q.id in done
+                        ? 'border-teal-300 bg-teal-600 text-white hover:bg-teal-700 dark:border-teal-700'
+                        : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    {q.id in done ? `Marked ${clock(done[q.id])} — undo` : 'Mark done'}
+                  </button>
                 </div>
                 <p className="mt-2 text-sm leading-6 text-slate-700 dark:text-slate-300">{q.summary}</p>
               </li>
             ))}
           </ol>
+
+          {pace && pace.doneCount > 0 && (
+            <div
+              className={`mt-3 rounded-lg border px-4 py-3 text-xs leading-relaxed print:hidden ${
+                pace.budget !== null && pace.average > pace.budget
+                  ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-300'
+              }`}
+            >
+              <b className="text-slate-900 dark:text-slate-100">Pace:</b>{' '}
+              {pace.ids.map((id, i) => (
+                <span key={id}>
+                  {i > 0 && <span> · </span>}Q{numberById.get(id)} wrote in {clock(pace.splits[i])}
+                </span>
+              ))}{' '}
+              — averaging {clock(pace.average)} per answer.
+              {pace.budget === null ? (
+                <>
+                  {' '}
+                  All {pace.totalQuestions} ticked at {clock(pace.spent)}, which leaves{' '}
+                  {clock(pace.left)} of your {target}:00 target spare for checking.
+                </>
+              ) : (
+                <>
+                  {' '}
+                  {clock(pace.left)} remains for the {unwritten}{' '}
+                  {unwritten === 1 ? 'answer' : 'answers'} not written yet — {clock(pace.budget)} each,
+                  so you are running{' '}
+                  {pace.average <= pace.budget
+                    ? `${clock(pace.budget - pace.average)} under`
+                    : `${clock(pace.average - pace.budget)} over`}{' '}
+                  that pace per answer.
+                </>
+              )}
+            </div>
+          )}
 
           <div className="mt-5 flex flex-wrap items-center gap-2 print:hidden">
             {!revealed ? (
