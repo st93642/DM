@@ -232,7 +232,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
     {
       id: 'spatial3d',
       label: '3D Polyhedra & Graphs',
-      subtitle: 'Three.js · 11 Models + Yours · Duals & Circuits',
+      subtitle: `Three.js · ${Object.keys(SPATIAL_GRAPH_MODELS).length} Models + Yours · Duals & Circuits`,
       icon: <Box className="h-4 w-4" />,
     },
     {
@@ -376,7 +376,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
           </p>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
+            <div className="sm:col-span-2">
               <label htmlFor="tm-program" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Select Turing Machine Program (Includes Official Exam Supplements)
               </label>
@@ -942,7 +942,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
           ) : (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div>
+                <div className="sm:col-span-2">
                   <label htmlFor="mealy-select" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Mealy Finite-State Machine (With Output)
                   </label>

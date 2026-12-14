@@ -342,7 +342,7 @@ export function GraphPropertiesLab({
             exactly what you paste into the <b>Havel–Hakimi Degree Tester</b> above.
           </p>
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="min-w-0 flex-1 sm:max-w-md">
+            <div className="min-w-[16rem] flex-1 sm:max-w-md">
               <label htmlFor="sandbox-graph" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Select Course Graph ({preset.ticketRef})
               </label>
@@ -854,7 +854,7 @@ export function GraphPropertiesLab({
         /* PLANE MAP & DUAL WORKBENCH */
         <div className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="min-w-0 flex-1 sm:max-w-md">
+            <div className="min-w-[16rem] flex-1 sm:max-w-md">
               <label htmlFor="plane-graph" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Select Course Drawing ({planePreset.ticketRef})
               </label>
