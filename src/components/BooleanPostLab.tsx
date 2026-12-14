@@ -148,6 +148,28 @@ export function BooleanPostLab() {
         </div>
       </div>
 
+      <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+        <b className="text-slate-900 dark:text-slate-100">What to do:</b> every card on this page reads
+        from one 8-bit vector, so decide your f first. Load a course function in{' '}
+        <b>Course Function Preset</b> (the dropdown switches itself to <b>Custom Truth Vector α(f)</b>{' '}
+        the moment you touch a bit), or flip the bits by hand — each of the eight chips prints its xyz
+        row above its value, in the same order as the map’s m0…m7 numbering, so x is the leading bit.{' '}
+        <b>Invert ¬f</b> replaces f by its negation, <b>Load Dual f*</b> replaces it by the dual vector,
+        and <b>Reset</b> returns to the first preset. Then read back what the engine computed: <b>α(f)
+        = (…)</b> in the bar header, the <b>Zhegalkin Polynomial (ANF)</b> with its degree, <b>PDNF</b>{' '}
+        built from the 1-rows and <b>PCNF</b> from the 0-rows, <b>Dual Vector α(f*)</b>, and{' '}
+        <b>Essential Variables</b> — a variable reported <b>Dummy</b> is one you may drop from any
+        formula for f, which is the quickest way to see that a shorter expression exists. In the{' '}
+        <b>Pascal XOR Triangle</b> the highlighted <b>Coeff</b> column is the ANF coefficient for the
+        monomial named on the left (1, z, y, yz, x, xz, xy, xyz) and the <b>XOR Row</b> beside it is the
+        chain of pairwise XORs that walks down to that coefficient — copy the left column, not the
+        triangle’s edges. The five <b>Post Class Membership</b> chips state whether this f lies in T₀
+        (f(0)=0), T₁ (f(1)=1), S (self-dual), M (monotone) and L (degree ≤ 1); write those five verdicts
+        before arguing about any basis. The two workbenches below carry their own instructions:{' '}
+        <b>lay blocks on the Karnaugh map</b> to minimise, and <b>tap function chips in the basis
+        checker</b> to test completeness.
+      </p>
+
       {/* Interactive Truth Vector Bar */}
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/60">
         <div className="flex flex-wrap items-center justify-between gap-2">

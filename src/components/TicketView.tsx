@@ -312,6 +312,26 @@ export function TicketView({
         </h2>
       </header>
 
+      <p className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 print:hidden dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+        <b className="text-slate-900 dark:text-slate-100">What to do:</b> work the ticket in exam order,
+        Q1 → Q3. The line above each question says whether it is a <b>Theoretical</b> question or a{' '}
+        <b>Practical Worked Solution</b> and how many handwritten pages it is expected to cost — that is
+        the length to aim for on paper. Every question is built from the same blocks: <b>Key
+        Definition</b> (copy the formula box verbatim), <b>Key Rule &amp; Proof</b> (the numbered proof
+        you reproduce), <b>Worked Example</b> (Setup → steps → Conclusion), <b>Step-by-Step Practical
+        Solution</b> (each step&apos;s math line, then the boxed <b>Final Answer</b>), tables and figures
+        in the course&apos;s own notation, and an <b>Exam Strategy</b>, <b>Common Pitfall</b> or{' '}
+        <b>Engineering Application</b> card. Read only the question summary first, write the answer cold,
+        then compare line by line — the block where you diverge is the one to rewrite tomorrow. Tap{' '}
+        <b>Mark Studied</b> on a question you can now do from memory: it becomes <b>Studied</b>, drives
+        the counter in the header (<b>x / 3 questions studied</b>) and the <b>Exam Readiness</b> bar at
+        the top of the ticket sidebar, and is kept on this device only. Where a question has a bench, the
+        button names its destination (<b>Open 3D Graph Lab</b>, <b>Open Boolean / Post Lab</b>,{' '}
+        <b>Open Graph Metrics Lab</b>, <b>Open Turing Machine Lab</b>, <b>Open DFA &amp; Mealy Lab</b>,{' '}
+        <b>Open Logic Gates Lab</b>, <b>Open Dijkstra / Flow Lab</b>) so you can re-run the computation
+        instead of trusting the printed numbers.
+      </p>
+
       {/* Questions */}
       <div className="divide-y divide-slate-200 dark:divide-slate-800">
         {visibleQuestions.map((question) => {

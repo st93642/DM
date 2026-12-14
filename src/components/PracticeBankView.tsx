@@ -210,6 +210,24 @@ export function PracticeBankView({
             </button>
           </div>
         </div>
+
+        <p className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+          <b className="text-slate-900 dark:text-slate-100">What to do:</b> this is the test sheet, so
+          answer before you unfold. Narrow the list with the search box and the five chips (<b>all /
+          logic / sets / graphs / automata</b>) at the top of the sidebar, then open one problem with{' '}
+          <b>Show Step-by-Step Solution</b> — the card prints the prompt and its figure, then a{' '}
+          <b>Quick Answer</b> line, and only after that the worked blocks (theorem proofs, numbered
+          steps with their math lines, matrices and truth tables, the boxed <b>Final Answer</b>).{' '}
+          <b>Show All Solutions</b> opens every problem at once for marking and <b>Hide All</b> puts them
+          back; the button on a single card toggles to <b>Hide Step-by-Step Solution</b> while it is
+          open. Tap <b>Mark Solved</b> once you can reproduce the answer cold — it becomes{' '}
+          <b>Completed</b>, feeds the <b>Practice Progress</b> bar and the <b>Solved</b> labels in the
+          sidebar list, and stays on this device. The <b>Ticket NN</b> chips on the right of each card
+          jump to the ticket holding the theory behind that problem, and <b>Try in Interactive Lab</b>{' '}
+          appears only on problems that have a bench to re-run. The line above each title gives the
+          problem number, its source note and its category, so you can tell the December sheet&apos;s
+          Section A from the worked Section B answers.
+        </p>
       </section>
 
       {problems.length === 0 ? (

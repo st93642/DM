@@ -321,6 +321,26 @@ export function GraphPropertiesLab({
 
       {mode === 'sandbox' ? (
         <>
+          <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+            <b className="text-slate-900 dark:text-slate-100">What to do:</b> this is the colouring and
+            metrics desk. Pick one of the six course graphs in <b>Select Course Graph</b> — the label
+            prints the ticket it comes from, and switching wipes your paint and moves the distance
+            origin to the first vertex. Two tools share the plate: <b>Paint Coloring</b> (default) and
+            <b> Inspect d(u, v)</b>. In paint mode choose a brush <b>C1 (Blue) … C4 (Rose)</b> and click
+            vertices; a second click on a painted vertex with the same brush erases it, and the reading
+            at the right of the brush row either counts <b>edge conflicts</b> (drawn as red dashed
+            edges) or confirms a <b>Valid k-coloring</b> and compares it with χ(G). <b>Welsh–Powell
+            Auto-Color</b> drops a greedy colouring on the plate — an upper bound, not a proof that
+            fewer colours are impossible — and <b>Clear</b> empties it. In <b>Inspect d(u, v)</b>{' '}
+            clicking any vertex makes it the origin, every label under the plate becomes d(origin, v),
+            and centre vertices keep their eccentricity in green. Then read the four cards under the
+            plate (|V| and |E| with ∑d(v) = 2|E|, rad ≤ diam ≤ 2·rad, Center and Periphery, Euler status
+            with χ(G)) and switch the table below between <b>Distance d(u,v) &amp; e(v)</b> (★ marks a
+            centre vertex), <b>Adjacency A</b>, <b>2-Step Walks A²</b> — the cell (u, v) counts u → v
+            walks of length 2 and the diagonal reads d(u) — and <b>Incidence B</b>, which has one column
+            per edge plus a <b>d(v)</b> audit column. The <b>Degree seq</b> printed beside those tabs is
+            exactly what you paste into the <b>Havel–Hakimi Degree Tester</b> above.
+          </p>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0 flex-1 sm:max-w-md">
               <label htmlFor="sandbox-graph" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">

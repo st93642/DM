@@ -245,11 +245,19 @@ export function ExamMode({
           })}
         </div>
 
-        <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
-          A tap starts a timed attempt on that ticket immediately, so write nothing until you have
-          picked. Chip colours are your last grade: teal recalled, amber partial, rose missed, grey
-          never attempted. “Run / Pause” only controls the stopwatch and stays greyed until a ticket
-          is on the table — use “Draw a random ticket” for an unsorted draw.
+        <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 print:hidden dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+          <b className="text-slate-900 dark:text-slate-100">What to do:</b> choose a time budget first —{' '}
+          <b>45m</b>, <b>60m</b> or <b>90m</b> beside <b>Exam target (tap to change)</b>. The course
+          material states no exam duration, so these are self-imposed practice targets; the clock turns
+          red once you pass it. Then either tap a chip in <b>Ticket coverage</b> or press{' '}
+          <b>Draw a random ticket</b>: a tap starts a timed attempt on that ticket immediately, so write
+          nothing until you have picked. Chip colours are your last grade — teal recalled, amber
+          partial, rose missed, grey never attempted. <b>Run / Pause</b> only controls the stopwatch and
+          stays greyed until a ticket is on the table. Answer all three questions on paper, then press{' '}
+          <b>Reveal model answers</b> (it stops the clock and opens the full ticket below) and mark
+          yourself <b>Recalled</b>, <b>Partial</b> or <b>Missed</b> — one tap logs the attempt at the
+          elapsed time under <b>Recent attempts</b>. <b>Clear</b> takes the ticket off the table without
+          erasing the log; <b>Clear log</b> erases every stored attempt.
         </p>
 
         {/* Readiness line */}
