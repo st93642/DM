@@ -6,6 +6,7 @@ import {
   allocationOf,
   attemptPace,
   clock,
+  digestPace,
   isExamAttempt,
   isExamSession,
   lastGradeMap,
@@ -128,6 +129,7 @@ export function ExamMode({
     () => summarizeAttempts(history, tickets.map((t) => t.id)),
     [history, tickets]
   );
+  const digest = useMemo(() => digestPace(history, tickets), [history, tickets]);
 
   const draw = () => {
     const pool = tickets.filter((t) => t.id !== drawnId);
@@ -515,6 +517,28 @@ export function ExamMode({
             without any tick is the only kind that shows no pace line. <b>Clear log</b> erases every
             stored attempt on this machine and resets the coverage colours.
           </p>
+          {digest.runs > 0 && (
+            <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+              <b className="text-slate-900 dark:text-slate-100">Pace digest:</b> {digest.answers}{' '}
+              {digest.answers === 1 ? 'answer' : 'answers'} measured across {digest.runs} timed{' '}
+              {digest.runs === 1 ? 'run' : 'runs'} — averaging <b>{clock(digest.average)}</b> per answer.
+              Costliest so far:{' '}
+              {digest.slowest.slice(0, 3).map((q, i) => (
+                <React.Fragment key={q.key}>
+                  {i > 0 ? '; ' : ''}
+                  <b>
+                    {q.ticketCode} Q{q.number}
+                  </b>{' '}
+                  {clock(q.average)}
+                  {q.samples > 1
+                    ? ` avg over ${q.samples} runs, worst ${clock(q.worst)}`
+                    : ' in 1 run'}
+                </React.Fragment>
+              ))}
+              . Drill it with the lab button beside that question when the ticket has one, or reopen the
+              ticket from <b>Ticket coverage</b> and try to beat the recorded time.
+            </div>
+          )}
           <ul className="mt-3 space-y-1.5">
             {history.slice(0, 10).map((a, idx) => {
               const t = tickets.find((x) => x.id === a.ticketId);

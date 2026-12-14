@@ -162,6 +162,76 @@ export function attemptPace(
   };
 }
 
+/** Only what a digest needs to name a question — `ExamTicket` satisfies it structurally. */
+export interface PaceTicket {
+  id: number;
+  code: string;
+  questions: { id: string; number: number }[];
+}
+
+export interface PaceQuestion {
+  key: string;
+  ticketCode: string;
+  number: number;
+  samples: number;
+  average: number;
+  worst: number;
+}
+
+export interface PaceDigest {
+  /** Runs that contributed at least one usable timing. */
+  runs: number;
+  answers: number;
+  average: number;
+  /** Every question that was ever timed, slowest average first. */
+  slowest: PaceQuestion[];
+}
+
+/**
+ * What the stored per-answer timings say across all runs, so the log can point at the answer that
+ * repeatedly costs the most minutes rather than only at the last attempt. Questions whose ticket or
+ * id is no longer in the deck are skipped instead of being counted as unnamed time.
+ */
+export function digestPace(history: ExamAttempt[], tickets: PaceTicket[]): PaceDigest {
+  const meta = new Map<string, { code: string; number: number }>();
+  for (const t of tickets) {
+    for (const q of t.questions) meta.set(`${t.id}:${q.id}`, { code: t.code, number: q.number });
+  }
+  const acc = new Map<string, PaceQuestion & { sum: number }>();
+  let runs = 0;
+  let answers = 0;
+  let total = 0;
+  for (const a of history) {
+    if (!a.splits) continue;
+    let counted = 0;
+    for (const [questionId, seconds] of Object.entries(a.splits)) {
+      const key = `${a.ticketId}:${questionId}`;
+      const info = meta.get(key);
+      if (!info || !Number.isFinite(seconds) || seconds <= 0) continue;
+      const cur =
+        acc.get(key) ??
+        { key, ticketCode: info.code, number: info.number, samples: 0, average: 0, worst: 0, sum: 0 };
+      cur.sum += seconds;
+      cur.samples += 1;
+      cur.worst = Math.max(cur.worst, seconds);
+      cur.average = cur.sum / cur.samples;
+      acc.set(key, cur);
+      counted += 1;
+      answers += 1;
+      total += seconds;
+    }
+    if (counted > 0) runs += 1;
+  }
+  return {
+    runs,
+    answers,
+    average: answers ? total / answers : 0,
+    slowest: Array.from(acc.values())
+      .map(({ sum: _sum, ...entry }) => entry)
+      .sort((x, y) => y.average - x.average || y.worst - x.worst),
+  };
+}
+
 /** History is newest-first, so the first hit per ticket is the latest grade. */
 export function lastGradeMap(history: ExamAttempt[]): Map<number, ExamGrade> {
   const map = new Map<number, ExamGrade>();

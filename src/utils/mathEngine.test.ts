@@ -87,6 +87,7 @@ import {
   allocationOf,
   attemptPace,
   clock,
+  digestPace,
   isExamAttempt,
   isExamSession,
   lastGradeMap,
@@ -1472,6 +1473,58 @@ test('A graded attempt keeps its per-answer writing times and names the slowest'
   assert.ok(!isExamAttempt({ ...base, splits: { 't3-q1': 'soon' } }));
   assert.ok(!isExamAttempt({ ...base, splits: { 't3-q1': -2 } }));
   assert.ok(!isExamAttempt({ ...base, splits: 'nope' }));
+});
+
+test('The pace digest averages logged timings and names the costliest answers', () => {
+  const t3 = EXAM_TICKETS.find((t) => t.id === 3);
+  const t8 = EXAM_TICKETS.find((t) => t.id === 8);
+  assert.ok(t3 && t8);
+  const a3 = t3!.questions.map((q) => q.id);
+
+  const history: ExamAttempt[] = [
+    { ticketId: 3, grade: 'partial', seconds: 2400, at: 3, splits: { [a3[0]]: 1000, [a3[1]]: 1200, [a3[2]]: 200 } },
+    { ticketId: 3, grade: 'recalled', seconds: 2000, at: 2, splits: { [a3[0]]: 800, [a3[1]]: 600 } },
+    { ticketId: 8, grade: 'missed', seconds: 3200, at: 1, splits: { [t8!.questions[0].id]: 3000 } },
+    { ticketId: 11, grade: 'recalled', seconds: 1200, at: 0 },
+  ];
+
+  const d = digestPace(history, EXAM_TICKETS);
+  assert.equal(d.runs, 3, 'a run without any tick contributes nothing');
+  assert.equal(d.answers, 6);
+  assert.equal(d.average, (1000 + 1200 + 200 + 800 + 600 + 3000) / 6);
+  assert.equal(d.slowest.length, 4, 'one entry per distinct timed question');
+  assert.ok(
+    d.slowest.every((e) => /^Ticket \d\d Q\d$/.test(`${e.ticketCode} Q${e.number}`)),
+    'digest lines must name a real ticket question'
+  );
+  assert.equal(d.slowest[0].ticketCode, 'Ticket 08');
+  assert.equal(d.slowest[0].samples, 1);
+  assert.equal(d.slowest[0].average, 3000);
+
+  const twice = d.slowest.find(
+    (e) => e.ticketCode === 'Ticket 03' && e.number === t3!.questions[0].number
+  );
+  assert.ok(twice);
+  assert.deepEqual([twice!.samples, twice!.average, twice!.worst], [2, 900, 1000]);
+
+  const avgs = d.slowest.map((e) => e.average);
+  assert.deepEqual(avgs, [...avgs].sort((x, y) => y - x), 'costliest average first');
+
+  // Nothing logged yet, and logged junk, both produce an empty digest.
+  assert.deepEqual(digestPace([], EXAM_TICKETS), { runs: 0, answers: 0, average: 0, slowest: [] });
+  const dirty = digestPace(
+    [
+      {
+        ticketId: 3,
+        grade: 'partial',
+        seconds: 10,
+        at: 1,
+        splits: { zzz: 500, [a3[0]]: 0, [a3[1]]: NaN, [a3[2]]: -4 },
+      },
+    ],
+    EXAM_TICKETS
+  );
+  assert.deepEqual([dirty.runs, dirty.answers, dirty.slowest], [0, 0, []]);
 });
 
 test('Formula sheet collects every definition formula and theorem statement from the 12 tickets', () => {
