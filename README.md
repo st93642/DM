@@ -47,7 +47,10 @@ all content is static data in `src/data`, and every diagram is inline SVG.
 - **Exam Mode** — draws one random ticket, runs a 45/60/90-minute stopwatch while you
   answer on paper, then reveals the model answers for self-grading. Tapping **Mark done** beside a
   question stamps the stopwatch, and the pace line then reports the writing time per answer, the
-  average, and whether the remaining minutes still cover the unwritten answers. Coverage chips and
+  average, and whether the remaining minutes still cover the unwritten answers. Every row also shows
+  the minutes that answer is allotted — the target split by its handwritten-page estimate, so the
+  longest answer is expected to take the most time and the pace line can say whether you spent more
+  than that. Coverage chips and
   a readiness line show which tickets are still untouched; the attempt log, the in-progress draw and
   its per-question ticks survive a reload or a tab switch.
 - **Formula & theorem sheet** — 25 definition formulas + 21 theorem statements collected

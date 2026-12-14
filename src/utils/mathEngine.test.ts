@@ -84,6 +84,7 @@ import {
   matchesSheetTerm,
 } from './formulaSheet';
 import {
+  allocationOf,
   clock,
   isExamAttempt,
   isExamSession,
@@ -1404,6 +1405,30 @@ test('Exam Mode pace splits the stopwatch into per-question writing times', () =
   const junk = paceOf({ 't9-q1': NaN, 't9-q2': 300 }, ['t9-q1', 't9-q2'], 45);
   assert.deepEqual(junk.ids, ['t9-q2']);
   assert.equal(junk.doneCount, 1);
+});
+
+test('Allocation weights the target by the handwritten-page estimates and sums to it exactly', () => {
+  // Ticket 08's real estimates (2.2 / 2.1 / 1.6 pages) against a 45-minute target = 2700 seconds.
+  const t8 = allocationOf([2.2, 2.1, 1.6], 45);
+  assert.equal(t8.reduce((a, b) => a + b, 0), 2700, 'no second of the target may go unassigned');
+  assert.ok(t8[0] > t8[1] && t8[1] > t8[2], 'the longer answer gets the longer share');
+  assert.ok(Math.abs(t8[0] / 2.2 - t8[1] / 2.1) <= 1, 'shares must stay proportional to page weight');
+
+  // Even weights divide evenly at any target.
+  assert.deepEqual(allocationOf([1, 1, 1], 45), [900, 900, 900]);
+  assert.deepEqual(allocationOf([1, 1, 1], 46), [920, 920, 920]);
+
+  // A single question owns the whole target, and an empty list allocates nothing.
+  assert.deepEqual(allocationOf([1.7], 30), [1800]);
+  assert.deepEqual(allocationOf([], 45), []);
+
+  // Every drawn ticket must be able to show three shares that add up to its target.
+  for (const ticket of EXAM_TICKETS) {
+    const shares = allocationOf(ticket.questions.map((q) => q.estimatedPages), 60);
+    assert.equal(shares.length, ticket.questions.length);
+    assert.equal(shares.reduce((a, b) => a + b, 0), 3600, `${ticket.code} shares drift off the target`);
+    assert.ok(shares.every((s) => s > 0), `${ticket.code} allocated a zero-second answer`);
+  }
 });
 
 test('Formula sheet collects every definition formula and theorem statement from the 12 tickets', () => {

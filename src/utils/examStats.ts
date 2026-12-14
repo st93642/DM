@@ -100,6 +100,28 @@ export function paceOf(
   };
 }
 
+/**
+ * The target split across questions in proportion to their handwritten-page estimates, so a
+ * 2.2-page theory answer is not budgeted like a 1.5-page computation. Whole seconds, with the
+ * leftover handed to the longest answers first, so the shares always add up to the target.
+ */
+export function allocationOf(pages: number[], targetMinutes: number): number[] {
+  if (pages.length === 0) return [];
+  const budget = Math.max(0, Math.round(targetMinutes * 60));
+  const total = pages.reduce((a, b) => a + b, 0);
+  const shares = pages.map((p) => Math.floor((budget * p) / total));
+  let rest = budget - shares.reduce((a, b) => a + b, 0);
+  const longestFirst = pages
+    .map((p, i) => [p, i] as const)
+    .sort((a, b) => b[0] - a[0])
+    .map((entry) => entry[1]);
+  for (let k = 0; rest > 0 && k < longestFirst.length; k += 1) {
+    shares[longestFirst[k]] += 1;
+    rest -= 1;
+  }
+  return shares;
+}
+
 /** History is newest-first, so the first hit per ticket is the latest grade. */
 export function lastGradeMap(history: ExamAttempt[]): Map<number, ExamGrade> {
   const map = new Map<number, ExamGrade>();

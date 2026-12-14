@@ -3,6 +3,7 @@ import { CheckCircle2, Hourglass, RotateCcw, Shuffle, Eye } from 'lucide-react';
 import type { DiagramAsset, ExamTicket, LabId } from '../data/types';
 import {
   GRADE_LABELS,
+  allocationOf,
   clock,
   isExamAttempt,
   isExamSession,
@@ -175,6 +176,12 @@ export function ExamMode({
   const numberById = new Map(
     drawn ? drawn.questions.map((q) => [q.id, q.number] as const) : []
   );
+  const alloc = drawn ? allocationOf(drawn.questions.map((q) => q.estimatedPages), target) : [];
+  const allocById = new Map(
+    drawn ? drawn.questions.map((q, i) => [q.id, alloc[i]] as const) : []
+  );
+  const allotted = pace ? pace.ids.reduce((sum, id) => sum + (allocById.get(id) ?? 0), 0) : 0;
+  const overPlan = pace !== null && pace.doneCount > 0 && pace.spent > allotted;
   const unwritten = pace ? pace.totalQuestions - pace.doneCount : 0;
 
   return (
@@ -287,10 +294,15 @@ export function ExamMode({
           <b>Draw a random ticket</b>: a tap starts a timed attempt on that ticket immediately, so write
           nothing until you have picked. Chip colours are your last grade — teal recalled, amber
           partial, rose missed, grey never attempted. <b>Run / Pause</b> only controls the stopwatch and
-          stays greyed until a ticket is on the table. As you finish each answer on paper, press{' '}
+          stays greyed until a ticket is on the table. Every question row carries an{' '}
+          <b>≈ MM:SS share</b> — your target split by that answer&rsquo;s handwritten-page estimate, so the
+          longest answer gets the most minutes and the numbers move when you change the target. As you
+          finish each answer on paper, press{' '}
           <b>Mark done</b> beside that question — it stamps the current reading, and the <b>Pace:</b>{' '}
-          strip under the question list splits your time per answer and says what each unwritten answer
-          can still afford; the strip turns red while your average is slower than that. Press the teal{' '}
+          strip under the question list splits your time per answer, compares the total against those
+          shares, and says what each unwritten answer can still afford; the strip turns red once you have
+          spent more than the ticked answers were allotted or your average is slower than the time that
+          remains. Press the teal{' '}
           <b>Marked</b> button again to drop a tick, and the ticks survive a reload along with the rest of
           the attempt — <b>Draw another ticket</b> or <b>Clear</b> wipes them. Answer all three questions
           on paper, then press{' '}
@@ -348,7 +360,7 @@ export function ExamMode({
 
           {/* Question paper */}
           <ol className="mt-4 space-y-3">
-            {drawn.questions.map((q) => (
+            {drawn.questions.map((q, qi) => (
               <li
                 key={q.id}
                 className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/40"
@@ -359,6 +371,9 @@ export function ExamMode({
                   </span>
                   <span className="font-serif text-sm font-bold text-slate-900 dark:text-slate-100">
                     {q.title}
+                  </span>
+                  <span className="rounded-full border border-slate-300 px-2 py-0.5 font-mono text-2xs font-semibold text-slate-600 dark:border-slate-600 dark:text-slate-300">
+                    ≈ {clock(alloc[qi])} share
                   </span>
                   <span className="ml-auto rounded-full bg-slate-200 px-2 py-0.5 text-2xs font-semibold text-slate-700 uppercase dark:bg-slate-800 dark:text-slate-300">
                     {q.kind} · {q.estimatedPages.toFixed(1)} pp
@@ -383,7 +398,7 @@ export function ExamMode({
           {pace && pace.doneCount > 0 && (
             <div
               className={`mt-3 rounded-lg border px-4 py-3 text-xs leading-relaxed print:hidden ${
-                pace.budget !== null && pace.average > pace.budget
+                (pace.budget !== null && pace.average > pace.budget) || overPlan
                   ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200'
                   : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-300'
               }`}
@@ -394,7 +409,8 @@ export function ExamMode({
                   {i > 0 && <span> · </span>}Q{numberById.get(id)} wrote in {clock(pace.splits[i])}
                 </span>
               ))}{' '}
-              — averaging {clock(pace.average)} per answer.
+              — averaging {clock(pace.average)} per answer, with {clock(pace.spent)} spent of the{' '}
+              {clock(allotted)} allotted to {pace.doneCount === 1 ? 'it' : 'them'}.
               {pace.budget === null ? (
                 <>
                   {' '}
