@@ -565,11 +565,11 @@ export function ExamMode({
                     <button
                       type="button"
                       onClick={() => onOpenQuestion(q.ticketId, q.number)}
-                      className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                      className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-2xs font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       {q.ticketCode} · Q{q.number}
                     </button>
-                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="font-mono text-2xs text-slate-500 dark:text-slate-400">
                       {clock(q.average)}
                       {q.samples > 1
                         ? ` avg over ${q.samples} runs, worst ${clock(q.worst)}`
@@ -617,7 +617,7 @@ export function ExamMode({
                     </span>
                   </div>
                   {run && run.entries.length > 0 && (
-                    <p className="mt-1 font-mono text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 font-mono text-2xs leading-relaxed text-slate-500 dark:text-slate-400">
                       {run.entries.map((e) => `${label(e.id)} ${clock(e.seconds)}`).join(' · ')} —
                       {run.slowest ? ` slowest ${label(run.slowest.id)} ${clock(run.slowest.seconds)}` : ''} ·{' '}
                       {run.written} of {run.total} answers ticked

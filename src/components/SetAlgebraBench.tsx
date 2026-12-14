@@ -293,7 +293,7 @@ export function SetAlgebraBench() {
                 key={`lbl-${c.name}`}
                 x={c.name === 'A' ? 46 : c.name === 'B' ? 214 : 130}
                 y={c.name === 'C' ? 216 : 42}
-                className="fill-slate-700 text-[11px] font-bold dark:fill-slate-200"
+                className="fill-slate-700 text-xs font-bold dark:fill-slate-200"
                 textAnchor="middle"
               >
                 {c.name}
@@ -313,10 +313,10 @@ export function SetAlgebraBench() {
                     textAnchor="middle"
                     className={
                       chosen
-                        ? 'fill-amber-600 text-[13px] font-black'
+                        ? 'fill-amber-600 text-sm font-black'
                         : lit
-                          ? 'fill-cyan-700 text-[13px] font-black dark:fill-cyan-300'
-                          : 'fill-slate-500 text-[12px] dark:fill-slate-400'
+                          ? 'fill-cyan-700 text-sm font-black dark:fill-cyan-300'
+                          : 'fill-slate-500 text-xs dark:fill-slate-400'
                     }
                   >
                     {r.elements.length}
@@ -343,7 +343,7 @@ export function SetAlgebraBench() {
                 x="187"
                 y="19"
                 textAnchor="middle"
-                className="fill-slate-700 text-[10px] font-semibold dark:fill-slate-200"
+                className="fill-slate-700 text-2xs font-semibold dark:fill-slate-200"
               >
                 outside all three: {outside ? outside.elements.length : 0}
               </text>
