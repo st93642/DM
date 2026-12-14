@@ -194,6 +194,24 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // A cram-sheet entry is a quote, so it has to lead back to the answer it was quoted from.
+  const handleJumpToEntry = (ticketId: number, questionNumber: number) => {
+    const question = EXAM_TICKETS.find((t) => t.id === ticketId)?.questions.find(
+      (q) => q.number === questionNumber
+    );
+    if (!question) return;
+    setView('guide');
+    setGuideMode('tickets');
+    setSelectedTicketId(ticketId);
+    setShowAllTickets(false);
+    setSearchQuery('');
+    setKindFilter('all');
+    setMobileMenuOpen(false);
+    window.setTimeout(() => {
+      document.getElementById(question.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+  };
+
   const handleDownloadHtml = () => {
     const html = buildStandaloneExamHtml(
       EXAM_TICKETS,
@@ -769,7 +787,11 @@ export default function App() {
 
         {view === 'sheet' && (
           <div className="mx-auto max-w-5xl">
-            <FormulaSheet tickets={EXAM_TICKETS} entries={FORMULA_ENTRIES} />
+            <FormulaSheet
+              tickets={EXAM_TICKETS}
+              entries={FORMULA_ENTRIES}
+              onJumpToEntry={handleJumpToEntry}
+            />
           </div>
         )}
 

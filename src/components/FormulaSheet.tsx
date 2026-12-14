@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Eye, EyeOff, Printer } from 'lucide-react';
+import { ArrowUpRight, Eye, EyeOff, Printer } from 'lucide-react';
 import type { ExamTicket } from '../data/types';
 import {
   groupFormulaEntries,
@@ -10,6 +10,7 @@ import {
 interface FormulaSheetProps {
   tickets: ExamTicket[];
   entries: FormulaEntry[];
+  onJumpToEntry: (ticketId: number, questionNumber: number) => void;
 }
 
 type SheetFilter = 'all' | FormulaEntryKind;
@@ -20,7 +21,7 @@ const FILTERS: Array<{ id: SheetFilter; label: string }> = [
   { id: 'rule', label: 'Rules & theorems' },
 ];
 
-export function FormulaSheet({ tickets, entries }: FormulaSheetProps) {
+export function FormulaSheet({ tickets, entries, onJumpToEntry }: FormulaSheetProps) {
   const [filter, setFilter] = useState<SheetFilter>('all');
   const [recall, setRecall] = useState<boolean>(false);
 
@@ -83,7 +84,10 @@ export function FormulaSheet({ tickets, entries }: FormulaSheetProps) {
           {entries.length - formulaCount} rules across all {groups.length} tickets, grouped by ticket and
           labelled <b>Q1…Q3</b>), then narrow with <b>Formulas</b> or <b>Rules &amp; theorems</b> — every
           ticket carries at least one of each, so both views still hold {groups.length} cards while the
-          entry count changes ({shown} here). For self-testing press <b>Recall mode</b>: every
+          entry count changes ({shown} here). When a line is too thin to reconstruct the answer from,
+          press <b>Open Ticket NN · Qn</b> under it — the Study Guide opens that ticket and lands on that
+          question with the full definition, proof and worked solution. For self-testing press{' '}
+          <b>Recall mode</b>: every
           statement blurs, so write the rule on paper first and press <b>Show text</b> to mark yourself.
           Finish with <b>Print / PDF</b> for a two-column paper copy — note the browser dialog prints
           the blur exactly as the screen shows it, so switch recall mode off before printing a sheet you
@@ -135,6 +139,16 @@ export function FormulaSheet({ tickets, entries }: FormulaSheetProps) {
                   >
                     {e.text}
                   </p>
+                  <div className="mt-1.5 flex justify-end print:hidden">
+                    <button
+                      type="button"
+                      onClick={() => onJumpToEntry(e.ticketId, e.questionNumber)}
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-2xs font-semibold text-slate-600 transition hover:border-blue-400 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-blue-500 dark:hover:text-blue-400"
+                    >
+                      <ArrowUpRight className="h-3 w-3" />
+                      Open {e.ticketCode} · Q{e.questionNumber}
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>

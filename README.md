@@ -50,7 +50,8 @@ all content is static data in `src/data`, and every diagram is inline SVG.
   in-progress draw survive a reload or a tab switch.
 - **Formula & theorem sheet** — 24 definition formulas + 20 theorem statements collected
   automatically from the ticket answers (every one of the 12 tickets contributes), in two printable
-  columns with a blur "recall mode".
+  columns with a blur "recall mode". Each entry carries an **Open Ticket NN · Qn** button that jumps to
+  the full worked answer behind it.
   The same sheet is the first section of the exported standalone `.html`.
 - **Light / dark / follow-system theme** — printed and PDF-exported pages always
   render in light mode so the text stays readable.
