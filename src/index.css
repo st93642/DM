@@ -59,6 +59,27 @@
   table {
     font-variant-numeric: tabular-nums;
   }
+
+  /* Tablet tap floor. Screen-only: paper keeps its dense print budget. */
+  @media screen {
+    button,
+    select,
+    input:not([type='checkbox']),
+    textarea,
+    [role='button'] {
+      min-height: 2.75rem;
+    }
+
+    button,
+    [role='button'] {
+      min-width: 2.75rem;
+    }
+
+    /* The checkbox itself stays native-sized; its label is the tap area. */
+    label:has(input[type='checkbox']) {
+      min-height: 2.75rem;
+    }
+  }
 }
 
 .math-expr {
