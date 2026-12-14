@@ -52,7 +52,7 @@ const SUPERSCRIPT: Record<string, string> = {
 };
 
 const sup = (n: number) => String(n).split('').map((d) => SUPERSCRIPT[d] ?? d).join('');
-const braces = (xs: string[]) => `{${xs.length ? xs.join(', ') : '∅'}}`;
+const braces = (xs: string[]) => (xs.length ? `{${xs.join(', ')}}` : '∅');
 
 /**
  * Ticket 2 Q3 as a plate: every element of U answers “in A? in B? in C?”, so there are eight
@@ -376,8 +376,7 @@ export function SetAlgebraBench() {
         <div className="grid gap-3 lg:grid-cols-2">
           <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900">
             <p className="font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
-              {setExprText(expr!)} = {'{'}
-              {result.join(', ') || '∅'}{'}'}
+              {setExprText(expr!)} = {result.length ? `{${result.join(', ')}}` : '∅'}
             </p>
             <p className="mt-1 text-2xs text-slate-600 dark:text-slate-400">
               {result.length} of {universe.length} elements · regions used:{' '}
@@ -508,7 +507,7 @@ export function SetAlgebraBench() {
           <p className="mt-1 font-mono">{counts.arithmetic}</p>
           <p className="mt-1">
             {counts.ok
-              ? `matches the union actually built: ${counts.union.length} elements {${counts.union.join(', ')}}`
+              ? `matches the union actually built: ${counts.union.length} elements ${counts.union.length ? `{${counts.union.join(', ')}}` : '∅'}`
               : 'does not match the union — recount the intersections'}
           </p>
         </div>
@@ -518,7 +517,7 @@ export function SetAlgebraBench() {
             |A| = {sets.A.length} ⇒ |𝒫(A)| = 2{sup(sets.A.length)} = {power.total}
           </p>
           <p className="mt-1 font-mono">
-            {power.listed.map((s) => `{${s.join(', ')}}`).join(' ')}
+            {power.listed.map((s) => (s.length ? `{${s.join(', ')}}` : '∅')).join(' ')}
             {power.truncated ? ' …' : ''}
           </p>
           <p className="mt-1">
@@ -547,7 +546,7 @@ export function SetAlgebraBench() {
 
       <p className="text-2xs leading-relaxed text-slate-600 dark:text-slate-400">
         Worked Example 1 of the ticket publishes A ∖ B = {'{'}1, 2{'}'}, B ∖ A = {'{'}5, 6{'}'},{' '}
-        {'{'}A ∪ B{'}'}ᶜ = {'{'}7{'}'} = Ā ∩ B̄ on U = {'{'}1…7{'}'}. Load “The ticket’s own sets”
+        (A ∪ B)ᶜ = {'{'}7{'}'} = Ā ∩ B̄ on U = {'{'}1…7{'}'}. Load “The ticket’s own sets”
         and type the same four expressions to see the plate agree; then try{' '}
         <b className="font-mono">A ∖ (B ∩ C) = (A ∖ B) ∩ (A ∖ C)</b> and read the region where it
         fails — ∖ only reaches through a connective by <b>flipping</b> it: over ∪ it becomes{' '}

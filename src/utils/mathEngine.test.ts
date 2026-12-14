@@ -3328,3 +3328,26 @@ test('digraph bench reads two degrees, directed walks, B, SCCs and Kahn stalls o
   assert.equal(digraphEuler(looped).ok, true);
   assert.deepEqual(digraphRemoveVertex(looped, 'v₁').graph, empty);
 });
+
+test('Regression: mealyToMoore handles start state entered only with non-default output and allocationOf guards zero weights', () => {
+  const edited = {
+    ...MEALY_TABLES.edge01,
+    gamma: {
+      's₀': { '0': '0', '1': '1' },
+      's₁': { '0': '0', '1': '1' },
+    },
+  };
+  const conv = mealyToMoore(edited);
+  assert.ok(
+    conv.moore.states.includes(conv.moore.start),
+    'Moore start state must exist in state list when start has only output-1 incoming arrows'
+  );
+  assert.equal(conv.initialOutput, '1');
+  const mooreRun = runMooreTable(conv.moore, '0101');
+  const mealyRun = runMealyTable(edited, '0101');
+  assert.equal(mooreRun.valid, true);
+  assert.equal(mooreRun.output, conv.initialOutput + mealyRun.output);
+
+  assert.deepEqual(allocationOf([0, 0, 0], 45), [900, 900, 900]);
+});
+

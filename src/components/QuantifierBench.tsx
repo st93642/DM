@@ -244,7 +244,7 @@ export function QuantifierBench() {
                         {step.binder}
                         {step.variable}
                       </b>{' '}
-                      becomes {step.cases.length} {step.join === '∧' ? 'conjugated' : 'disjoined'}{' '}
+                      becomes {step.cases.length} {step.join === '∧' ? 'conjoined' : 'disjoined'}{' '}
                       case{step.cases.length === 1 ? '' : 's'}
                     </p>
                     <p className="mt-1 break-all font-mono text-2xs leading-relaxed text-slate-700 dark:text-slate-300">

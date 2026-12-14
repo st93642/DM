@@ -202,10 +202,10 @@ export function MealyMooreBench() {
             <Lightbulb size={13} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
             <span>
               Read the state names as pairs: <b className="font-mono">s₀/1</b> means “the copy of s₀
-              that prints 1”. Nothing is lost —{' '}
-              <b className="font-mono">{reverse.states.length}</b> Moore states, and the reverse
-              direction needs no splitting at all: an arrow simply prints the symbol of the state it
-              arrives at.
+              that prints 1”. Nothing is lost — converting the{' '}
+              <b className="font-mono">{conv.moore.states.length}</b> Moore states back yields a{' '}
+              <b className="font-mono">{reverse.states.length}</b>-state Mealy machine without
+              splitting: each arrow simply prints the symbol of the state it arrives at.
             </span>
           </p>
         </div>

@@ -201,6 +201,35 @@ export function GraphBuildLab({
   const bipartiteBound = v >= 3 ? 2 * v - 4 : 0;
   const odd = metrics.oddDegreeVertices;
 
+  const isBipartite = useMemo(() => {
+    const adj = new Map<string, string[]>();
+    for (const n of graph.nodes) adj.set(n, []);
+    for (const edge of graph.edges) {
+      adj.get(edge.u)?.push(edge.v);
+      adj.get(edge.v)?.push(edge.u);
+    }
+    const side = new Map<string, 0 | 1>();
+    for (const start of graph.nodes) {
+      if (side.has(start)) continue;
+      side.set(start, 0);
+      const queue = [start];
+      while (queue.length > 0) {
+        const cur = queue.shift()!;
+        const c = side.get(cur)!;
+        for (const nxt of adj.get(cur) ?? []) {
+          const prev = side.get(nxt);
+          if (prev === undefined) {
+            side.set(nxt, c === 0 ? 1 : 0);
+            queue.push(nxt);
+          } else if (prev === c) {
+            return false;
+          }
+        }
+      }
+    }
+    return true;
+  }, [graph.nodes, graph.edges]);
+
   /** One honest paragraph about what the current drawing does and does not prove. */
   const mapNote = (): string => {
     if (v === 0) return 'Nothing to count yet.';
@@ -211,17 +240,17 @@ export function GraphBuildLab({
       const faces = plane.faces.map((f) => `${f.id} = ${f.degree}-gon`).join(', ') || 'none';
       return `Crossing-free and Euler closes — this drawing is a proof that the graph is planar. Faces: ${faces}.`;
     }
-    const head = `${plural(plane.crossings.length, 'crossing', 'crossings')} here. A crossed drawing proves nothing: even K₅ becomes readable if you move a corner.`;
+    const head = `${plural(plane.crossings.length, 'crossing', 'crossings')} here. A crossed drawing proves nothing: even planar K₄ looks tangled if you drag a corner across an edge.`;
     if (v < 3) return `${head} The counting bounds need v ≥ 3.`;
     const planar =
       e > planarBound
         ? `e = ${e} > 3v − 6 = ${planarBound} — violated, so no crossing-free drawing exists.`
         : `e ≤ 3v − 6 = ${planarBound} is not violated, so the count alone cannot decide.`;
     const bip =
-      coloring.colorCount <= 2
+      isBipartite
         ? e > bipartiteBound
-          ? ` A 2-colourable graph may also use e ≤ 2v − 4 = ${bipartiteBound}, which your e = ${e} breaks — that is the K₃,₃ argument.`
-          : ` As a 2-colourable graph it may also use the sharper e ≤ 2v − 4 = ${bipartiteBound}.`
+          ? ` A 2-colourable (bipartite) graph may also use e ≤ 2v − 4 = ${bipartiteBound}, which your e = ${e} breaks — that is the K₃,₃ argument.`
+          : ` As a 2-colourable (bipartite) graph it may also use the sharper e ≤ 2v − 4 = ${bipartiteBound}.`
         : '';
     return `${head} ${planar}${bip}`;
   };

@@ -374,8 +374,8 @@ export function ExamMode({
               </h2>
             </div>
             <div className="text-xs text-slate-500 dark:text-slate-400">
-              {drawn.questions.length} questions · ~{drawn.questions.reduce((a, q) => a + q.estimatedPages, 0)}{' '}
-              handwritten pages
+              {drawn.questions.length} questions · ~
+              {drawn.questions.reduce((a, q) => a + q.estimatedPages, 0).toFixed(1)} handwritten pages
             </div>
           </div>
 

@@ -325,7 +325,7 @@ export function buildStandaloneExamHtml(
   <main>
     <header class="doc-hero">
       <h1>Discrete Mathematics, Graph Theory, Logic &amp; Automata — Exam Study Guide</h1>
-      <p>Complete offline study document covering all ${tickets.length} exam tickets (~4.5–5.5 handwritten pages per ticket), clear step-by-step solutions using official course notation, embedded diagrams, all ${practiceProblems.length} solved practice test problems, and a ${sheetCount}-entry formula &amp; theorem cram sheet.</p>
+      <p>Complete offline study document covering all ${tickets.length} exam tickets (~5–6 handwritten pages per ticket), clear step-by-step solutions using official course notation, embedded diagrams, all ${practiceProblems.length} solved practice test problems, and a ${sheetCount}-entry formula &amp; theorem cram sheet.</p>
     </header>
     ${sheetSection}
     ${ticketSections}

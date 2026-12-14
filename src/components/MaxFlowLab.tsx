@@ -27,7 +27,6 @@ export function MaxFlowLab() {
   const idx = Math.min(stepIdx, lastIdx);
   const step = result.steps[idx];
   const atEnd = idx >= lastIdx;
-  const shown = step?.flows ?? {};
   const label = (n: string) => spec.display?.[n] ?? n;
   const arcLabel = (id: string) => {
     const a = result.arcs.find((x) => x.id === id)!;
@@ -52,8 +51,14 @@ export function MaxFlowLab() {
   const cutSide = [spec.source, ...myCut.filter((n) => n !== spec.source)];
   const cutGrade = mode === 'mycut' ? gradeSTCut(result, cutSide) : null;
   const sSet = new Set(result.sSide);
-  // Showing which vertices the residual graph reaches is the answer key, so it waits for a finished flow.
-  const revealS = mode !== 'myflow' || Boolean(grade?.complete && grade.maximal);
+  const myFlowSolved = Boolean(grade?.complete && grade.maximal);
+  const myCutSolved = Boolean(cutGrade?.isMinimum);
+  const shown = mode === 'myflow' ? mapNumbers(mine) : mode === 'mycut' ? {} : (step?.flows ?? {});
+  // Showing which vertices the residual graph reaches is the answer key, so it waits until solved.
+  const revealS =
+    (mode === 'trace' && atEnd) ||
+    (mode === 'myflow' && myFlowSolved) ||
+    (mode === 'mycut' && myCutSolved);
 
   return (
     <div className="space-y-5">
@@ -143,10 +148,10 @@ export function MaxFlowLab() {
             const p1 = spec.coords[a.u];
             const p2 = spec.coords[a.v];
             const f = shown[a.id] ?? 0;
-            const onPath = step?.legs.some((l) => l.arcId === a.id) ?? false;
-            const reversed = step?.reversedArcIds.includes(a.id) ?? false;
-            const isCut = atEnd && mode !== 'myflow' && result.cutArcIds.includes(a.id);
-            const full = a.cap > 0 && f >= a.cap;
+            const onPath = mode === 'trace' && (step?.legs.some((l) => l.arcId === a.id) ?? false);
+            const reversed = mode === 'trace' && (step?.reversedArcIds.includes(a.id) ?? false);
+            const isCut = revealS && result.cutArcIds.includes(a.id);
+            const full = mode !== 'mycut' && a.cap > 0 && f >= a.cap;
             const stroke = onPath
               ? '#c2410c'
               : isCut
@@ -196,9 +201,9 @@ export function MaxFlowLab() {
                   fontFamily="ui-monospace, Menlo, Consolas, monospace"
                   fill={onPath ? '#9a3412' : full ? '#b91c1c' : f > 0 ? '#1d4ed8' : '#475569'}
                 >
-                  {a.cap}({f})
+                  {mode === 'mycut' ? `c=${a.cap}` : `${a.cap}(${f})`}
                 </text>
-                {a.cap - f > 0 && (
+                {mode !== 'mycut' && a.cap - f > 0 && (
                   <text x={mx} y={my + 21} textAnchor="middle" fontSize="10.5" fill="#64748b">
                     +{a.cap - f} free
                   </text>
@@ -259,46 +264,48 @@ export function MaxFlowLab() {
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setStepIdx(0)}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-          f ≡ 0
-        </button>
-        <button
-          type="button"
-          onClick={() => setStepIdx((s) => Math.max(0, s - 1))}
-          disabled={idx === 0}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-        >
-          <ChevronLeft className="h-3.5 w-3.5" />
-          Prev
-        </button>
-        <button
-          type="button"
-          onClick={() => setStepIdx((s) => Math.min(lastIdx, s + 1))}
-          disabled={atEnd}
-          className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-40 dark:bg-blue-600 dark:hover:bg-blue-500"
-        >
-          Next augmentation
-          <ChevronRight className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setStepIdx(lastIdx)}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-        >
-          Run to the end
-        </button>
-        <div className="ml-auto flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-          <span>ω(f) = {step ? step.valueAfter : 0}</span>
-          <span className="text-slate-400">|</span>
-          <span>max = {result.value}</span>
+      {mode === 'trace' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setStepIdx(0)}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            f ≡ 0
+          </button>
+          <button
+            type="button"
+            onClick={() => setStepIdx((s) => Math.max(0, s - 1))}
+            disabled={idx === 0}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+            Prev
+          </button>
+          <button
+            type="button"
+            onClick={() => setStepIdx((s) => Math.min(lastIdx, s + 1))}
+            disabled={atEnd}
+            className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-40 dark:bg-blue-600 dark:hover:bg-blue-500"
+          >
+            Next augmentation
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setStepIdx(lastIdx)}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            Run to the end
+          </button>
+          <div className="ml-auto flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <span>ω(f) = {step ? step.valueAfter : 0}</span>
+            <span className="text-slate-400">|</span>
+            <span>max = {result.value}</span>
+          </div>
         </div>
-      </div>
+      )}
 
       {mode === 'trace' && (
         <>

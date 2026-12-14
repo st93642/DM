@@ -114,8 +114,10 @@ export function paceOf(
 export function allocationOf(pages: number[], targetMinutes: number): number[] {
   if (pages.length === 0) return [];
   const budget = Math.max(0, Math.round(targetMinutes * 60));
-  const total = pages.reduce((a, b) => a + b, 0);
-  const shares = pages.map((p) => Math.floor((budget * p) / total));
+  const rawTotal = pages.reduce((a, b) => a + b, 0);
+  const weights = rawTotal > 0 ? pages : pages.map(() => 1);
+  const total = rawTotal > 0 ? rawTotal : pages.length;
+  const shares = weights.map((p) => Math.floor((budget * p) / total));
   let rest = budget - shares.reduce((a, b) => a + b, 0);
   const longestFirst = pages
     .map((p, i) => [p, i] as const)

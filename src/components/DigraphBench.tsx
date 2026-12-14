@@ -496,7 +496,14 @@ export function DigraphBench() {
                     {row ? `(${row.inn}, ${row.out}) ${KIND_TAG[row.kind]}` : ''}
                   </text>
                   {size > 1 ? (
-                    <text x={c.x} y={c.y - NODE_R - 6} textAnchor="middle" fontSize={10} fill={SCC_STROKES[ci % SCC_STROKES.length]}>
+                    <text
+                      x={c.x}
+                      y={c.y - NODE_R - 6}
+                      textAnchor="middle"
+                      fontSize={10}
+                      fontWeight={700}
+                      className="fill-slate-700 dark:fill-slate-200"
+                    >
                       C{ci + 1}
                     </text>
                   ) : null}
@@ -843,7 +850,7 @@ export function DigraphBench() {
             {scc.groups.map((grp, i) => (
               <span
                 key={grp.join('|')}
-                className="rounded-lg border px-2 py-1 font-mono text-2xs font-bold"
+                className="rounded-lg border px-2 py-1 font-mono text-2xs font-bold text-slate-900"
                 style={{ borderColor: SCC_STROKES[i % SCC_STROKES.length], background: SCC_FILLS[i % SCC_FILLS.length] }}
               >
                 C{i + 1} = {'{'}{grp.join(', ')}{'}'}

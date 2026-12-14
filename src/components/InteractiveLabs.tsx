@@ -237,14 +237,14 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
     },
     {
       id: 'boolean',
-      label: 'Boolean ANF & Post',
-      subtitle: 'Tickets 2, 4, 7, 9 & 11',
+      label: 'Boolean, Sets & Logic',
+      subtitle: 'ANF · Post · K-Map · Sets · ∀/∃',
       icon: <Binary className="h-4 w-4" />,
     },
     {
       id: 'graphProps',
-      label: 'Graph Metrics, Digraphs, Plane Maps & Hamilton Walks',
-      subtitle: 'Tickets 1, 3, 4, 9, 10 & 12 · Dirac–Ore, SCCs & Kahn live · build your own',
+      label: 'Graphs, Digraphs & Maps',
+      subtitle: 'Metrics · Plane/Torus · Hamilton',
       icon: <Network className="h-4 w-4" />,
     },
     {
@@ -255,8 +255,8 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
     },
     {
       id: 'dfa',
-      label: 'DFA & Mealy FSM Lab',
-      subtitle: 'Tickets 6, 8, 9 & 10 · NFA → DFA',
+      label: 'Automata & Regex Lab',
+      subtitle: 'DFA · NFA · Mealy ↔ Moore',
       icon: <GitBranch className="h-4 w-4" />,
     },
     {
@@ -267,8 +267,8 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
     },
     {
       id: 'dijkstra',
-      label: 'Dijkstra, MST & Max-Flow Lab',
-      subtitle: '5 Dijkstra Presets · MST · Ford–Fulkerson',
+      label: 'Dijkstra, MST & Max-Flow',
+      subtitle: '5 Graphs · Kruskal · Edmonds–Karp',
       icon: <Waypoints className="h-4 w-4" />,
     },
   ];

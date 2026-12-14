@@ -567,7 +567,8 @@ export default function App() {
               className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-700 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-800 sm:gap-2 sm:px-4 sm:py-2 sm:text-sm dark:bg-blue-600 dark:hover:bg-blue-500"
             >
               <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              <span>Download .HTML</span>
+              <span className="hidden sm:inline">Download .HTML</span>
+              <span className="sm:hidden">.HTML</span>
             </button>
           </div>
         </div>
@@ -651,7 +652,7 @@ export default function App() {
                       <div className="text-xs font-medium text-slate-600 dark:text-slate-400">
                         Showing <span className="font-semibold text-slate-900 dark:text-slate-100">{activeTicket.code}</span> of{' '}
                         {filteredTickets.length} matching ticket{filteredTickets.length === 1 ? '' : 's'} · Complete
-                        expanded exam answers (4.5–5.5 handwritten pages per ticket)
+                        expanded exam answers (~5–6 handwritten pages per ticket)
                       </div>
                       <div className="flex items-center gap-2">
                         <button

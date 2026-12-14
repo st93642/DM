@@ -13,5 +13,11 @@ export default defineConfig(() => {
         '@': path.resolve(import.meta.dirname, '.'),
       },
     },
+    server: {
+      allowedHosts: true as const,
+    },
+    preview: {
+      allowedHosts: true as const,
+    },
   };
 });

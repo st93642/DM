@@ -1935,7 +1935,9 @@ export function mealyToMoore(m: MealyTable): MealyToMooreResult {
         })
       );
     });
-  const start = copyName(m.start, initialOutput);
+  const startPlan = plan.find((row) => row.state === m.start) ?? plan[0];
+  const startOutput = startPlan.outs.includes(initialOutput) ? initialOutput : startPlan.outs[0];
+  const start = copyName(m.start, startOutput);
   return {
     moore: {
       id: `${m.id}-moore`,
@@ -1948,7 +1950,7 @@ export function mealyToMoore(m: MealyTable): MealyToMooreResult {
       output,
     },
     splits,
-    initialOutput,
+    initialOutput: startOutput,
     splitCount: splits.filter((s) => s.action === 'split').length,
   };
 }

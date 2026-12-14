@@ -250,7 +250,7 @@ export function HamiltonLab() {
             );
           })}
         </svg>
-        <p className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
+        <p className="mt-2 text-center text-xs text-slate-700">
           Click a vertex to start, then click a neighbour to extend the walk. Click the ringed vertex
           again to undo one step. Grey vertices are not adjacent to the current end — clicking one of
           those (or any vertex already in the walk) restarts the walk from the vertex you clicked.
