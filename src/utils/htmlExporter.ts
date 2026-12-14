@@ -136,6 +136,7 @@ export function buildStandaloneExamHtml(
           <span class="sheet-kind">${e.kind === 'formula' ? 'formula' : 'rule'}</span>
           <strong>Q${e.questionNumber}. ${esc(e.label)}</strong>
           <div class="sheet-text${e.kind === 'formula' ? ' mono' : ''}">${esc(e.text)}</div>
+          <a class="sheet-jump" href="#${esc(e.questionId)}">Open the full Q${e.questionNumber} answer &darr;</a>
         </li>`
           )
           .join('')}</ul>
@@ -303,8 +304,10 @@ export function buildStandaloneExamHtml(
   .sheet-kind { display: inline-block; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; padding: 1px 5px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--muted); margin-right: 5px; }
   .sheet-text { margin-top: 2px; color: var(--ink); }
   .sheet-text.mono { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 0.78rem; }
+  .sheet-jump { display: inline-block; margin-top: 4px; font-size: 0.64rem; font-weight: 700; color: var(--accent); text-decoration: none; border: 1px solid var(--accent-border); background: var(--accent-soft); border-radius: 999px; padding: 1px 8px; }
+  .sheet-jump:hover { text-decoration: underline; }
   @media (max-width: 900px) { body { flex-direction: column; } nav.sidebar { width: 100%; height: auto; position: static; } main { padding: 20px; width: 100%; min-width: 0; } .sheet-grid { columns: 1; } }
-  @media print { html { font-size: 16px; } :root, [data-theme="dark"] { --bg: #ffffff; --surface: #ffffff; --surface-alt: #fcfcfd; --ink: #0f172a; --muted: #475569; --line: #cbd5e1; --border-strong: #cbd5e1; } nav.sidebar { display: none !important; } main { max-width: 100%; padding: 0; } section.ticket { break-after: page; border: none; padding: 0; } .panel, .fig-wrap { break-inside: avoid; } .sheet-grid { columns: 2; } .sheet-group li { font-size: 0.72rem; } }
+  @media print { html { font-size: 16px; } :root, [data-theme="dark"] { --bg: #ffffff; --surface: #ffffff; --surface-alt: #fcfcfd; --ink: #0f172a; --muted: #475569; --line: #cbd5e1; --border-strong: #cbd5e1; } nav.sidebar { display: none !important; } main { max-width: 100%; padding: 0; } section.ticket { break-after: page; border: none; padding: 0; } .panel, .fig-wrap { break-inside: avoid; } .sheet-grid { columns: 2; } .sheet-group li { font-size: 0.72rem; } .sheet-jump { display: none; } }
 </style>
 </head>
 <body>

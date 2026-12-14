@@ -52,7 +52,8 @@ all content is static data in `src/data`, and every diagram is inline SVG.
   automatically from the ticket answers (every one of the 12 tickets contributes), in two printable
   columns with a blur "recall mode". Each entry carries an **Open Ticket NN · Qn** button that jumps to
   the full worked answer behind it.
-  The same sheet is the first section of the exported standalone `.html`.
+  The same sheet is the first section of the exported standalone `.html`, where each entry links to the
+  answer it came from.
 - **Light / dark / follow-system theme** — printed and PDF-exported pages always
   render in light mode so the text stays readable.
 - **Standalone export**: one self-contained `.html` file (sidebar navigation,

@@ -476,6 +476,18 @@ test('buildStandaloneExamHtml exports complete offline HTML with Dark Mode, cour
   assert.ok(html.includes('id="formula-sheet"'));
   assert.ok(html.includes('Formula &amp; Theorem Sheet (44)'));
   assert.equal((html.match(/class="sheet-kind"/g) || []).length, 44);
+  // Every entry links to the answer it was collected from, and no link may be dead.
+  assert.equal((html.match(/class="sheet-jump"/g) || []).length, 44);
+  const sheetTargets = Array.from(
+    html.matchAll(/class="sheet-jump" href="#([^"]+)"/g),
+    (m) => m[1]
+  );
+  assert.equal(sheetTargets.length, 44);
+  assert.ok(sheetTargets.includes('t10-q2'), 'Ticket 10 Q2 entry must link to its worked answer');
+  assert.ok(sheetTargets.includes('t8-q1'), 'Ticket 8 Q1 entry must link to its worked answer');
+  for (const target of sheetTargets) {
+    assert.ok(html.includes(`id="${target}"`), `sheet link #${target} has no target in the document`);
+  }
   assert.ok(html.includes('Kuratowski'));
   assert.ok(html.includes('Petersen'));
   assert.ok(html.includes('[data-theme="dark"]'));
@@ -1353,6 +1365,7 @@ test('Formula sheet collects every definition formula and theorem statement from
     const question = ticket!.questions.find((q) => q.number === e.questionNumber);
     assert.ok(question, `entry ${e.id} references unknown question ${e.ticketCode} Q${e.questionNumber}`);
     assert.equal(question!.title, e.questionTitle);
+    assert.equal(question!.id, e.questionId, `entry ${e.id} has a stale question anchor`);
   }
 
   // Ticket order is preserved and every ticket has to be representable on the cram sheet.

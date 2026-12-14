@@ -8,6 +8,7 @@ export interface FormulaEntry {
   ticketId: number;
   ticketCode: string;
   questionNumber: number;
+  questionId: string;
   questionTitle: string;
   kind: FormulaEntryKind;
   label: string;
@@ -38,6 +39,7 @@ export function collectFormulaEntries(tickets: ExamTicket[]): FormulaEntry[] {
             ticketId: ticket.id,
             ticketCode: ticket.code,
             questionNumber: question.number,
+            questionId: question.id,
             questionTitle: question.title,
             kind: 'formula',
             label: block.title,
@@ -49,6 +51,7 @@ export function collectFormulaEntries(tickets: ExamTicket[]): FormulaEntry[] {
             ticketId: ticket.id,
             ticketCode: ticket.code,
             questionNumber: question.number,
+            questionId: question.id,
             questionTitle: question.title,
             kind: 'rule',
             label: block.title,
