@@ -1580,7 +1580,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                   out = {builderEval.g1}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Gate
                   <select
@@ -1643,7 +1643,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                   out = {builderEval.g2}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Gate
                   <select
@@ -1714,7 +1714,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                   Invert ¬F
                 </label>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Gate
                   <select

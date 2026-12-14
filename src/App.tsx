@@ -520,7 +520,7 @@ export default function App() {
           {/* Zone 2: Primary Navigation */}
           <nav
             aria-label="Primary sections"
-            className="hidden items-center gap-1 md:flex"
+            className="hidden items-center gap-1 lg:flex"
           >
             {navItems.map((item) => {
               const active = view === item.id;
@@ -575,7 +575,7 @@ export default function App() {
         {/* Compact Mobile Section Switcher */}
         <nav
           aria-label="Mobile sections"
-          className="flex items-center gap-1 overflow-x-auto border-t border-slate-100 px-3 py-1.5 md:hidden dark:border-slate-800"
+          className="flex flex-wrap items-center gap-1 border-t border-slate-100 px-3 py-1.5 lg:hidden dark:border-slate-800"
         >
           {navItems.map((item) => {
             const active = view === item.id;
