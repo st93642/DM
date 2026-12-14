@@ -85,6 +85,7 @@ import {
 } from './formulaSheet';
 import {
   allocationOf,
+  attemptPace,
   clock,
   isExamAttempt,
   isExamSession,
@@ -1429,6 +1430,48 @@ test('Allocation weights the target by the handwritten-page estimates and sums t
     assert.equal(shares.reduce((a, b) => a + b, 0), 3600, `${ticket.code} shares drift off the target`);
     assert.ok(shares.every((s) => s > 0), `${ticket.code} allocated a zero-second answer`);
   }
+});
+
+test('A graded attempt keeps its per-answer writing times and names the slowest', () => {
+  const ids = ['t3-q1', 't3-q2', 't3-q3'];
+
+  // Ticked out of order: q1 at 1000s, q3 at 1200s, q2 at 2400s.
+  const ticks = paceOf({ 't3-q1': 1000, 't3-q3': 1200, 't3-q2': 2400 }, ids, 45);
+  assert.deepEqual(ticks.ids, ['t3-q1', 't3-q3', 't3-q2'], 'paceOf reports tap order');
+  const stored = Object.fromEntries(ticks.ids.map((id, i) => [id, ticks.splits[i]]));
+  assert.deepEqual(stored, { 't3-q1': 1000, 't3-q3': 200, 't3-q2': 1200 });
+
+  const run = attemptPace(stored, ids);
+  assert.deepEqual(
+    run.entries.map((e) => e.id),
+    ids,
+    'the log must list the answers in question order, not tap order'
+  );
+  assert.deepEqual(run.entries.map((e) => e.seconds), [1000, 1200, 200]);
+  assert.equal(run.slowest?.id, 't3-q2');
+  assert.equal(run.slowest?.seconds, 1200);
+  assert.equal(run.span, 2400);
+  assert.equal(run.written, 3);
+  assert.equal(run.total, 3);
+
+  // A run graded with one tick reports coverage instead of pretending the rest was written.
+  const one = attemptPace({ 't3-q1': 600 }, ids);
+  assert.deepEqual([one.written, one.total, one.span], [1, 3, 600]);
+  assert.equal(one.slowest?.id, 't3-q1');
+
+  // An attempt logged without ticks, or with junk, has no pace line.
+  const bare = attemptPace(undefined, ids);
+  assert.deepEqual([bare.entries.length, bare.slowest, bare.span], [0, null, 0]);
+  const junk = attemptPace({ 't3-q1': 0, 't3-q2': -5, 't3-q3': NaN, 't9-q9': 400 }, ids);
+  assert.deepEqual(junk.entries, [], 'zero, negative, NaN and foreign ids are not writing times');
+
+  // Old stored attempts stay readable; a corrupt splits payload is rejected at load time.
+  const base = { ticketId: 3, grade: 'partial' as const, seconds: 2400, at: 1700000000000 };
+  assert.ok(isExamAttempt(base), 'a record without splits must still load');
+  assert.ok(isExamAttempt({ ...base, splits: { 't3-q1': 1000 } }));
+  assert.ok(!isExamAttempt({ ...base, splits: { 't3-q1': 'soon' } }));
+  assert.ok(!isExamAttempt({ ...base, splits: { 't3-q1': -2 } }));
+  assert.ok(!isExamAttempt({ ...base, splits: 'nope' }));
 });
 
 test('Formula sheet collects every definition formula and theorem statement from the 12 tickets', () => {

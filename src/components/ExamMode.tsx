@@ -4,6 +4,7 @@ import type { DiagramAsset, ExamTicket, LabId } from '../data/types';
 import {
   GRADE_LABELS,
   allocationOf,
+  attemptPace,
   clock,
   isExamAttempt,
   isExamSession,
@@ -166,8 +167,15 @@ export function ExamMode({
   const grade = (value: ExamGrade) => {
     if (!drawn) return;
     setRunning(false);
+    const run = paceOf(done, drawn.questions.map((q) => q.id), target);
+    const splits = run.ids.length
+      ? Object.fromEntries(run.ids.map((id, i) => [id, run.splits[i]]))
+      : undefined;
     setHistory((prev) =>
-      [{ ticketId: drawn.id, grade: value, seconds, at: Date.now() }, ...prev].slice(0, MAX_LOG)
+      [{ ticketId: drawn.id, grade: value, seconds, at: Date.now(), splits }, ...prev].slice(
+        0,
+        MAX_LOG
+      )
     );
   };
 
@@ -308,7 +316,8 @@ export function ExamMode({
           on paper, then press{' '}
           <b>Reveal model answers</b> (it stops the clock and opens the full ticket below) and mark
           yourself <b>Recalled</b>, <b>Partial</b> or <b>Missed</b> — one tap logs the attempt at the
-          elapsed time under <b>Recent attempts</b>. <b>Clear</b> takes the ticket off the table without
+          elapsed time under <b>Recent attempts</b>, and the ticks you made ride along so that logged
+          line keeps its per-answer writing times. <b>Clear</b> takes the ticket off the table without
           erasing the log; <b>Clear log</b> erases every stored attempt.
         </p>
 
@@ -501,29 +510,48 @@ export function ExamMode({
             </button>
           </div>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            “Clear log” erases every stored attempt on this machine and resets the coverage colours.
+            Each line keeps the writing time of every answer you pressed <b>Mark done</b> for, listed in
+            question order with the slowest one named and how many answers were ticked — so a run graded
+            without any tick is the only kind that shows no pace line. <b>Clear log</b> erases every
+            stored attempt on this machine and resets the coverage colours.
           </p>
           <ul className="mt-3 space-y-1.5">
             {history.slice(0, 10).map((a, idx) => {
               const t = tickets.find((x) => x.id === a.ticketId);
+              const run = t ? attemptPace(a.splits, t.questions.map((q) => q.id)) : null;
+              const label = (id: string) => {
+                const q = t?.questions.find((x) => x.id === id);
+                return q ? `Q${q.number}` : id;
+              };
               return (
-                <li key={idx} className="flex items-center gap-2 text-xs">
-                  <CheckCircle2
-                    className={`h-3.5 w-3.5 ${
-                      a.grade === 'recalled'
-                        ? 'text-teal-600 dark:text-teal-400'
-                        : a.grade === 'partial'
-                          ? 'text-amber-600 dark:text-amber-400'
-                          : 'text-rose-600 dark:text-rose-400'
-                    }`}
-                  />
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    {t?.code ?? `Ticket ${a.ticketId}`}
-                  </span>
-                  <span className="text-slate-500 dark:text-slate-400">{GRADE_LABELS[a.grade]}</span>
-                  <span className="ml-auto font-mono text-slate-400 dark:text-slate-500">
-                    {clock(a.seconds)} · {new Date(a.at).toLocaleDateString()}
-                  </span>
+                <li key={idx} className="text-xs">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2
+                      className={`h-3.5 w-3.5 ${
+                        a.grade === 'recalled'
+                          ? 'text-teal-600 dark:text-teal-400'
+                          : a.grade === 'partial'
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    />
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                      {t?.code ?? `Ticket ${a.ticketId}`}
+                    </span>
+                    <span className="text-slate-500 dark:text-slate-400">
+                      {GRADE_LABELS[a.grade]}
+                    </span>
+                    <span className="ml-auto font-mono text-slate-400 dark:text-slate-500">
+                      {clock(a.seconds)} · {new Date(a.at).toLocaleDateString()}
+                    </span>
+                  </div>
+                  {run && run.entries.length > 0 && (
+                    <p className="mt-1 font-mono text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                      {run.entries.map((e) => `${label(e.id)} ${clock(e.seconds)}`).join(' · ')} —
+                      {run.slowest ? ` slowest ${label(run.slowest.id)} ${clock(run.slowest.seconds)}` : ''} ·{' '}
+                      {run.written} of {run.total} answers ticked
+                    </p>
+                  )}
                 </li>
               );
             })}

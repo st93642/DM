@@ -51,8 +51,9 @@ all content is static data in `src/data`, and every diagram is inline SVG.
   the minutes that answer is allotted — the target split by its handwritten-page estimate, so the
   longest answer is expected to take the most time and the pace line can say whether you spent more
   than that. Coverage chips and
-  a readiness line show which tickets are still untouched; the attempt log, the in-progress draw and
-  its per-question ticks survive a reload or a tab switch.
+  a readiness line show which tickets are still untouched, and each logged attempt keeps the
+  per-answer writing times it was graded with, naming its slowest answer; the attempt log, the
+  in-progress draw and its per-question ticks survive a reload or a tab switch.
 - **Formula & theorem sheet** — 25 definition formulas + 21 theorem statements collected
   automatically from the ticket answers (every one of the 12 tickets contributes), in two printable
   columns with a blur "recall mode" and a search box that keeps a line only when every typed word

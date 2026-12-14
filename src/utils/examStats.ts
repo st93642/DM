@@ -5,6 +5,8 @@ export interface ExamAttempt {
   grade: ExamGrade;
   seconds: number;
   at: number;
+  /** questionId -> seconds spent writing that answer, kept only for runs where ticks were made. */
+  splits?: Record<string, number>;
 }
 
 export const GRADE_LABELS: Record<ExamGrade, string> = {
@@ -16,6 +18,10 @@ export const GRADE_LABELS: Record<ExamGrade, string> = {
 export function isExamAttempt(value: unknown): value is ExamAttempt {
   if (!value || typeof value !== 'object') return false;
   const a = value as Partial<ExamAttempt>;
+  if (a.splits !== undefined) {
+    if (!a.splits || typeof a.splits !== 'object') return false;
+    if (!Object.values(a.splits).every((s) => Number.isFinite(s) && s >= 0)) return false;
+  }
   return (
     typeof a.ticketId === 'number' &&
     typeof a.seconds === 'number' &&
@@ -120,6 +126,40 @@ export function allocationOf(pages: number[], targetMinutes: number): number[] {
     rest -= 1;
   }
   return shares;
+}
+
+/**
+ * A graded run's writing times read back in question order (the order they were written, not the
+ * order the ticks were tapped), with the slowest answer called out so the attempt log can point at
+ * the one that cost the most minutes.
+ */
+export interface AttemptPace {
+  entries: { id: string; seconds: number }[];
+  written: number;
+  total: number;
+  slowest: { id: string; seconds: number } | null;
+  /** Seconds accounted for by the ticked answers — the writing time, not the whole run. */
+  span: number;
+}
+
+export function attemptPace(
+  splits: Record<string, number> | undefined,
+  questionIds: string[]
+): AttemptPace {
+  const entries = questionIds
+    .filter((id) => Number.isFinite(splits?.[id]) && (splits as Record<string, number>)[id] > 0)
+    .map((id) => ({ id, seconds: (splits as Record<string, number>)[id] }));
+  const slowest = entries.reduce<{ id: string; seconds: number } | null>(
+    (best, entry) => (best === null || entry.seconds > best.seconds ? entry : best),
+    null
+  );
+  return {
+    entries,
+    written: entries.length,
+    total: questionIds.length,
+    slowest,
+    span: entries.reduce((sum, entry) => sum + entry.seconds, 0),
+  };
 }
 
 /** History is newest-first, so the first hit per ticket is the latest grade. */
