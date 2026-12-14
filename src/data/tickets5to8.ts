@@ -928,6 +928,8 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             type: 'definition',
             title: 'Combinational Logical Network (Boolean Circuit)',
             body: 'A combinational logical network is a Directed Acyclic Graph (DAG) whose source nodes are primary inputs (x₁, …, x_n and constants 0, 1), whose internal nodes are logic gates from a basis Ω (such as {AND, OR, NOT}, {NAND}, or {NOR}), and whose designated output nodes compute target Boolean functions.',
+            formula:
+              'Size S(C) = #gates → silicon area & power   ·   Depth D(C) = longest input→output path → clock period',
             bullets: [
               'Acyclicity guarantees memoryless behavior: output depends strictly on present inputs after finite gate propagation delay.',
               'Circuit Size S(C): Total number of logic gates (determines silicon area and power consumption).',
@@ -952,6 +954,21 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
               ['NOR ★', 'x ↓ y = ¬(x∨y)', '(1, 0, 0, 0)', '((x↑x)↑(y↑y))↑((x↑x)↑(y↑y)) (4)', 'x ↓ y (1 gate)'],
               ['XOR', 'x ⊕ y', '(0, 1, 1, 0)', 't=x↑y; (x↑t)↑(y↑t) (4)', '((x↓x)↓(y↓y))↓(x↓y) (5)'],
               ['XNOR', 'x ↔ y', '(1, 0, 0, 1)', '((x↑x)↑(y↑y))↑(x↑y) (5)', 't=x↓y; (x↓t)↓(y↓t) (4)'],
+            ],
+          },
+          {
+            type: 'theorem',
+            title: 'Universal Gate Synthesis (NAND & NOR Bases)',
+            statement:
+              'Either {↑} or {↓} alone builds every combinational network: ¬x = x ↑ x = x ↓ x (1 gate), x ∧ y = (x ↑ y) ↑ (x ↑ y) (2) = (x ↓ x) ↓ (y ↓ y) (3), and x ∨ y = (x ↑ x) ↑ (y ↑ y) (3) = (x ↓ y) ↓ (x ↓ y) (2) — a single-cell library is expressive enough, and only the gate count changes.',
+            proof: [
+              'Negation is free in both bases: a gate with its inputs tied together computes ¬(x ∧ x) = ¬x and ¬(x ∨ x) = ¬x.',
+              'AND from NAND is a NOT placed on a NAND — (x ↑ y) ↑ (x ↑ y) = ¬¬(x ∧ y) = x ∧ y — so AND costs 2 gates.',
+              'OR from NAND needs De Morgan first: x ∨ y = ¬(¬x ∧ ¬y) = (x ↑ x) ↑ (y ↑ y), i.e. 3 gates, one more than AND, because both inputs must be inverted before the NAND is allowed to act as an OR.',
+              'NOR is the exact dual of the last two steps: x ∨ y = (x ↓ y) ↓ (x ↓ y) costs 2 gates while x ∧ y = (x ↓ x) ↓ (y ↓ y) costs 3, so whichever basis makes AND cheap makes OR expensive.',
+              'XOR prices the uniformity: 4 NANDs (t = x ↑ y, then (x ↑ t) ↑ (y ↑ t)) and 5 NORs — expressibility is guaranteed, size and depth are not.',
+              'That both bases are complete is Post’s Theorem (Ticket 11) read on the basis instead of on a function: a set that escapes all five Post classes T₀, T₁, S, M, L computes every f : {0,1}ⁿ → {0,1}, which is the verdict the Boolean / Post studio prints for its basis presets.',
+              'Use it on an exam function rather than in the abstract: G(p, q, r) = (p ∧ ¬q) ∨ ¬r = ¬(¬(p ∧ ¬q) ∧ r), so w₁ = q ↑ q, w₂ = p ↑ w₁, G = w₂ ↑ r — 3 NANDs instead of 4 mixed gates.',
             ],
           },
           {
@@ -1111,6 +1128,20 @@ export const TICKETS_5_TO_8: ExamTicket[] = [
             ],
             conclusion:
               'Test both #4(a) and #4(b) interactively in the Logic Gates & Circuits Lab and verify their equivalence directly in the Circuit Builder Sandbox.',
+          },
+          {
+            type: 'theorem',
+            title: 'Circuit Equivalence by Truth Vector',
+            statement:
+              'Two networks on the same n inputs compute the same Boolean function exactly when their output vectors agree bit for bit, so every De Morgan rewrite, bubble-push or NAND/NOR remodelling leaves α(f) unchanged — Figure 8.2 and (A ∨ B) ⊕ C both read (0, 1, 1, 0, 1, 0, 1, 0).',
+            proof: [
+              'Write α(f) = (f(0,0,0), …, f(1,1,1)) in the fixed m0…m7 row order. With n inputs there are exactly 2ⁿ rows, so the vector holds 2ⁿ bits and no two different functions can share one — it is a complete invariant, not a sample.',
+              'Figure 8.2 evaluates to (0, 1, 1, 0, 1, 0, 1, 0) and (A ∨ B) ⊕ C to the same eight bits, so equivalence is settled by a column comparison rather than by opinion or by a derivation.',
+              'Splitting on one variable shows the structure behind those bits: with C = 1 the NAND term forces A = 0 and leaves Ā ∧ B̄ ∧ C, with C = 0 that term is inert and (A ∧ B̄) ∨ B collapses to A ∨ B — the two halves of the split are the two halves of the vector.',
+              'Every legal gate rewrite preserves it: ¬p ∨ ¬q ≡ p ↑ q turns 3 gates (depth 2) into 1 NAND (depth 1), and ¬(p ∨ (¬p ∧ q)) ≡ p ↓ q turns 4 gates into 1 NOR, because bubble-pushing is De Morgan applied to a gate instead of to a formula.',
+              'The benches read the same invariant back: the Logic Gates lab prints α(F) = (01101010) with EQUIVALENT — Matches (p ∨ q) ⊕ r on all 8/8 rows, or NOT EQUIVALENT with the matching row count and the first disagreeing (p, q, r); the Boolean / Post studio turns the same eight bits into PDNF, PCNF, Zhegalkin coefficients and the five Post classes.',
+              'Settle equivalence before counting anything: the vector says nothing about cost, so the audit still has to report size 6 gates → 2 and depth 4 → 2 with the critical path named.',
+            ],
           },
           {
             type: 'example',

@@ -474,8 +474,8 @@ test('buildStandaloneExamHtml exports complete offline HTML with Dark Mode, cour
   assert.ok(html.includes('id="tp-16"'));
   assert.ok(html.includes('id="tp-30"'));
   assert.ok(html.includes('id="formula-sheet"'));
-  assert.ok(html.includes('Formula &amp; Theorem Sheet (41)'));
-  assert.equal((html.match(/class="sheet-kind"/g) || []).length, 41);
+  assert.ok(html.includes('Formula &amp; Theorem Sheet (44)'));
+  assert.equal((html.match(/class="sheet-kind"/g) || []).length, 44);
   assert.ok(html.includes('Kuratowski'));
   assert.ok(html.includes('Petersen'));
   assert.ok(html.includes('[data-theme="dark"]'));
@@ -1336,9 +1336,9 @@ test('Formula sheet collects every definition formula and theorem statement from
   const formulas = entries.filter((e) => e.kind === 'formula');
   const rules = entries.filter((e) => e.kind === 'rule');
 
-  assert.equal(entries.length, 41);
-  assert.equal(formulas.length, 23);
-  assert.equal(rules.length, 18);
+  assert.equal(entries.length, 44);
+  assert.equal(formulas.length, 24);
+  assert.equal(rules.length, 20);
 
   // Every entry must point back at real content and carry something printable.
   const ticketById = new Map(EXAM_TICKETS.map((t) => [t.id, t]));
@@ -1370,6 +1370,24 @@ test('Formula sheet collects every definition formula and theorem statement from
   assert.ok(t10.some((e) => e.text.includes('|w| + 1')));
   assert.ok(t10.some((e) => e.text.includes('Θ(n + m)')));
 
+  // Ticket 8 is pinned the same way: the cost pair, the universal bases, and the vector invariant.
+  const t8 = groups.find((g) => g.ticketId === 8)!.entries;
+  assert.ok(t8.some((e) => e.text.includes('S(C) = #gates')));
+  assert.ok(t8.some((e) => e.kind === 'rule' && e.text.includes('(x ↑ x) ↑ (y ↑ y)')));
+  assert.ok(t8.some((e) => e.kind === 'rule' && e.text.includes('α(f) unchanged')));
+
+  // Both filter views promise all 12 cards, so no ticket may be formula-only or rule-only.
+  for (const grp of groups) {
+    assert.ok(
+      grp.entries.some((e) => e.kind === 'formula'),
+      `${grp.ticketCode} contributes no formula to the sheet`
+    );
+    assert.ok(
+      grp.entries.some((e) => e.kind === 'rule'),
+      `${grp.ticketCode} contributes no rule to the sheet`
+    );
+  }
+
   // A ticket with no entries still contributes no group.
   assert.equal(
     groupFormulaEntries(entries.filter((e) => e.ticketId !== 10), EXAM_TICKETS).length,
@@ -1378,9 +1396,9 @@ test('Formula sheet collects every definition formula and theorem statement from
 
   // Filtering the same way the sheet UI does leaves only the requested kind.
   const onlyRules = groupFormulaEntries(rules, EXAM_TICKETS);
-  assert.equal(onlyRules.reduce((n, g) => n + g.entries.length, 0), 18);
+  assert.equal(onlyRules.reduce((n, g) => n + g.entries.length, 0), 20);
   const onlyFormulas = groupFormulaEntries(formulas, EXAM_TICKETS);
-  assert.equal(onlyFormulas.reduce((n, g) => n + g.entries.length, 0), 23);
+  assert.equal(onlyFormulas.reduce((n, g) => n + g.entries.length, 0), 24);
   assert.equal(groupFormulaEntries([], EXAM_TICKETS).length, 0);
 });
 
