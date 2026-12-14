@@ -360,6 +360,21 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
       {/* LAB 1: TURING MACHINE */}
       {activeLab === 'tm' && (
         <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+          <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+            <b className="text-slate-900 dark:text-slate-100">What to do:</b> pick one of the six programs
+            first, then read the format line above the tape box — it states the alphabet and the length
+            limit for that program, and an illegal string only produces a red message. Tap a sample chip
+            or type your own word, then walk the run: <b>Next</b> and <b>Prev</b> move one quintuple,{' '}
+            <b>Animate</b> plays it, clicking a row in the trace table jumps to that step and{' '}
+            <b>Reset</b> returns to step 0. At every step record three things together — the cell under{' '}
+            <b>HEAD</b>, the state in the header, and the <b>Quintuple</b> line (State, Read, Next, Write,
+            Move) — because the exam wants the protocol line, not a picture of a tape. The header counts
+            transitions as <span className="font-mono">Step k / N</span>: rehearse writing that N beside
+            your answer, it is the cost the question asks for. Scroll the trace table to its last row,{' '}
+            <span className="font-mono">NO RULE (STOP)</span>, and check the verdict in teal next to it —
+            halting and accepting are different claims.
+          </p>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="tm-program" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -596,6 +611,22 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                   : 'Ticket 6 Q1 — subset construction, ε-moves and the dead set ∅'}
             </span>
           </div>
+
+          <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+            <b className="text-slate-900 dark:text-slate-100">What to do:</b> the three tabs are three
+            different exam tasks. In <b>DFA Acceptors</b>, choose a machine and tap a sample or type a word —
+            the run recomputes as you type, so the summary card and the one-row-per-symbol trace are already
+            the answer written out. Then edit the cells of <b>f(state, symbol)</b> to build a machine of your
+            own: the check under the table tests every word up to a fixed length against the definition of L
+            and names the words where your table disagrees, and the <b>Myhill–Nerode</b> rounds show the
+            reduction you would write by hand. <b>Reset to course table</b> appears once you have changed a
+            cell. In <b>Mealy FSMs</b>, read the four trace columns in order — step, input,{' '}
+            <span className="font-mono">f(s, x)</span>, <span className="font-mono">g(s, x)</span> — because
+            the output string is built only from the last one, and the adder wants both operands in{' '}
+            <span className="font-mono">A + B</span> form. <b>NFA → DFA Construction</b> hands you to its own
+            bench with its own instructions. Test a rejected word as carefully as an accepted one: the empty
+            word <span className="font-mono">λ</span> and a single wrong digit are where marks are lost.
+          </p>
 
           {automataMode === 'nfa' ? (
             <NfaLab />
@@ -1048,6 +1079,21 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
               </button>
             </div>
           </div>
+
+          <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+            <b className="text-slate-900 dark:text-slate-100">What to do:</b> three exam jobs share this
+            bench, and each one only asks you to read a different column. <b>Dijkstra</b> — choose a
+            preset and a source, then press <b>Next Step</b> until a vertex turns teal: the{' '}
+            <span className="font-mono">λ(v)</span> row and the <b>Predecessor</b> row under the plate are
+            the two lines you write, and the blue band names the vertex being settled and the relaxations
+            it caused. <b>Minimum Spanning Tree</b> — step one edge at a time, then flip{' '}
+            <b>MST Algorithm</b> between Kruskal’s (add cheapest acyclic) and Reverse-Delete (remove the
+            heaviest edge on each cycle) and check both stop with the same total weight on n − 1 edges —
+            that agreement is the exam argument, not a coincidence. <b>Max-Flow &amp; Min-Cut</b> opens the
+            flow bench with its own instructions: run the augmentation trace, then grade your own flow and
+            build your own cut there. Switch presets before you trust a memorised answer — the numbers
+            change but the procedure does not.
+          </p>
 
           {graphLabMode === 'dijkstra' && activeDijkstraStep && (
             <>

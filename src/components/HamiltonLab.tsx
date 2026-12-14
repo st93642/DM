@@ -134,6 +134,21 @@ export function HamiltonLab() {
         </p>
       )}
 
+      <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+        <b className="text-slate-900 dark:text-slate-100">What to do:</b> pick a graph, then read the
+        two theorem badges before you touch the plate — <b>Dirac d ≥ n / 2</b> checks every single
+        degree and <b>Ore d(u) + d(v) ≥ n</b> checks each non-adjacent pair (the weakest failing pair is
+        named below), and a red <b>cut</b> chip is a full stop: a cut vertex makes a Hamiltonian cycle
+        impossible. Then lay your own route on the plate and press <b>Grade my walk</b> once two
+        vertices are down — the table under the plate tracks the edge, the degree at arrival and how
+        much of the graph is covered at every step, so you can see where a route dies instead of
+        guessing. Use <b>Trace a witness cycle</b> to load a correct cycle when one exists and copy its
+        shape into your notes; when it is greyed, the search proved there is nothing to reveal, so build
+        a walk anyway and grade it. A target answer uses exactly {report.n} edges — one into and one out
+        of every vertex — and returns to where it started; switching the dropdown clears the plate and
+        loads a new graph.
+      </p>
+
       <p className="text-xs text-slate-600 dark:text-slate-400">{preset.note}</p>
 
       {/* Light drafting plate: dark ink stays legible in Dark Mode, as in the other labs */}

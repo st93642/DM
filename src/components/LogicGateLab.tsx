@@ -1062,9 +1062,27 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
         </span>
       </div>
 
+      <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+        <b className="text-slate-900 dark:text-slate-100">What to do:</b> the three tabs are three
+        different jobs. <b>Circuit Simulator</b> — pick one of the eight preset chips, then flip the
+        inputs with the <span className="font-mono">p = 0/1</span> buttons or the input pins drawn on the
+        schematic, or click any truth-table row to jump to that combination; the stage cards show every
+        intermediate wire and the output card shows HIGH / LOW, which is the line you copy into your
+        notes. <b>Gate Explorer</b> — choose a gate, toggle p and q, then read it in this order: the
+        plain rule under the schematic, the highlighted truth-table row, and the{' '}
+        <b>NAND-only</b> / <b>NOR-only</b> cards whose gate counts are exactly what Ticket 8 asks you to
+        reproduce, with the Post-class profile below them. <b>Circuit Builder</b> — load a template or set
+        the three gate cards yourself (G₁ and G₂ are fed from p, q, r, their negations or 0/1; G₃ only
+        from G₁ and G₂), then watch F(p, q, r), the ANF, the PDNF, the Post classes and the equivalence
+        verdict recompute on every change. Pick a different target function when you want to test another
+        claim; when the verdict reads <b>NOT EQUIVALENT</b>, press <b>Test Counterexample</b> and the
+        switches land on the row that fails. <b>Reset</b> returns the wiring to the 2-to-1 multiplexer.
+      </p>
+
       {/* ==================================================================== */}
       {/* MODE 1: 8-PRESET INTERACTIVE CIRCUIT SCHEMATIC SIMULATOR             */}
       {/* ==================================================================== */}
+
       {mode === 'simulator' && (
         <div className="space-y-5">
           {/* 8 Preset Selector Strip */}

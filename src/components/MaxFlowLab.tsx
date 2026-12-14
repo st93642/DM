@@ -104,6 +104,23 @@ export function MaxFlowLab() {
         </div>
       </div>
 
+      <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+        <b className="text-slate-900 dark:text-slate-100">What to do:</b> pick a network, then work the
+        three tabs in order. In <b>Edmonds–Karp trace</b>, press <b>Next augmentation</b> (or click a
+        table row, or <b>Run to the end</b>) and watch the orange path appear on the plate: each row
+        shows the BFS path, the residuals along it, the bottleneck Δ, the arcs that go tight and the
+        running ω(f); <b>f ≡ 0</b> rewinds to the zero flow. Read the <b>Min-cut certificate</b> card
+        only at the end — the theorem is the equality ω(f) = c(S, T), and the card says so either way.
+        In <b>Grade my flow</b>, type a number in every arc box (that arc&apos;s capacity is printed on
+        the label); the verdict re-checks on each keystroke, the residual rings stay hidden until your
+        flow is complete and maximal, and the div(u) row is your own conservation audit. In{' '}
+        <b>Build my cut</b>, click the vertex chips to move vertices between S and T — the source is
+        pinned in S and dragging the sink into S is reported as an invalid cut — and the panel sums
+        only the forward arcs across your partition. Finish in <b>Edit the capacities and re-solve</b>:{' '}
+        change one c(u,v) and watch ω(f), the cut and the augmentation count all move together, then{' '}
+        <b>Restore course numbers</b> brings back the lecture values.
+      </p>
+
       {/* Light drafting plate: dark ink stays legible in Dark Mode, as in the other labs */}
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-100">
         <svg viewBox="0 0 640 290" className="mx-auto max-w-full">

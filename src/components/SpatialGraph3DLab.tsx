@@ -1230,6 +1230,21 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
 
   return (
     <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+      <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+        <b className="text-slate-900 dark:text-slate-100">What to do:</b> move the solid first — drag to
+        orbit, scroll to zoom, and <b>Reset View</b> (or press <span className="font-mono">R</span>) puts
+        the camera back. Then use the dock at the bottom: pick a model chip, push <b>3D → 2D</b> to watch
+        the same graph flatten into a planar drawing, and switch overlays on one at a time —{' '}
+        <b>Faces</b>, <b>Dual G*</b>, the <b>χ=</b> colouring, <b>Hamiltonian</b> / <b>Ham. Path</b>,{' '}
+        <b>Eulerian Circuit</b>, <b>Min-Cut Plane</b>. A chip only appears for a model that really has
+        that structure, and the footer prints the exact vertex sequence it verified, which is the line to
+        memorise. <b>Click any vertex</b> to repaint the graph by BFS hop distance and read d(v), e(v) and
+        its neighbours in the card at the top right; <b>Orbit</b> stops the auto-spin so you can inspect a
+        face. If the animation stutters, press <b>Lite Render</b> and compare the fps / triangle readout
+        beside it. The Q₄ card adds <b>4D spin</b> with <b>XW</b> / <b>YW</b> / <b>ZW</b>: the camera can
+        only walk around the shadow, this turns the tesseract itself.
+      </p>
+
       {/* 3D Interactive Viewport */}
       <div className="relative h-[510px] w-full overflow-hidden rounded-xl border border-slate-200 bg-[#EEF2F7] sm:h-[580px] dark:border-slate-700 dark:bg-[#0B1220]">
         {/* Dedicated Three.js Canvas Mount — zero React children inside */}
