@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowUpRight, Eye, EyeOff, Printer } from 'lucide-react';
+import { ArrowUpRight, Eye, EyeOff, Printer, Search as SearchIcon, X } from 'lucide-react';
 import type { ExamTicket } from '../data/types';
 import {
   groupFormulaEntries,
@@ -21,16 +21,37 @@ const FILTERS: Array<{ id: SheetFilter; label: string }> = [
   { id: 'rule', label: 'Rules & theorems' },
 ];
 
+/** One case-insensitive haystack per entry: what it says, and where it came from. */
+function matchesTerm(entry: FormulaEntry, term: string): boolean {
+  if (!term) return true;
+  const hay = `${entry.ticketCode} Q${entry.questionNumber} ${entry.questionTitle} ${entry.label} ${entry.text}`.toLowerCase();
+  return term
+    .toLowerCase()
+    .split(/\s+/)
+    .every((part) => hay.includes(part));
+}
+
 export function FormulaSheet({ tickets, entries, onJumpToEntry }: FormulaSheetProps) {
   const [filter, setFilter] = useState<SheetFilter>('all');
+  const [term, setTerm] = useState<string>('');
   const [recall, setRecall] = useState<boolean>(false);
 
   const groups = useMemo(() => {
-    const kept = filter === 'all' ? entries : entries.filter((e) => e.kind === filter);
+    const kept = entries
+      .filter((e) => filter === 'all' || e.kind === filter)
+      .filter((e) => matchesTerm(e, term.trim()));
     return groupFormulaEntries(kept, tickets);
-  }, [entries, filter, tickets]);
+  }, [entries, filter, term, tickets]);
 
   const shown = groups.reduce((acc, g) => acc + g.entries.length, 0);
+  const cardsByKind = useMemo(
+    () =>
+      groupFormulaEntries(
+        filter === 'all' ? entries : entries.filter((e) => e.kind === filter),
+        tickets
+      ).length,
+    [entries, filter, tickets]
+  );
   const formulaCount = entries.filter((e) => e.kind === 'formula').length;
 
   return (
@@ -78,20 +99,50 @@ export function FormulaSheet({ tickets, entries, onJumpToEntry }: FormulaSheetPr
             </button>
           </div>
         </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="relative min-w-0 flex-1 sm:max-w-xs">
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+            <input
+              type="search"
+              value={term}
+              onChange={(e) => setTerm(e.target.value)}
+              placeholder="Euler, Mealy, Dijkstra..."
+              aria-label="Search the formula and theorem sheet"
+              className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+            />
+          </div>
+          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            {shown} of {entries.length} entries shown
+          </span>
+          {term !== '' && (
+            <button
+              type="button"
+              onClick={() => setTerm('')}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <X className="h-3.5 w-3.5" />
+              Clear search
+            </button>
+          )}
+        </div>
         <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 print:hidden dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
           <b className="text-slate-900 dark:text-slate-100">What to do:</b> start on{' '}
           <b>Everything</b> to see what the ticket answers contribute ({formulaCount} formulas +{' '}
-          {entries.length - formulaCount} rules across all {groups.length} tickets, grouped by ticket and
+          {entries.length - formulaCount} rules across all {tickets.length} tickets, grouped by ticket and
           labelled <b>Q1…Q3</b>), then narrow with <b>Formulas</b> or <b>Rules &amp; theorems</b> — every
-          ticket carries at least one of each, so both views still hold {groups.length} cards while the
-          entry count changes ({shown} here). When a line is too thin to reconstruct the answer from,
+          ticket carries at least one of each, so both of those views still hold {cardsByKind} cards while
+          the entry count changes. To get to one rule, type words in the <b>search box</b> beside the{' '}
+          <b>{shown} of {entries.length} entries shown</b> counter: a line survives only if it contains
+          every word you typed, and the counter tells you how many lines survived — try <b>Euler</b>,{' '}
+          <b>Mealy</b>, <b>Dijkstra</b>, or two words together like <b>Euler formula</b>. If the counter
+          reaches <b>0 of {entries.length}</b> the sheet holds no line phrased with that word, and{' '}
+          <b>Clear search</b> puts the whole sheet back. When a line is too thin to reconstruct the answer from,
           press <b>Open Ticket NN · Qn</b> under it — the Study Guide opens that ticket and lands on that
           question with the full definition, proof and worked solution. For self-testing press{' '}
-          <b>Recall mode</b>: every
-          statement blurs, so write the rule on paper first and press <b>Show text</b> to mark yourself.
-          Finish with <b>Print / PDF</b> for a two-column paper copy — note the browser dialog prints
-          the blur exactly as the screen shows it, so switch recall mode off before printing a sheet you
-          intend to read.
+          <b>Recall mode</b>: every statement blurs, so write the rule on paper first and press{' '}
+          <b>Show text</b> to mark yourself. Finish with <b>Print / PDF</b> for a two-column paper copy —
+          note the browser dialog prints the blur exactly as the screen shows it, so switch recall mode off
+          before printing a sheet you intend to read.
         </p>
       </section>
 
@@ -155,6 +206,19 @@ export function FormulaSheet({ tickets, entries, onJumpToEntry }: FormulaSheetPr
           </div>
         ))}
       </section>
+
+      {shown === 0 && (
+        <section className="rounded-xl border border-dashed border-slate-300 bg-white/60 p-8 text-center print:hidden dark:border-slate-700 dark:bg-slate-900/40">
+          <h3 className="font-serif text-base font-bold text-slate-900 dark:text-slate-100">
+            No sheet entry contains “{term.trim()}”
+          </h3>
+          <p className="mx-auto mt-2 max-w-xl text-sm text-slate-600 dark:text-slate-400">
+            {entries.length} entries across {tickets.length} tickets are collected from the ticket answers
+            — drop one of your words, press <b>Everything</b>, or use <b>Clear search</b> to see the whole
+            sheet again.
+          </p>
+        </section>
+      )}
     </div>
   );
 }
