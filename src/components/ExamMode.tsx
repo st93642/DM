@@ -86,6 +86,13 @@ export function ExamMode({
     }
     return clean;
   });
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  useEffect(() => {
+    if (!confirmClear) return;
+    const id = window.setTimeout(() => setConfirmClear(false), 10000);
+    return () => window.clearTimeout(id);
+  }, [confirmClear]);
 
   useEffect(() => {
     if (!running) return;
@@ -322,7 +329,8 @@ export function ExamMode({
           yourself <b>Recalled</b>, <b>Partial</b> or <b>Missed</b> — one tap logs the attempt at the
           elapsed time under <b>Recent attempts</b>, and the ticks you made ride along so that logged
           line keeps its per-answer writing times. <b>Clear</b> takes the ticket off the table without
-          erasing the log; <b>Clear log</b> erases every stored attempt.
+          erasing the log; <b>Clear log</b> needs a second tap, and the armed button names how many
+          stored attempts it will erase.
         </p>
 
         {/* Readiness line */}
@@ -505,19 +513,45 @@ export function ExamMode({
             <h3 className="text-xs font-bold tracking-wider text-slate-600 uppercase dark:text-slate-400">
               Recent attempts
             </h3>
-            <button
-              type="button"
-              onClick={() => setHistory([])}
-              className="text-xs font-semibold text-slate-500 hover:text-rose-600 dark:text-slate-400"
-            >
-              Clear log
-            </button>
+            <div className="flex items-center gap-2">
+              {confirmClear && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(false)}
+                  className="text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                >
+                  Cancel
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (!confirmClear) {
+                    setConfirmClear(true);
+                    return;
+                  }
+                  setHistory([]);
+                  setConfirmClear(false);
+                }}
+                className={`text-xs font-semibold ${
+                  confirmClear
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-slate-500 hover:text-rose-600 dark:text-slate-400'
+                }`}
+              >
+                {confirmClear
+                  ? `Erase ${history.length} stored ${history.length === 1 ? 'attempt' : 'attempts'}?`
+                  : 'Clear log'}
+              </button>
+            </div>
           </div>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Each line keeps the writing time of every answer you pressed <b>Mark done</b> for, listed in
             question order with the slowest one named and how many answers were ticked — so a run graded
-            without any tick is the only kind that shows no pace line. <b>Clear log</b> erases every
-            stored attempt on this machine and resets the coverage colours.
+            without any tick is the only kind that shows no pace line. <b>Clear log</b> is a two-tap
+            action: the first tap arms it and the button then names how many stored attempts it will
+            erase, the second tap erases them, and <b>Cancel</b> — or ten seconds of doing nothing —
+            puts it back.
           </p>
           {digest.runs > 0 && (
             <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
