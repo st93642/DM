@@ -80,9 +80,10 @@ export function FormulaSheet({ tickets, entries }: FormulaSheetProps) {
         <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 print:hidden dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
           <b className="text-slate-900 dark:text-slate-100">What to do:</b> start on{' '}
           <b>Everything</b> to see what the ticket answers contribute ({formulaCount} formulas +{' '}
-          {entries.length - formulaCount} rules, grouped by ticket and labelled <b>Q1…Q3</b>), then
-          narrow with <b>Formulas</b> or <b>Rules &amp; theorems</b> — this view now holds {shown}{' '}
-          entries. For self-testing press <b>Recall mode</b>: every
+          {entries.length - formulaCount} rules across all 12 tickets, grouped by ticket and labelled{' '}
+          <b>Q1…Q3</b>), then narrow with <b>Formulas</b> or <b>Rules &amp; theorems</b> — a ticket with
+          only formulas drops out of the rules view, so this count moves ({shown} entries now). For
+          self-testing press <b>Recall mode</b>: every
           statement blurs, so write the rule on paper first and press <b>Show text</b> to mark yourself.
           Finish with <b>Print / PDF</b> for a two-column paper copy — note the browser dialog prints
           the blur exactly as the screen shows it, so switch recall mode off before printing a sheet you

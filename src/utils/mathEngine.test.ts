@@ -474,8 +474,8 @@ test('buildStandaloneExamHtml exports complete offline HTML with Dark Mode, cour
   assert.ok(html.includes('id="tp-16"'));
   assert.ok(html.includes('id="tp-30"'));
   assert.ok(html.includes('id="formula-sheet"'));
-  assert.ok(html.includes('Formula &amp; Theorem Sheet (37)'));
-  assert.equal((html.match(/class="sheet-kind"/g) || []).length, 37);
+  assert.ok(html.includes('Formula &amp; Theorem Sheet (41)'));
+  assert.equal((html.match(/class="sheet-kind"/g) || []).length, 41);
   assert.ok(html.includes('Kuratowski'));
   assert.ok(html.includes('Petersen'));
   assert.ok(html.includes('[data-theme="dark"]'));
@@ -1336,9 +1336,9 @@ test('Formula sheet collects every definition formula and theorem statement from
   const formulas = entries.filter((e) => e.kind === 'formula');
   const rules = entries.filter((e) => e.kind === 'rule');
 
-  assert.equal(entries.length, 37);
-  assert.equal(formulas.length, 20);
-  assert.equal(rules.length, 17);
+  assert.equal(entries.length, 41);
+  assert.equal(formulas.length, 23);
+  assert.equal(rules.length, 18);
 
   // Every entry must point back at real content and carry something printable.
   const ticketById = new Map(EXAM_TICKETS.map((t) => [t.id, t]));
@@ -1355,18 +1355,32 @@ test('Formula sheet collects every definition formula and theorem statement from
     assert.equal(question!.title, e.questionTitle);
   }
 
-  // Ticket order is preserved, and a ticket with no formulas contributes no group.
+  // Ticket order is preserved and every ticket has to be representable on the cram sheet.
   const groups = groupFormulaEntries(entries, EXAM_TICKETS);
-  assert.equal(groups.length, 11);
-  assert.deepEqual(groups.map((g) => g.ticketId), [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12]);
+  assert.equal(groups.length, EXAM_TICKETS.length);
+  assert.deepEqual(groups.map((g) => g.ticketId), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.ok(groups.every((g) => g.entries.length > 0), 'a ticket contributes nothing to the sheet');
   assert.ok(groups.every((g) => g.entries.every((e) => e.ticketId === g.ticketId)));
-  assert.ok(groups.every((g) => g.entries.length > 0));
+
+  // Ticket 10 is pinned by content, not just by count: transducer lengths, the |S| vs |S|·|O|
+  // bound, the parity cost and the encoding sizes must all read straight off the sheet.
+  const t10 = groups.find((g) => g.ticketId === 10)!.entries;
+  assert.ok(t10.some((e) => e.text.includes('|out(w)| = n + 1')));
+  assert.ok(t10.some((e) => e.kind === 'rule' && e.text.includes('g_Mealy(s, a) = g_Moore(f(s, a))')));
+  assert.ok(t10.some((e) => e.text.includes('|w| + 1')));
+  assert.ok(t10.some((e) => e.text.includes('Θ(n + m)')));
+
+  // A ticket with no entries still contributes no group.
+  assert.equal(
+    groupFormulaEntries(entries.filter((e) => e.ticketId !== 10), EXAM_TICKETS).length,
+    11
+  );
 
   // Filtering the same way the sheet UI does leaves only the requested kind.
   const onlyRules = groupFormulaEntries(rules, EXAM_TICKETS);
-  assert.equal(onlyRules.reduce((n, g) => n + g.entries.length, 0), 17);
+  assert.equal(onlyRules.reduce((n, g) => n + g.entries.length, 0), 18);
   const onlyFormulas = groupFormulaEntries(formulas, EXAM_TICKETS);
-  assert.equal(onlyFormulas.reduce((n, g) => n + g.entries.length, 0), 20);
+  assert.equal(onlyFormulas.reduce((n, g) => n + g.entries.length, 0), 23);
   assert.equal(groupFormulaEntries([], EXAM_TICKETS).length, 0);
 });
 

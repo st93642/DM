@@ -381,6 +381,7 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
             type: 'definition',
             title: 'Mealy Machines vs. Moore Machines',
             body: 'Finite-State Machines with Output (Finite Transducers) transform an input stream x₁x₂…x_n ∈ I* into an output stream over O*. Two canonical models exist:',
+            formula: 'Mealy:  g : S × I → O  ⇒  |out(w)| = n        Moore:  g : S → O  ⇒  |out(w)| = n + 1',
             bullets: [
               'Mealy Machine (1955): M = (S, I, O, f, g, s₀) with output on TRANSITIONS g : S × I → O. An input of length n yields an output string of length n.',
               'Moore Machine (1956): M = (S, I, O, f, g, s₀) with output attached to STATES g : S → O. Starting in s₀ already emits g(s₀), so an input of length n yields an output string of length n + 1.',
@@ -401,6 +402,20 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
               ['State count', 'Minimal (often fewer states)', 'Equal or larger (up to |S|·|O|)'],
               ['Hardware response latency', 'Immediate (same clock cycle)', 'Delayed by 1 clock cycle (registered)'],
               ['Glitch immunity in circuits', 'Vulnerable to input noise spikes', 'Glitch-free (synchronous with flip-flops)'],
+            ],
+          },
+          {
+            type: 'theorem',
+            title: 'Mealy ⇄ Moore Equivalence Theorem',
+            statement:
+              'Every Moore machine has an equivalent Mealy machine on the SAME state set |S| (set g_Mealy(s, a) = g_Moore(f(s, a))), and every Mealy machine has an equivalent Moore machine on at most |S| · |O| states whose output stream is the Mealy stream with g(s₀) glued in front.',
+            proof: [
+              'Moore → Mealy: let each arrow print the symbol of the state it arrives at, i.e. g_Mealy(s, a) = g_Moore(f(s, a)). No state is created, so |S| is unchanged, and the Mealy stream is the Moore stream with its leading g_Moore(s₀) removed.',
+              'Mealy → Moore: for every state s and every distinct output y written on an arrow ENTERING s, create a copy (s, y) whose Moore output is y. The copies of s are bounded by |O|, hence the |S| · |O| bound.',
+              'Copy the outgoing transitions of s onto each of its copies, then re-point each incoming arrow at the copy carrying the symbol that arrow used to write. The start state is the copy of s₀ matching the initial output — which is where the extra leading symbol, and so the n + 1 length, comes from.',
+              'A state entered with only one distinct output does not split: in the course “01” edge detector s₁ is entered only with 0, so only s₀ splits and the 2-state Mealy machine becomes a 3-state Moore machine ({s_{0,0}/0, s₁/0, s_{0,1}/1}), not a 4-state one.',
+              'On w = 01101 the lecture prints Mealy 01001 against Moore 001001 — the same five symbols plus the symbol the machine writes before it has read anything. State that as the theorem rather than treating the extra digit as an error.',
+              'The conversion is mechanical, so the Moore machine it produces is correct but not necessarily minimal; the marks are in naming the states that do not split.',
             ],
           },
           {
@@ -488,6 +503,18 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
           'How to define a simple Turing Machine using states S0, S1, S2…, Alphabet, Controls {L, R, N}, and Turing quintuples: (1) Even-Parity Checker, (2) Bit Flipper, and (3) Official Ticket 10 Word Copier.',
         labLink: 'tm',
         sections: [
+          {
+            type: 'definition',
+            title: 'Defining a Simple Turing Machine',
+            body:
+              'A Turing Machine is a set of quintuples (state, symbol read, new state, symbol written, control ∈ {L, R, N}) written as a grid — one row per state, one column per symbol read — plus a start state and the stop states. Fix that contract before the first quintuple: the alphabet, where the head stands at step 0, and what the answer is carried by. Cost is counted in TRANSITIONS, not configuration rows, because the halt line is not a quintuple.',
+            formula:
+              'Even-parity decider (S1 even, S2 odd, S0 accept, S3 reject): halts in |w| + 1 transitions → 5 on 1010 · 4 on 111 · 1 on the empty word',
+            bullets: [
+              'Leave the blank column visible and define every pair your own trace reaches — the Turing Machine Tape lab prints an undefined pair as NO RULE (STOP).',
+              'Declare the convention in the first line (accept/reject in a stop state versus a cleaned value on the tape) and let the final configuration prove it.',
+            ],
+          },
           {
             type: 'solution',
             title: 'Worked Design 1 — Simple Turing Machine Checking Even Number of 1s',
@@ -599,6 +626,18 @@ export const TICKETS_9_TO_12: ExamTicket[] = [
               '3. Incidence Matrix B (n × m): Rows are vertices, columns are edges. Handles parallel edges cleanly and is great for circuit/flow checks, using Θ(nm) memory.',
               '4. Edge List: Simple list of all m edges (u, v, weight). Smallest Θ(m) storage; ideal for Kruskal’s MST and Bellman-Ford.',
               '5. Compressed Sparse Row (CSR): Packs all adjacency lists into two flat arrays for fast scanning on huge graphs.',
+            ],
+          },
+          {
+            type: 'definition',
+            title: 'Memory Cost of the Graph Encodings (n vertices, m edges)',
+            body:
+              'Storage follows from how many cells an encoding writes down: an n × n matrix has n² entries whether the edges exist or not, an incidence matrix has one column per edge, an edge list has one record per edge, and adjacency lists pay for n headers plus their entries. The course names five encodings — Adjacency Matrix A, Adjacency Lists Adj, Incidence Matrix B, Edge List, and Compressed Sparse Row.',
+            formula: 'A: Θ(n²)   ·   Adj: Θ(n + m)   ·   B: Θ(n · m)   ·   Edge list: Θ(m)',
+            bullets: [
+              'Sparse graphs are where the gap bites: wheel W₅ stores 20 ones in 36 cells, and the 10,000-vertex road network is 400 MB as a matrix against 200 KB as lists.',
+              'Answering “is (u, v) an edge?” costs O(1) in A, O(d(u)) in the lists and O(m) in B or the edge list — the row of the comparison table that decides which encoding an algorithm wants.',
+              'For digraphs state the incidence convention first: one column per arc, −1 at the tail and +1 at the head, so every column sums to 0 and a row sums to d⁻ − d⁺.',
             ],
           },
           {
