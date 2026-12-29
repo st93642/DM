@@ -293,7 +293,7 @@ export function TicketView({
   return (
     <article
       id={`ticket-${ticket.id}`}
-      className="rounded-xl border border-slate-200 bg-white p-5 sm:p-8 print:border-none print:p-0 dark:border-slate-800 dark:bg-slate-900"
+      className="rounded-xl border border-slate-200 bg-white p-3 sm:p-8 print:border-none print:p-0 dark:border-slate-800 dark:bg-slate-900"
     >
       {/* Ticket Header */}
       <header className="border-b border-slate-200 pb-5 dark:border-slate-800">

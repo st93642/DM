@@ -393,10 +393,10 @@ export function ExamMode({
                   <span className="font-serif text-sm font-bold text-slate-900 dark:text-slate-100">
                     {q.title}
                   </span>
-                  <span className="rounded-full border border-slate-300 px-2 py-0.5 font-mono text-2xs font-semibold text-slate-600 dark:border-slate-600 dark:text-slate-300">
+                  <span className="rounded-full border border-slate-300 px-3 py-0.5 font-mono text-2xs font-semibold text-slate-600 dark:border-slate-600 dark:text-slate-300">
                     ≈ {clock(alloc[qi])} share
                   </span>
-                  <span className="ml-auto rounded-full bg-slate-200 px-2 py-0.5 text-2xs font-semibold text-slate-700 uppercase dark:bg-slate-800 dark:text-slate-300">
+                  <span className="ml-auto rounded-full bg-slate-200 px-3 py-0.5 text-2xs font-semibold text-slate-700 uppercase dark:bg-slate-800 dark:text-slate-300">
                     {q.kind} · {q.estimatedPages.toFixed(1)} pp
                   </span>
                   <button

@@ -479,7 +479,7 @@ export default function App() {
 
       {/* Navigation List */}
       {guideMode === 'tickets' ? (
-        <nav aria-label="Exam Tickets" className="ticket-list min-h-0 flex-1 space-y-1 overflow-y-auto p-1.5">
+        <nav aria-label="Exam Tickets" className="ticket-list min-h-0 flex-1 space-y-2 overflow-y-auto p-1.5">
           {filteredTickets.length === 0 ? (
             <p className="p-3 text-[14px] text-[var(--text-muted)]">
               No tickets match &ldquo;{searchQuery}&rdquo;.
@@ -517,7 +517,7 @@ export default function App() {
           )}
         </nav>
       ) : (
-        <nav aria-label="Practice Test Problems" className="ticket-list min-h-0 flex-1 space-y-1 overflow-y-auto p-1.5">
+        <nav aria-label="Practice Test Problems" className="ticket-list min-h-0 flex-1 space-y-2 overflow-y-auto p-1.5">
           {filteredPractice.map((p) => {
             const done = solvedPracticeIds.has(p.id);
             return (
@@ -637,7 +637,7 @@ export default function App() {
         >
           <Menu size={21} aria-hidden="true" />
         </button>
-        <div className="min-w-0 truncate text-[15px] font-semibold">{currentSection}</div>
+        <div className="header-title min-w-0 truncate text-[15px] font-semibold">{currentSection}</div>
 
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
           <button

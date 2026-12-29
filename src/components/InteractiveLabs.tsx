@@ -1,3 +1,4 @@
+import { TableScroll } from './TableScroll';
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { fig, labelSpot } from '../utils/figurePalette';
 import {
@@ -40,6 +41,7 @@ import {
   type MealyId,
   type TMProgramId,
 } from '../utils/mathEngine';
+import { SelectedName } from './SelectedName';
 import {
   SPATIAL_GRAPH_MODELS,
   buildSpatialSandboxModel,
@@ -398,6 +400,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                 <option value="unaryStar">Unary Addition (1^(n+1)*1^(m+1)) — Ticket 11 Exam</option>
                 <option value="parity">Even Parity Decider (Even # of 1s) — Ticket 10</option>
               </select>
+                <SelectedName />
             </div>
 
             <div>
@@ -529,7 +532,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                 </div>
               </div>
 
-              <div className="max-h-64 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700">
+              <TableScroll className="max-h-64 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700">
                 <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
                   <thead className="sticky top-0 bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                     <tr>
@@ -559,7 +562,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </>
           )}
         </section>
@@ -656,6 +659,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                     <option value="div3">Binary integers divisible by 3 — Ticket 9</option>
                     <option value="identifier">Identifier Lexer [a-zA-Z][a-zA-Z0-9]* — Ticket 8</option>
                   </select>
+                    <SelectedName />
                 </div>
                 <div>
                   <label htmlFor="dfa-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -709,7 +713,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                     {dfaResult.summary}
                   </div>
 
-                  <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                  <TableScroll className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                     <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
                       <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                         <tr>
@@ -738,7 +742,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                         )}
                       </tbody>
                     </table>
-                  </div>
+                  </TableScroll>
 
                   <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -763,7 +767,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                       )}
                     </div>
 
-                    <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+                    <TableScroll className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
                       <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
                         <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                           <tr>
@@ -815,7 +819,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                           ))}
                         </tbody>
                       </table>
-                    </div>
+                    </TableScroll>
 
                     <div
                       className={`mt-3 rounded-lg border p-3 text-xs leading-relaxed ${
@@ -895,7 +899,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                                 ? `${dfaMinimization.merged} state${dfaMinimization.merged > 1 ? 's' : ''} merge${dfaMinimization.merged > 1 ? '' : 's'} → ${dfaMinimization.classes.length} states remain; all ${dfaMinimization.wordsChecked} words up to length 5 still get the same verdict (${dfaMinimization.wordMismatches} disagreements).`
                                 : `${dfaMinimization.classes.length} reachable states after dropping the unreachable ones.`}
                             </p>
-                            <div className="mt-2 overflow-x-auto rounded border border-slate-200 dark:border-slate-700">
+                            <TableScroll className="mt-2 overflow-x-auto rounded border border-slate-200 dark:border-slate-700">
                               <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
                                 <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                                   <tr>
@@ -931,7 +935,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                                   })}
                                 </tbody>
                               </table>
-                            </div>
+                            </TableScroll>
                           </>
                         )}
                       </div>
@@ -961,6 +965,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                     <option value="unitDelay">Unit-Delay Machine (x₁…x_k ↦ 0x₁…x_(k-1)) — FSM Supplement</option>
                     <option value="binaryAdder">Serial Binary Adder (LSB-First) — Ticket 10 / FSM Supplement</option>
                   </select>
+                    <SelectedName />
                 </div>
                 <div>
                   <label htmlFor="mealy-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -1005,7 +1010,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                   <div className="rounded-lg border border-teal-300 bg-teal-50 p-4 text-sm font-semibold text-teal-900 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-200">
                     {mealyResult.summary}
                   </div>
-                  <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                  <TableScroll className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                     <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
                       <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                         <tr>
@@ -1028,7 +1033,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </TableScroll>
                 </>
               )}
               <MealyMooreBench />
@@ -1120,6 +1125,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                         </option>
                       ))}
                     </select>
+                      <SelectedName />
                   </div>
 
                   <div>
@@ -1290,7 +1296,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                 {activeDijkstraStep.relaxations}
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+              <TableScroll className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                 <table className="w-full border-collapse text-center font-mono text-xs tabular-nums sm:text-sm">
                   <thead className="bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100">
                     <tr>
@@ -1324,7 +1330,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                     </tr>
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </>
           )}
 
@@ -1344,6 +1350,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                     <option value="kruskal">Kruskal’s Algorithm (Add Cheapest Acyclic)</option>
                     <option value="reverseDelete">Reverse-Delete Algorithm (Remove Heaviest Cycle Edge)</option>
                   </select>
+                    <SelectedName />
                 </div>
 
                 <div className="flex items-center gap-2">

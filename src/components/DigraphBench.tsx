@@ -1,3 +1,4 @@
+import { TableScroll } from './TableScroll';
 import React, { useMemo, useRef, useState } from 'react';
 import { fig, labelSpot } from '../utils/figurePalette';
 import { ArrowLeftRight, Eraser, Link2, RotateCcw, Target } from 'lucide-react';
@@ -628,7 +629,7 @@ export function DigraphBench() {
             Adjacency matrix A · rows = d⁺, columns = d⁻
           </h5>
           {graph.nodes.length ? (
-            <div className="mt-2 overflow-x-auto">
+            <TableScroll className="mt-2 overflow-x-auto">
               <table className="text-2xs">
                 <thead>
                   <tr>
@@ -673,7 +674,7 @@ export function DigraphBench() {
                   </tr>
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           ) : (
             <p className="mt-2 text-2xs text-slate-500 dark:text-slate-400">Place a corner and the grid appears.</p>
           )}
@@ -782,7 +783,7 @@ export function DigraphBench() {
           Incidence matrix B · one column per arc, −1 at the tail and +1 at the head
         </h5>
         {graph.arcs.length ? (
-          <div className="mt-2 overflow-x-auto">
+          <TableScroll className="mt-2 overflow-x-auto">
             <table className="text-2xs">
               <thead>
                 <tr>
@@ -834,7 +835,7 @@ export function DigraphBench() {
                 …and {graph.arcs.length - 14} more arc columns, each with the same −1 / +1 pair.
               </p>
             ) : null}
-          </div>
+          </TableScroll>
         ) : (
           <p className="mt-2 text-2xs text-slate-500 dark:text-slate-400">
             Lay an arrow and its column appears — a digraph needs one column per <b>arc</b>, so this

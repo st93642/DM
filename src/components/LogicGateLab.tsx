@@ -1,7 +1,9 @@
+import { TableScroll } from './TableScroll';
 import React, { useMemo, useState } from 'react';
 import { FIG_MONO, fig, figurePalette } from '../utils/figurePalette';
 import { CheckCircle2, Cpu, GitCompareArrows, Layers, RotateCcw, Sparkles, XCircle } from 'lucide-react';
 import type { Bit } from '../utils/labAlgorithms';
+import { SelectedName } from './SelectedName';
 import {
   analyzeCustomCircuit,
   BINARY_GATES,
@@ -1160,7 +1162,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
           </p>
 
           {/* Synchronized Clickable Truth Table */}
-          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+          <TableScroll className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
             <table className="w-full border-collapse text-center font-mono text-xs tabular-nums sm:text-sm">
               <thead className="bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100">
                 <tr>
@@ -1228,7 +1230,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       )}
 
@@ -1762,6 +1764,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                   </option>
                 ))}
               </select>
+                <SelectedName />
               <p className="text-xs text-slate-600 dark:text-slate-400">
                 Your wiring is compared with this target function on all 8 input rows. Change the target
                 here, or load a template at the top to set the wiring and the target together.
@@ -1832,7 +1835,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
           </div>
 
           {/* Clickable 8-Row Truth Table comparing Custom Circuit vs Target */}
-          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+          <TableScroll className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
             <table className="w-full border-collapse text-center font-mono text-xs tabular-nums">
               <thead className="bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100">
                 <tr>
@@ -1888,7 +1891,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       )}
     </section>

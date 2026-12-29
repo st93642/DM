@@ -545,7 +545,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: start;
-    gap: 0.25rem;
+    gap: 0.5rem;
     max-height: 14rem;
   }
   .ticket-panel .ticket-list > * {
@@ -580,7 +580,7 @@ article :is(p, li, h2, h3, h4), .labs :is(p, li) {
 /* Tables fit their box on desktop. */
 @media (min-width: 1024px) {
   .table-scroll :is(th, td) {
-    padding-inline: 0.5rem;
+    padding-inline: 0.75rem;
     overflow-wrap: anywhere;
   }
 }
@@ -791,5 +791,43 @@ article :is(p, li, h2, h3, h4), .labs :is(p, li) {
   .formula-sheet li {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+}
+
+/* Phones: keep the whole section title visible in the top bar. */
+@media screen and (max-width: 359px) {
+  header.sticky {
+    gap: 0.25rem;
+    padding-inline: 0.75rem;
+  }
+  header.sticky .primary-button {
+    padding-inline: 0.625rem;
+  }
+}
+
+/* K-map on phones: larger labels; the cell id stacks as "m0" over "000" so it fits the narrow cell. */
+@media screen and (max-width: 639px) {
+  .kmap > div.font-mono {
+    font-size: 0.75rem;
+  }
+  .kmap-id {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 0.75rem;
+    line-height: 1.15;
+  }
+  .kmap-loop {
+    font-size: 0.75rem;
+  }
+}
+
+/* Lab and practice tables on desktop: at least 12px between cell text and the cell edge.
+   On smaller screens the old padding stays, so tables do not scroll more than before.
+   The compact digraph matrices (text-2xs) keep their tight padding so they still fit. */
+@media screen and (min-width: 1024px) {
+  .labs table:not(.text-2xs) :is(th, td),
+  main table:not(.text-2xs) :is(th, td) {
+    padding-inline: 0.75rem;
   }
 }

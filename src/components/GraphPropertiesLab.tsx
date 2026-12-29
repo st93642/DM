@@ -1,3 +1,4 @@
+import { TableScroll } from './TableScroll';
 import React, { useMemo, useRef, useState } from 'react';
 import { fig, FIG_MONO, labelSpot } from '../utils/figurePalette';
 import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
@@ -17,6 +18,7 @@ import { HamiltonLab } from './HamiltonLab';
 import { TorusLabBench } from './TorusLabBench';
 import { GraphBuildLab } from './GraphBuildLab';
 import { DigraphBench } from './DigraphBench';
+import { SelectedName } from './SelectedName';
 
 const COLOR_PALETTE = [
   { id: 0, name: 'C1 (Violet)', fill: fig.primaryMid, stroke: fig.primary, text: fig.ink },
@@ -350,6 +352,7 @@ export function GraphPropertiesLab({
                   </option>
                 ))}
               </select>
+                <SelectedName />
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -645,7 +648,7 @@ export function GraphPropertiesLab({
               </span>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+            <TableScroll className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
               {matrixTab === 'dist' && (
                 <table className="w-full border-collapse text-center font-mono text-xs tabular-nums">
                   <thead className="bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100">
@@ -770,7 +773,7 @@ export function GraphPropertiesLab({
                   </tbody>
                 </table>
               )}
-            </div>
+            </TableScroll>
           </div>
         </>
       ) : mode === 'havel' ? (
@@ -818,7 +821,7 @@ export function GraphPropertiesLab({
           </div>
 
           {hhResult.steps.length > 0 && (
-            <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+            <TableScroll className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
               <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
                 <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                   <tr>
@@ -843,7 +846,7 @@ export function GraphPropertiesLab({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           )}
         </div>
       ) : mode === 'plane' ? (
@@ -866,6 +869,7 @@ export function GraphPropertiesLab({
                   </option>
                 ))}
               </select>
+                <SelectedName />
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -1208,7 +1212,7 @@ export function GraphPropertiesLab({
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
             {plane.crossingFree && (
-              <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+              <TableScroll className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                     <tr>
@@ -1236,7 +1240,7 @@ export function GraphPropertiesLab({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             )}
 
             <div className="space-y-3">

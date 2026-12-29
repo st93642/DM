@@ -1,8 +1,10 @@
+import { TableScroll } from './TableScroll';
 import React, { useMemo, useState } from 'react';
 import { fig } from '../utils/figurePalette';
 import { CheckCircle2, RotateCcw, Sparkles, Wand2, XCircle } from 'lucide-react';
 import { QuantifierBench } from './QuantifierBench';
 import { SetAlgebraBench } from './SetAlgebraBench';
+import { SelectedName } from './SelectedName';
 import {
   analyzeBoolean3,
   BOOLEAN_PRESETS,
@@ -148,6 +150,7 @@ export function BooleanPostLab() {
             ))}
             {presetId === 'custom' && <option value="custom">Custom Truth Vector α(f)</option>}
           </select>
+            <SelectedName />
         </div>
       </div>
 
@@ -300,7 +303,7 @@ export function BooleanPostLab() {
               [{analysis.anfCoefficients.join(',')}]
             </span>
           </div>
-          <div className="mt-3 overflow-x-auto">
+          <TableScroll className="mt-3 overflow-x-auto">
             <table className="w-full border-collapse font-mono text-xs tabular-nums">
               <thead>
                 <tr className="text-left text-xs text-slate-500 dark:text-slate-400">
@@ -340,7 +343,7 @@ export function BooleanPostLab() {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
 
           {/* Single-function Post classes */}
           <div className="mt-4 border-t border-slate-200 pt-3 dark:border-slate-800">
@@ -470,7 +473,7 @@ export function BooleanPostLab() {
                   style={{ left: kx(kColX(kColOf(i))), top: kRowY(kRowOf(i)), width: kx(K_CELL_W), height: K_CELL_H }}
                 >
                   <span className={`kmap-id text-2xs ${b === 1 ? 'text-blue-100' : 'text-slate-500 dark:text-slate-400'}`}>
-                    m{i} {i.toString(2).padStart(3, '0')}
+                    <span>m{i}</span> <span>{i.toString(2).padStart(3, '0')}</span>
                   </span>
                   <span className="text-xl leading-tight font-bold">{b}</span>
                 </button>
@@ -530,7 +533,7 @@ export function BooleanPostLab() {
                         {p.term}
                         {kmap.essentialIds.includes(p.id) && (
                           <span
-                            className={`rounded px-1 text-2xs uppercase ${
+                            className={`rounded px-2 py-0.5 text-2xs uppercase ${
                               on ? 'bg-white/25' : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
                             }`}
                           >
@@ -732,7 +735,7 @@ export function BooleanPostLab() {
         </div>
 
         {activeBasisFunctions.length > 0 && (
-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+          <TableScroll className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
             <table className="w-full border-collapse text-center font-mono text-xs tabular-nums">
               <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                 <tr>
@@ -766,7 +769,7 @@ export function BooleanPostLab() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         {activeBasisFunctions.length === 0 && (
           <p className="text-xs text-slate-600 dark:text-slate-400">

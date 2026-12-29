@@ -1,5 +1,7 @@
+import { TableScroll } from './TableScroll';
 import { useMemo, useState } from 'react';
 import { Check, Lightbulb, RotateCcw, X } from 'lucide-react';
+import { SelectedName } from './SelectedName';
 import {
   NFA_EPS,
   NFA_SPECS,
@@ -272,6 +274,7 @@ export function NfaLab() {
             <option value="begins11">Strings beginning with &quot;11&quot; — needs ∅</option>
             <option value="union00or11">ε-NFA: &quot;contains 00&quot; OR &quot;begins 11&quot;</option>
           </select>
+            <SelectedName />
           <p className="mt-1.5 text-2xs leading-relaxed text-slate-600 dark:text-slate-400">
             {fromRegex
               ? `The machine below is yours, not the selected preset (“${presetSpec.title}”) — tap any option here to go back and edit arrows.`
@@ -355,7 +358,7 @@ export function NfaLab() {
               Row 0 is the ε-closure of {spec.start} — the states free to reach before any input is
               read.
             </p>
-            <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+            <TableScroll className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
               <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
                 <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                   <tr>
@@ -411,7 +414,7 @@ export function NfaLab() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
               After &quot;{word.trim() || 'λ'}&quot; the live set is{' '}
               <span className="font-mono">{setText(run.finalSet)}</span>
@@ -436,7 +439,7 @@ export function NfaLab() {
                 : ''}
               .
             </p>
-            <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+            <TableScroll className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
               <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
                 <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                   <tr>
@@ -486,7 +489,7 @@ export function NfaLab() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
               <Lightbulb size={14} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>
@@ -543,7 +546,7 @@ export function NfaLab() {
           )}
         </div>
 
-        <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+        <TableScroll className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
           <table className="w-full border-collapse text-left text-xs">
             <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
               <tr>
@@ -616,7 +619,7 @@ export function NfaLab() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
 
         <div
           className={`mt-3 rounded-lg border p-3 text-xs leading-relaxed ${
@@ -751,7 +754,7 @@ export function NfaLab() {
             <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               Arrows left after {elimOrder.length} of {elimMachine.states.length} removals
             </p>
-            <div className="mt-2 max-h-64 overflow-auto rounded-lg border border-slate-200 dark:border-slate-700">
+            <TableScroll className="mt-2 max-h-64 overflow-auto rounded-lg border border-slate-200 dark:border-slate-700">
               <table className="w-full border-collapse text-left font-mono text-2xs">
                 <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                   <tr>
@@ -783,7 +786,7 @@ export function NfaLab() {
                   )}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </div>
           <div>
             <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">

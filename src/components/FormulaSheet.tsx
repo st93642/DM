@@ -172,7 +172,7 @@ export function FormulaSheet({ tickets, entries, onJumpToEntry }: FormulaSheetPr
                       {e.label}
                     </span>
                     <span
-                      className={`ml-auto rounded-full px-1.5 py-0.5 text-2xs font-bold uppercase ${
+                      className={`ml-auto rounded-full px-3 py-0.5 text-2xs font-bold uppercase ${
                         e.kind === 'formula'
                           ? 'bg-blue-50 text-blue-700 print:border print:border-blue-300 dark:bg-blue-950/50 dark:text-blue-300'
                           : 'bg-slate-100 text-slate-600 print:border print:border-slate-300 dark:bg-slate-800 dark:text-slate-300'

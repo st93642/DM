@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { fig } from '../utils/figurePalette';
 import { RotateCcw, Shuffle } from 'lucide-react';
+import { SelectedName } from './SelectedName';
 import {
   TORUS_PRESETS,
   analyzeTorusEmbedding,
@@ -104,6 +105,7 @@ export function TorusLabBench() {
               </option>
             ))}
           </select>
+            <SelectedName />
         </div>
         <div className="flex gap-2">
           <button

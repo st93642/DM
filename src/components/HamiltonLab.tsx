@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { fig, FIG_MONO } from '../utils/figurePalette';
 import { Check, Lightbulb, Redo2, RotateCcw, Undo2, X } from 'lucide-react';
+import { SelectedName } from './SelectedName';
 import {
   HAMILTON_PLATE,
   HAMILTON_PRESETS,
@@ -84,6 +85,7 @@ export function HamiltonLab() {
               </option>
             ))}
           </select>
+            <SelectedName />
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{preset.ticketRef}</p>
         </div>
 

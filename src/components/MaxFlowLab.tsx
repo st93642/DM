@@ -1,6 +1,8 @@
+import { TableScroll } from './TableScroll';
 import React, { useMemo, useState } from 'react';
 import { fig, FIG_MONO, labelSpot } from '../utils/figurePalette';
 import { Check, ChevronLeft, ChevronRight, RotateCcw, X } from 'lucide-react';
+import { SelectedName } from './SelectedName';
 import {
   FLOW_PRESETS,
   gradeFlowAssignment,
@@ -83,6 +85,7 @@ export function MaxFlowLab() {
               </option>
             ))}
           </select>
+            <SelectedName />
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{spec.courseRef}</p>
         </div>
 
@@ -333,7 +336,7 @@ export function MaxFlowLab() {
             ) : null}
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+          <TableScroll className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
             <table className="w-full border-collapse text-left font-mono text-xs tabular-nums sm:text-sm">
               <thead className="bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100">
                 <tr>
@@ -393,7 +396,7 @@ export function MaxFlowLab() {
                 </tr>
               </tbody>
             </table>
-          </div>
+          </TableScroll>
 
           <div
             className={`rounded-lg border p-4 text-sm ${
