@@ -561,6 +561,96 @@
   color: var(--fig-ink);
 }
 
+/* Keeps a graph label readable where an edge runs behind it. */
+.fig-halo {
+  stroke: var(--fig-canvas);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+/* Long paths and formulas wrap instead of widening the page. */
+article, .labs {
+  overflow-wrap: break-word;
+}
+article :is(p, li, h2, h3, h4), .labs :is(p, li) {
+  overflow-wrap: anywhere;
+}
+
+/* Tables fit their box on desktop. */
+@media (min-width: 1024px) {
+  .table-scroll :is(th, td) {
+    padding-inline: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* On smaller screens a wide table scrolls inside its box, with a visible bar and edge shade. */
+@media screen and (max-width: 1023px) {
+  .table-scroll, .labs .overflow-x-auto:has(> table) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--text-muted) var(--bg-subtle);
+  }
+  .table-scroll::-webkit-scrollbar, .labs .overflow-x-auto:has(> table)::-webkit-scrollbar {
+    height: 8px;
+  }
+  .table-scroll::-webkit-scrollbar-thumb, .labs .overflow-x-auto:has(> table)::-webkit-scrollbar-thumb {
+    background: var(--text-muted);
+    border-radius: 999px;
+  }
+}
+
+/* Lab layout and spacing. */
+.labs .grid > * {
+  min-width: 0;
+}
+.labs :is(select, input[type="text"], input[type="number"], textarea) {
+  max-width: 100%;
+}
+.labs .inline-flex.bg-slate-100:has(> button) {
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: 0.25rem;
+}
+.labs .inline-flex.bg-slate-100 > button {
+  max-width: 100%;
+}
+@media screen {
+  .labs button:is(.px-0\.5, .px-1, .px-1\.5, .px-2, .px-2\.5),
+  .labs select:is(.px-1, .px-1\.5, .px-2, .px-2\.5),
+  .labs input:is(.px-1, .px-1\.5, .px-2, .px-2\.5) {
+    padding-inline: 0.75rem;
+  }
+  .labs :is(.gap-0\.5, .gap-1, .gap-1\.5):has(> button, > span.border) {
+    gap: 0.5rem;
+  }
+  .labs .flex:not(.flex-col):has(> button + button) {
+    flex-wrap: wrap;
+  }
+}
+@media screen and (max-width: 639px) {
+  .labs > section.p-6, .labs > div.p-6 {
+    padding: 1rem;
+  }
+  .kmap button {
+    min-width: 0;
+  }
+  .kmap > div.font-mono {
+    font-size: 0.7rem;
+  }
+  .kmap-loop {
+    top: -0.8rem;
+    left: 0.25rem;
+    font-size: 0.62rem;
+    line-height: 1.2;
+  }
+  .kmap-id {
+    font-size: 0.62rem;
+    line-height: 1.1;
+    text-align: center;
+  }
+}
+
 /* Component skins for the existing Tailwind classes. */
 @media screen {
   .rounded-xl.border.bg-white {
@@ -586,12 +676,12 @@
   }
 
   /* Segmented lab tabs. */
-  .bg-slate-100.p-1:has(> button) {
+  .bg-slate-100:is(.p-1, .p-0\.5):has(> button) {
     background-color: var(--bg-surface);
     border-radius: 0.95rem;
   }
 
-  .bg-slate-100.p-1 > button {
+  .bg-slate-100:is(.p-1, .p-0\.5) > button {
     border-radius: 0.65rem;
   }
 

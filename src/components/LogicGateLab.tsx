@@ -1403,7 +1403,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                 <div className="font-semibold text-slate-900 dark:text-slate-100">
                   Universal Gate Synthesis (Ticket 8 &amp; Post’s Theorem)
                 </div>
-                <div className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
+                <div className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
                   <div className="flex items-center justify-between gap-2 text-xs font-semibold text-blue-700 dark:text-blue-400">
                     <span>NAND-Only ({gateSpec.nandCount} {gateSpec.nandCount === 1 ? 'gate' : 'gates'})</span>
                     <span className="font-mono text-teal-700 dark:text-teal-300">
@@ -1414,9 +1414,9 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                     {gateSpec.nandFormula}
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
+                <div className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
                   <div className="flex items-center justify-between gap-2 text-xs font-semibold"
-                    style={{ color: fig.orange }}>
+                    style={{ color: fig.amber }}>
                     <span>NOR-Only ({gateSpec.norCount} {gateSpec.norCount === 1 ? 'gate' : 'gates'})</span>
                     <span className="font-mono text-teal-700 dark:text-teal-300">
                       Eval = {gateNorOut} {gateNorOut === gateOut ? '✓' : '✗'}
@@ -1547,7 +1547,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                   out = {builderEval.g1}
                 </span>
               </div>
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(10rem,100%),1fr))] gap-2">
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Gate
                   <select
@@ -1610,7 +1610,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                   out = {builderEval.g2}
                 </span>
               </div>
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(10rem,100%),1fr))] gap-2">
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Gate
                   <select
@@ -1681,7 +1681,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                   Invert ¬F
                 </label>
               </div>
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(10rem,100%),1fr))] gap-2">
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Gate
                   <select

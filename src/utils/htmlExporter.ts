@@ -297,6 +297,10 @@ export function buildStandaloneExamHtml(
   .formula { font-family: var(--mono); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 8px 0; font-size: 0.88rem; overflow-x: auto; color: var(--ink); }
   .final-ans, .conclusion { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border-strong); }
   .table-wrap { margin: 16px 0; overflow-x: auto; }
+  .table-hint { margin: -10px 0 16px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+  @media print { .table-hint { display: none; } }
+  @media (min-width: 1024px) { .table-wrap th, .table-wrap td { padding-left: 7px; padding-right: 7px; overflow-wrap: anywhere; } }
+  @media screen and (max-width: 1023px) { .table-wrap { scrollbar-width: thin; scrollbar-color: var(--muted) var(--subtle); } .table-wrap::-webkit-scrollbar { height: 8px; } .table-wrap::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 999px; } }
   .table-wrap figcaption { font-size: 0.9rem; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
   table { border-collapse: collapse; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
   table.matrix { width: auto; min-width: 60%; margin: 0 auto; font-family: var(--mono); }
@@ -355,6 +359,24 @@ export function buildStandaloneExamHtml(
       var btn = document.getElementById('theme-toggle');
       if (btn) btn.textContent = next === 'dark' ? 'Light Mode' : 'Dark Mode';
     }
+    function markWideTables() {
+      document.querySelectorAll('.table-wrap').forEach(function (box) {
+        var next = box.nextElementSibling;
+        var hint = next && next.classList.contains('table-hint') ? next : null;
+        var wide = box.scrollWidth > box.clientWidth + 1;
+        if (wide && !hint) {
+          hint = document.createElement('div');
+          hint.className = 'table-hint';
+          hint.textContent = 'Scroll sideways to see the whole table →';
+          box.after(hint);
+        } else if (!wide && hint) {
+          hint.remove();
+        }
+      });
+    }
+    markWideTables();
+    window.addEventListener('resize', markWideTables);
+    window.addEventListener('load', markWideTables);
   </script>
 </body>
 </html>`;

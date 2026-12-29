@@ -203,7 +203,7 @@ export function NfaLab() {
             value={regexDraft}
             onChange={(ev) => setRegexDraft(ev.target.value)}
             placeholder="(0 + 1)*1(0 + 1)"
-            className="min-w-[180px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="min-w-0 flex-1 basis-[180px] rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           />
           <button
             type="button"
@@ -293,7 +293,7 @@ export function NfaLab() {
               value={word}
               onChange={(ev) => setWord(ev.target.value)}
               placeholder="e.g. 0101 — 0 and 1 only"
-              className="min-w-[130px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              className="min-w-0 flex-1 basis-[130px] rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
             {samples.map((sample, i) => (
               <button
@@ -402,7 +402,7 @@ export function NfaLab() {
                             <Check size={13} /> yes
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-slate-400">
+                          <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
                             <X size={13} /> no
                           </span>
                         )}
@@ -571,7 +571,7 @@ export function NfaLab() {
                       </span>
                     )}
                     {spec.accepting.includes(s) && (
-                      <span className="ml-2 rounded bg-teal-100 px-1.5 py-0.5 text-2xs font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                      <span className="ml-2 rounded bg-teal-50 px-1.5 py-0.5 text-2xs font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
                         final
                       </span>
                     )}
@@ -804,7 +804,7 @@ export function NfaLab() {
                 </li>
               ))}
               {elimOrder.length === 0 && (
-                <li className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 dark:border-slate-700 dark:bg-slate-800/60">
+                <li className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
                   Nothing removed yet: the table is the machine with λ added at both ends, so each
                   letter move appears exactly once.
                 </li>

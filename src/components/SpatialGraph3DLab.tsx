@@ -1447,7 +1447,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-200 px-3 py-2.5 dark:border-slate-700">
                 {model.proj4d && (
                   <div className="w-full space-y-1 rounded-lg border border-blue-200 bg-blue-50/50 px-2.5 py-2 dark:border-blue-900 dark:bg-blue-950/30">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Box className="h-4 w-4 shrink-0 text-blue-700 dark:text-blue-300" />
                       <label
                         htmlFor="rot4d-slider"
@@ -1463,12 +1463,12 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
                         step={1}
                         value={rot4dDeg}
                         onChange={(e) => setRot4dDeg(Number(e.target.value))}
-                        className="h-1.5 flex-1 cursor-pointer accent-blue-700 dark:accent-blue-400"
+                        className="h-1.5 min-w-20 flex-1 cursor-pointer accent-blue-700 dark:accent-blue-400"
                       />
                       <span className="w-10 text-right font-mono text-xs font-semibold text-slate-700 tabular-nums dark:text-slate-300">
                         {rot4dDeg}°
                       </span>
-                      <div className="flex items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-2">
                         {(['x', 'y', 'z'] as const).map((ax) => (
                           <button
                             key={ax}
@@ -1504,7 +1504,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
                 )}
 
                 {/* 3D <-> 2D Planar Projection Slider */}
-                <div className="flex min-w-[220px] flex-1 items-center gap-2">
+                <div className="flex min-w-0 flex-1 basis-56 flex-wrap items-center gap-2">
                   <Layers className="h-4 w-4 shrink-0 text-blue-700 dark:text-blue-400" />
                   <label
                     htmlFor="planar-morph-slider"
@@ -1519,7 +1519,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
                     max={100}
                     value={Math.round(planarMorph * 100)}
                     onChange={(e) => setPlanarMorph(Number(e.target.value) / 100)}
-                    className="h-1.5 flex-1 cursor-pointer accent-blue-700 dark:accent-blue-500"
+                    className="h-1.5 min-w-20 flex-1 cursor-pointer accent-blue-700 dark:accent-blue-500"
                   />
                   <span className="w-9 text-right font-mono text-xs font-semibold text-slate-700 tabular-nums dark:text-slate-300">
                     {Math.round(planarMorph * 100)}%
@@ -1668,7 +1668,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
                     {liteRender ? 'Lite Render' : 'Full Render'}
                   </button>
 
-                  <span className="shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-2xs text-slate-600 tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  <span className="max-w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-1 font-mono text-2xs text-slate-600 tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                     {measuredFps === null ? '… fps' : `~${measuredFps} fps`} · {triLabel}k tri ·{' '}
                     {profile.pixelRatio.toFixed(1)}×
                   </span>

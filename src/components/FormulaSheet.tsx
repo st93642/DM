@@ -50,9 +50,9 @@ export function FormulaSheet({ tickets, entries, onJumpToEntry }: FormulaSheetPr
     <div className="space-y-5">
       <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 print:hidden dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
+          <h1 className="text-sm font-bold text-slate-900 dark:text-slate-100">
             Formula &amp; theorem sheet
-          </div>
+          </h1>
           <span className="text-xs text-slate-500 dark:text-slate-400">
             {formulaCount} formulas + {entries.length - formulaCount} rules pulled straight from the
             ticket answers
@@ -165,7 +165,7 @@ export function FormulaSheet({ tickets, entries, onJumpToEntry }: FormulaSheetPr
                   className="print-avoid-break rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/40"
                 >
                   <div className="flex items-baseline gap-2">
-                    <span className="font-mono text-2xs font-bold text-slate-400">
+                    <span className="font-mono text-2xs font-bold text-slate-500 dark:text-slate-400">
                       Q{e.questionNumber}
                     </span>
                     <span className="text-xs font-bold text-slate-900 print:text-[11px] dark:text-slate-100">

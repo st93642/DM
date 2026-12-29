@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
-import { fig } from '../utils/figurePalette';
+import { fig, labelSpot } from '../utils/figurePalette';
 import {
   Binary,
   Box,
@@ -275,7 +275,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
   ];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="labs mx-auto max-w-5xl space-y-6">
       <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
         <div className="text-xs font-semibold tracking-wide text-blue-700 uppercase dark:text-blue-400">
           Offline Practice Tools
@@ -413,7 +413,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                   type="text"
                   value={tmInput}
                   onChange={(e) => setTmInput(e.target.value)}
-                  className="min-w-[140px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="min-w-0 flex-1 basis-[140px] rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
                 {TM_DEFAULTS[tmProgram].presets.map((p) => (
                   <button
@@ -454,7 +454,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                             isHead
                               ? 'border-blue-700 bg-blue-700 text-white shadow-sm dark:border-blue-500 dark:bg-blue-600'
                               : cell === 'B'
-                                ? 'border-slate-200 bg-white text-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500'
+                                ? 'border-slate-200 bg-white text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400'
                                 : 'border-slate-300 bg-white text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
                           }`}
                         >
@@ -478,7 +478,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                   <div className="font-mono text-xs text-slate-800 dark:text-slate-300">
                     Quintuple: <span className="font-semibold text-blue-800 dark:text-blue-300">{currentTmSnapshot.rule}</span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -677,7 +677,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                             ? 'e.g. abca — a, b, c only'
                             : 'e.g. 1001 — 0 and 1 only'
                       }
-                      className="min-w-[140px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      className="min-w-0 flex-1 basis-[140px] rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
                     {DFA_DEFAULTS[dfaId].presets.map((p, idx) => (
                       <button
@@ -786,7 +786,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                                   </span>
                                 )}
                                 {dfaSpec.accepting.includes(s) && (
-                                  <span className="ml-2 rounded bg-teal-100 px-1.5 py-0.5 text-2xs font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                                  <span className="ml-2 rounded bg-teal-50 px-1.5 py-0.5 text-2xs font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
                                     final
                                   </span>
                                 )}
@@ -797,7 +797,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                                     aria-label={`f(${s}, ${c.key})`}
                                     value={dfaSpec.delta[s][c.key]}
                                     onChange={(e) => setDfaCell(s, c.key, e.target.value)}
-                                    className={`w-full rounded-md border px-2 py-1 font-mono text-xs focus:outline-none ${
+                                    className={`w-full min-w-[4.75rem] rounded-md border px-3 py-1 font-mono text-xs focus:outline-none ${
                                       dfaSpec.accepting.includes(dfaSpec.delta[s][c.key])
                                         ? 'border-teal-300 bg-teal-50 text-teal-900 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-200'
                                         : 'border-slate-300 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
@@ -862,7 +862,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                                 {r.blocks.map((b, i) => (
                                   <span
                                     key={i}
-                                    className="rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 dark:border-slate-700 dark:bg-slate-800"
+                                    className="rounded border border-slate-300 bg-slate-50 px-3 py-0.5 dark:border-slate-700 dark:bg-slate-800"
                                   >
                                     {`{ ${b.join(' , ')} }`}
                                   </span>
@@ -980,7 +980,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                       placeholder={
                         mealyId === 'binaryAdder' ? 'e.g. 110101 + 010110' : 'e.g. 10111 — 0 and 1 only'
                       }
-                      className="min-w-[160px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      className="min-w-0 flex-1 basis-[160px] rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
                     {MEALY_DEFAULTS[mealyId].presets.map((p) => (
                       <button
@@ -1100,7 +1100,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
             <>
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="flex w-full min-w-0 flex-wrap items-end gap-3 sm:w-auto">
-                  <div className="min-w-0 flex-1 sm:flex-initial">
+                  <div className="min-w-0 flex-1 basis-56 sm:flex-initial">
                     <label htmlFor="dijkstra-preset" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Course Graph Preset
                     </label>
@@ -1245,6 +1245,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                     const settled = activeDijkstraStep.settledList.includes(n);
                     const current = activeDijkstraStep.settledNode === n;
                     const d = activeDijkstraStep.distances[n];
+                    const spot = labelSpot(n, activePreset.coords, activePreset.edges, 20, 36, { w: 600, h: 250 });
                     return (
                       <g key={n}>
                         <circle
@@ -1266,8 +1267,9 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                           {n}
                         </text>
                         <text
-                          x={pt.x}
-                          y={pt.y + 34}
+                          className="fig-halo"
+                          x={spot.x}
+                          y={spot.y}
                           textAnchor="middle"
                           fontSize="12"
                           fontWeight="700"

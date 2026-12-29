@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { fig, FIG_MONO } from '../utils/figurePalette';
+import { fig, FIG_MONO, labelSpot } from '../utils/figurePalette';
 import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import {
   analyzePlaneEmbedding,
@@ -19,10 +19,10 @@ import { GraphBuildLab } from './GraphBuildLab';
 import { DigraphBench } from './DigraphBench';
 
 const COLOR_PALETTE = [
-  { id: 0, name: 'C1 (Violet)', fill: fig.primaryMid, stroke: fig.primary, text: fig.primary },
-  { id: 1, name: 'C2 (Teal)', fill: fig.tealMid, stroke: fig.teal, text: fig.teal },
-  { id: 2, name: 'C3 (Amber)', fill: fig.amberMid, stroke: fig.amber, text: fig.amber },
-  { id: 3, name: 'C4 (Pink)', fill: fig.pinkMid, stroke: fig.pink, text: fig.pink },
+  { id: 0, name: 'C1 (Violet)', fill: fig.primaryMid, stroke: fig.primary, text: fig.ink },
+  { id: 1, name: 'C2 (Teal)', fill: fig.tealMid, stroke: fig.teal, text: fig.ink },
+  { id: 2, name: 'C3 (Amber)', fill: fig.amberMid, stroke: fig.amber, text: fig.ink },
+  { id: 3, name: 'C4 (Pink)', fill: fig.pinkMid, stroke: fig.pink, text: fig.ink },
 ];
 
 type MatrixTab = 'adj' | 'adj2' | 'inc' | 'dist';
@@ -334,7 +334,7 @@ export function GraphPropertiesLab({
             exactly what you paste into the <b>Havel–Hakimi Degree Tester</b> above.
           </p>
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="min-w-[16rem] flex-1 sm:max-w-md">
+            <div className="min-w-0 flex-1 basis-[16rem] sm:max-w-md">
               <label htmlFor="sandbox-graph" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Select Course Graph ({preset.ticketRef})
               </label>
@@ -412,7 +412,7 @@ export function GraphPropertiesLab({
                     className={`rounded-md border px-2.5 py-1 font-mono text-xs font-semibold transition ${
                       activeColor === c.id
                         ? 'ring-2 ring-blue-600 ring-offset-1 dark:ring-blue-400 dark:ring-offset-slate-900'
-                        : 'opacity-85 hover:opacity-100'
+                        : 'hover:brightness-95'
                     }`}
                     style={{ backgroundColor: c.fill, borderColor: c.stroke, color: c.text }}
                   >
@@ -472,6 +472,11 @@ export function GraphPropertiesLab({
                 const pal = cIdx !== undefined ? COLOR_PALETTE[cIdx] : null;
                 const isBfsOrigin = interactionTool === 'bfs' && effectiveBfsOrigin === v;
                 const distFromOrigin = metrics.distances[effectiveBfsOrigin]?.[v] ?? 0;
+                const note =
+                  interactionTool === 'bfs'
+                    ? `d(${effectiveBfsOrigin},${v})=${distFromOrigin}`
+                    : `d=${metrics.degrees[v]}, e=${metrics.eccentricities[v]}`;
+                const spot = labelSpot(v, preset.coords, preset.edges, 20, note.length * 7.2, { w: 600, h: 250 });
 
                 const fill =
                   interactionTool === 'bfs'
@@ -532,17 +537,16 @@ export function GraphPropertiesLab({
                       {v}
                     </text>
                     <text
-                      x={pt.x}
-                      y={pt.y + 33}
+                      className="fig-halo"
+                      x={spot.x}
+                      y={spot.y}
                       textAnchor="middle"
                       fontSize="12"
                       fontWeight="700"
                       fontFamily={FIG_MONO}
                       fill={isCenter ? fig.teal : fig.ink}
                     >
-                      {interactionTool === 'bfs'
-                        ? `d(${effectiveBfsOrigin},${v})=${distFromOrigin}`
-                        : `d=${metrics.degrees[v]}, e=${metrics.eccentricities[v]}`}
+                      {note}
                     </text>
                   </g>
                 );
@@ -550,7 +554,7 @@ export function GraphPropertiesLab({
             </svg>
             <p className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
               {interactionTool === 'bfs'
-                ? 'Click any vertex to make it the distance origin — every label below a node then reads d(origin, v). Pick “Paint Coloring” to go back to colouring.'
+                ? 'Click any vertex to make it the distance origin — every label beside a node then reads d(origin, v). Pick “Paint Coloring” to go back to colouring.'
                 : 'Choose a brush colour above, then click a vertex to paint it. Click a painted vertex with the same brush to erase it; a proper colouring needs no edge with two equally coloured ends.'}
             </p>
           </div>
@@ -712,7 +716,7 @@ export function GraphPropertiesLab({
                               className={`px-2.5 py-1.5 ${
                                 val > 0
                                   ? 'font-bold text-blue-700 dark:text-blue-400'
-                                  : 'text-slate-400 dark:text-slate-600'
+                                  : 'text-slate-500 dark:text-slate-400'
                               }`}
                             >
                               {val}
@@ -752,7 +756,7 @@ export function GraphPropertiesLab({
                             className={`px-2.5 py-1.5 ${
                               val > 0
                                 ? 'font-bold text-blue-700 dark:text-blue-400'
-                                : 'text-slate-400 dark:text-slate-600'
+                                : 'text-slate-500 dark:text-slate-400'
                             }`}
                           >
                             {val}
@@ -783,7 +787,7 @@ export function GraphPropertiesLab({
                 value={hhInput}
                 onChange={(e) => setHhInput(e.target.value)}
                 placeholder="e.g., 4, 3, 3, 2, 2, 2"
-                className="min-w-[200px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                className="min-w-0 flex-1 basis-[200px] rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
               {HH_PRESETS.map((p) => (
                 <button
@@ -846,7 +850,7 @@ export function GraphPropertiesLab({
         /* PLANE MAP & DUAL WORKBENCH */
         <div className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="min-w-[16rem] flex-1 sm:max-w-md">
+            <div className="min-w-0 flex-1 basis-[16rem] sm:max-w-md">
               <label htmlFor="plane-graph" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Select Course Drawing ({planePreset.ticketRef})
               </label>
@@ -1127,6 +1131,7 @@ export function GraphPropertiesLab({
               {planePreset.nodes.map((v) => {
                 const pt = planeCoords[v];
                 const dragging = dragIdRef.current === v;
+                const spot = labelSpot(v, planeCoords, planePreset.edges, 16, 30, { w: PLATE_W, h: PLATE_H });
                 return (
                   <g
                     key={v}
@@ -1180,10 +1185,10 @@ export function GraphPropertiesLab({
                       {v}
                     </text>
                     <text
-                      x={pt.x}
-                      y={pt.y + 30}
+                      x={spot.x}
+                      y={spot.y}
                       textAnchor="middle"
-                      className="font-mono"
+                      className="fig-halo font-mono"
                       fontSize="12"
                       fill={fig.muted}
                     >

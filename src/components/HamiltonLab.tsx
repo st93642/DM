@@ -263,11 +263,11 @@ export function HamiltonLab() {
             Before searching: what do the two theorems say?
           </h4>
           <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
-            <span className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 font-mono text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+            <span className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1 font-mono text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
               n = {report.n}, e = {preset.edges.length}, d_min = {report.minDegree}
             </span>
             <span
-              className={`rounded-lg px-2.5 py-1 ${
+              className={`rounded-lg px-3 py-1 ${
                 report.diracOk
                   ? 'bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300'
                   : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
@@ -276,7 +276,7 @@ export function HamiltonLab() {
               Dirac d ≥ n / 2 = {report.diracThreshold}: {report.diracOk ? 'SATISFIED' : 'fails'}
             </span>
             <span
-              className={`rounded-lg px-2.5 py-1 ${
+              className={`rounded-lg px-3 py-1 ${
                 report.oreOk
                   ? 'bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300'
                   : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'

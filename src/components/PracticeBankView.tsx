@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronUp, Circle, FlaskConical } from 'lucide-react';
 import type { ContentBlock, DiagramAsset, LabId, PracticeProblem } from '../data/types';
+import { TableScroll } from './TableScroll';
 
 interface PracticeBankViewProps {
   problems: PracticeProblem[];
@@ -59,7 +60,7 @@ function renderPracticeBlock(
                 <div className="font-semibold text-slate-900 dark:text-slate-100">{s.label}</div>
                 <p className="mt-0.5 text-slate-700 dark:text-slate-300">{s.detail}</p>
                 {s.math && (
-                  <div className="mt-1.5 overflow-x-auto rounded bg-slate-50 px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+                  <div className="mt-1.5 overflow-x-auto rounded bg-slate-50 px-3 py-2 font-mono text-xs text-slate-900 dark:bg-slate-950 dark:text-slate-100">
                     {s.math}
                   </div>
                 )}
@@ -77,10 +78,11 @@ function renderPracticeBlock(
 
     case 'table':
       return (
-        <figure key={idx} className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+        <figure key={idx} className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
           <figcaption className="border-b border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
             {block.caption}
           </figcaption>
+          <TableScroll hintClassName="border-t border-[var(--border-hairline)] px-3.5 py-1.5">
           <table
             className={`w-full border-collapse text-center text-xs tabular-nums ${
               block.variant === 'matrix' ? 'font-mono' : ''
@@ -114,6 +116,7 @@ function renderPracticeBlock(
               ))}
             </tbody>
           </table>
+          </TableScroll>
         </figure>
       );
 

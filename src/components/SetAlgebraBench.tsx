@@ -206,7 +206,7 @@ export function SetAlgebraBench() {
                     className={`block w-full text-center font-mono text-xs font-bold ${
                       inU
                         ? 'text-slate-900 dark:text-slate-100'
-                        : 'text-slate-400 line-through dark:text-slate-500'
+                        : 'text-slate-500 line-through dark:text-slate-400'
                     }`}
                   >
                     {el}
@@ -465,7 +465,7 @@ export function SetAlgebraBench() {
                           }`}
                         >
                           <td className="py-1 pr-2 font-mono text-slate-800 dark:text-slate-200">
-                            {row.pattern.code} <span className="text-slate-500">{row.pattern.label}</span>
+                            {row.pattern.code} <span className="text-slate-500 dark:text-slate-400">{row.pattern.label}</span>
                           </td>
                           <td className="py-1 pr-2 font-mono">{row.lhs ? '✓' : '✗'}</td>
                           <td className="py-1 pr-2 font-mono">{row.rhs ? '✓' : '✗'}</td>

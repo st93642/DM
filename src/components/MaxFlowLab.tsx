@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { fig, FIG_MONO } from '../utils/figurePalette';
+import { fig, FIG_MONO, labelSpot } from '../utils/figurePalette';
 import { Check, ChevronLeft, ChevronRight, RotateCcw, X } from 'lucide-react';
 import {
   FLOW_PRESETS,
@@ -204,7 +204,7 @@ export function MaxFlowLab() {
                   {mode === 'mycut' ? `c=${a.cap}` : `${a.cap}(${f})`}
                 </text>
                 {mode !== 'mycut' && a.cap - f > 0 && (
-                  <text x={mx} y={my + 21} textAnchor="middle" fontSize="10.5" fill={fig.muted}>
+                  <text className="fig-halo" x={mx} y={my + 21} textAnchor="middle" fontSize="10.5" fill={fig.muted}>
                     +{a.cap - f} free
                   </text>
                 )}
@@ -218,6 +218,7 @@ export function MaxFlowLab() {
             const isSink = n === spec.sink;
             const inS = revealS && sSet.has(n);
             const picked = mode === 'mycut' && cutSide.includes(n);
+            const spot = labelSpot(n, spec.coords, result.arcs, NODE_R, 40, { w: 640, h: 290 });
             const fill = picked ? fig.amberSoft : inS ? fig.primarySoft : fig.surface;
             const ring = picked
               ? fig.amber
@@ -242,12 +243,12 @@ export function MaxFlowLab() {
                   {label(n)}
                 </text>
                 {(isSource || isSink) && (
-                  <text x={pt.x} y={pt.y - 24} textAnchor="middle" fontSize="11" fontWeight="700" fill={ring}>
+                  <text className="fig-halo" x={pt.x} y={pt.y - 24} textAnchor="middle" fontSize="11" fontWeight="700" fill={ring}>
                     {isSource ? 'SOURCE' : 'SINK'}
                   </text>
                 )}
                 {mode === 'trace' && atEnd && !isSource && !isSink && (
-                  <text x={pt.x} y={pt.y + 31} textAnchor="middle" fontSize="10.5" fill={fig.muted}>
+                  <text className="fig-halo" x={spot.x} y={spot.y} textAnchor="middle" fontSize="10.5" fill={fig.muted}>
                     div={result.div[n]}
                   </text>
                 )}
@@ -301,7 +302,7 @@ export function MaxFlowLab() {
           </button>
           <div className="ml-auto flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
             <span>ω(f) = {step ? step.valueAfter : 0}</span>
-            <span className="text-slate-400">|</span>
+            <span className="text-slate-500 dark:text-slate-400">|</span>
             <span>max = {result.value}</span>
           </div>
         </div>
@@ -476,7 +477,7 @@ export function MaxFlowLab() {
                       max={a.cap}
                       value={v ?? ''}
                       onChange={(e) => setMine((m) => ({ ...m, [a.id]: e.target.value }))}
-                      className={`w-16 rounded-md border px-2 py-1 text-right font-mono text-sm ${
+                      className={`w-20 rounded-md border px-3 py-1 text-right font-mono text-sm ${
                         over
                           ? 'border-red-400 bg-red-50 text-red-700 dark:bg-red-950/40'
                           : 'border-slate-300 bg-white text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100'
@@ -632,7 +633,7 @@ export function MaxFlowLab() {
                 min={0}
                 value={caps[a.id] ?? a.cap}
                 onChange={(e) => editCap(a.id, e.target.value)}
-                className="w-16 rounded-md border border-slate-300 bg-white px-2 py-1 text-right font-mono text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                className="w-20 rounded-md border border-slate-300 bg-white px-3 py-1 text-right font-mono text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
               />
             </label>
           ))}

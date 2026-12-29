@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { fig } from '../utils/figurePalette';
+import { fig, labelSpot } from '../utils/figurePalette';
 import { ArrowLeftRight, Eraser, Link2, RotateCcw, Target } from 'lucide-react';
 import {
   DIGRAPH_LIMIT,
@@ -443,6 +443,7 @@ export function DigraphBench() {
                       markerEnd="url(#dg-arrow)"
                     />
                     <text
+                      className="fig-halo"
                       x={from.x}
                       y={from.y - NODE_R - 28}
                       textAnchor="middle"
@@ -473,6 +474,8 @@ export function DigraphBench() {
               const size = scc.groups[ci]?.length ?? 1;
               const row = deg.rows.find((r) => r.id === n);
               const on = reaches(n);
+              const note = row ? `(${row.inn}, ${row.out}) ${KIND_TAG[row.kind]}` : '';
+              const spot = labelSpot(n, graph.coords, graph.arcs, NODE_R, note.length * 5.5, { w: PLATE_W, h: PLATE_H });
               return (
                 <g key={n} onPointerDown={(ev) => onCornerDown(ev, n)} opacity={on ? 1 : 0.35}>
                   {focus === n ? (
@@ -493,13 +496,20 @@ export function DigraphBench() {
                   <text x={c.x} y={c.y + 5} textAnchor="middle" fontSize={13} fontWeight={700} fill={fig.ink}>
                     {n}
                   </text>
-                  <text x={c.x} y={c.y + NODE_R + 15} textAnchor="middle" fontSize={11} fill={fig.muted}>
-                    {row ? `(${row.inn}, ${row.out}) ${KIND_TAG[row.kind]}` : ''}
+                  <text className="fig-halo" x={spot.x} y={spot.y} textAnchor="middle" fontSize={11} fill={fig.muted}>
+                    {note}
                   </text>
                   {size > 1 ? (
                     <text
-                      x={c.x}
-                      y={c.y - NODE_R - 6}
+                      className="fig-halo"
+                      x={digraphHasArc(graph, n, n) ? c.x - NODE_R - 4 : c.x}
+                      y={
+                        digraphHasArc(graph, n, n)
+                          ? c.y - NODE_R
+                          : spot.y < c.y - NODE_R
+                            ? c.y + NODE_R + 14
+                            : c.y - NODE_R - 6
+                      }
                       textAnchor="middle"
                       fontSize={10}
                       fontWeight={700}
@@ -519,7 +529,7 @@ export function DigraphBench() {
             ) : null}
           </svg>
           <p className="mt-1 text-2xs leading-relaxed text-slate-600 dark:text-slate-400">
-            Under each corner: <b className="font-mono">(d⁻, d⁺)</b>. The fill is its strongly
+            Beside each corner: <b className="font-mono">(d⁻, d⁺)</b>. The fill is its strongly
             connected component — same colour means each can reach the other both ways, and{' '}
             <b className="font-mono">C1, C2, …</b> labels the components in condensation order. A
             pair of opposing arrows is drawn as two curves; a lone curve with one head is a
@@ -643,7 +653,7 @@ export function DigraphBench() {
                               ? i === j
                                 ? 'font-bold text-rose-600 dark:text-rose-400'
                                 : 'font-bold text-blue-700 dark:text-blue-300'
-                              : 'text-slate-300 dark:text-slate-600'
+                              : 'text-slate-500 dark:text-slate-400'
                           }`}
                         >
                           {cell}
@@ -797,7 +807,7 @@ export function DigraphBench() {
                             ? 'font-bold text-rose-600 dark:text-rose-400'
                             : cell === 1
                               ? 'font-bold text-blue-700 dark:text-blue-400'
-                              : 'text-slate-300 dark:text-slate-600'
+                              : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         {cell === 0 ? '0' : cell > 0 ? '+1' : '−1'}
@@ -851,8 +861,8 @@ export function DigraphBench() {
             {scc.groups.map((grp, i) => (
               <span
                 key={grp.join('|')}
-                className="rounded-lg border px-2 py-1 font-mono text-2xs font-bold text-slate-900"
-                style={{ borderColor: SCC_STROKES[i % SCC_STROKES.length], background: SCC_FILLS[i % SCC_FILLS.length] }}
+                className="rounded-lg border px-3 py-1 font-mono text-2xs font-bold"
+                style={{ borderColor: SCC_STROKES[i % SCC_STROKES.length], background: SCC_FILLS[i % SCC_FILLS.length], color: fig.ink }}
               >
                 C{i + 1} = {'{'}{grp.join(', ')}{'}'}
               </span>

@@ -19,7 +19,7 @@ export const DIAGRAMS: Record<string, DiagramAsset> = {
       <line x1="446" y1="64" x2="540" y2="108" stroke-width="2.2" marker-end="url(#arr-blue-1)" style="stroke:var(--fig-primary)"/>
       <line x1="268" y1="186" x2="538" y2="128" stroke-width="2.2" marker-end="url(#arr-blue-1)" style="stroke:var(--fig-primary)"/>
       <path d="M416 32 C398 -2,458 -2,438 32" fill="none" stroke-width="2.2" marker-end="url(#arr-teal-1)" style="stroke:var(--fig-teal)"/>
-      <text x="452" y="16" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11" font-weight="600" style="fill:var(--fig-teal)">loop (v₄,v₄)</text>
+      <text x="468" y="18" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11" font-weight="600" style="fill:var(--fig-teal)">loop (v₄,v₄)</text>
       <g font-family="'Source Sans 3', system-ui, sans-serif" font-weight="700" font-size="14" text-anchor="middle">
         <circle cx="72" cy="118" r="22" stroke-width="2.2" style="fill:var(--fig-primary-soft);stroke:var(--fig-primary)"/><text x="72" y="123" style="fill:var(--fig-ink)">v₁</text>
         <text x="72" y="156" font-size="11" style="fill:var(--fig-teal)">Source (0, 2)</text>

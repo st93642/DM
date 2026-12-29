@@ -27,6 +27,8 @@ const kColX = (c: number) => K_HEAD_W + K_GAP + c * (K_CELL_W + K_GAP);
 const kRowY = (r: number) => K_HEAD_H + K_GAP + r * (K_CELL_H + K_GAP);
 const K_PLATE_W = kColX(3) + K_CELL_W;
 const K_PLATE_H = kRowY(1) + K_CELL_H;
+// Horizontal sizes are shares of the plate, so the map shrinks on phones.
+const kx = (px: number) => `${(px / K_PLATE_W) * 100}%`;
 const K_COLORS = [fig.primary, fig.teal, fig.orange, fig.blue, fig.red, fig.pink, fig.cyan, fig.amber];
 
 /** Cell index -> column of the Gray-code map (00 01 11 10). */
@@ -178,7 +180,7 @@ export function BooleanPostLab() {
             Click bits to toggle f(x, y, z) — Truth Vector{' '}
             <span className="font-mono text-blue-700 dark:text-blue-400">α(f) = ({vector.join('')})</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => {
@@ -208,7 +210,7 @@ export function BooleanPostLab() {
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-8">
+        <div className="mt-3 grid grid-cols-2 gap-2 min-[400px]:grid-cols-4 md:grid-cols-8">
           {analysis.truthTable.map((row) => (
             <button
               key={row.index}
@@ -314,7 +316,7 @@ export function BooleanPostLab() {
                     <tr key={rIdx}>
                       <td
                         className={`py-1.5 pr-3 font-semibold ${
-                          active ? 'text-blue-800 dark:text-blue-300' : 'text-slate-400 dark:text-slate-600'
+                          active ? 'text-blue-800 dark:text-blue-300' : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         {MONOMIAL_LABELS[rIdx]}
@@ -324,7 +326,7 @@ export function BooleanPostLab() {
                           className={`inline-block w-6 rounded text-center font-bold ${
                             active
                               ? 'bg-blue-700 text-white dark:bg-blue-600'
-                              : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500'
+                              : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
                           }`}
                         >
                           {row[0]}
@@ -345,7 +347,7 @@ export function BooleanPostLab() {
             <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               Post Class Membership of Current f(x, y, z):
             </div>
-            <div className="mt-2 grid grid-cols-5 gap-2 text-center font-mono text-xs">
+            <div className="mt-2 grid grid-cols-2 gap-2 text-center font-mono text-xs min-[480px]:grid-cols-3 sm:grid-cols-5">
               {(
                 [
                   { code: 'T₀', member: analysis.postClasses.T0, hint: 'f(0)=0' },
@@ -360,7 +362,7 @@ export function BooleanPostLab() {
                   className={`rounded-lg border px-2 py-2 ${
                     cls.member
                       ? 'border-blue-300 bg-blue-50 text-blue-900 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-200'
-                      : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-500'
+                      : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-400'
                   }`}
                 >
                   <div className="font-bold">
@@ -428,10 +430,10 @@ export function BooleanPostLab() {
           </div>
         ) : (
           <div className="flex flex-wrap items-start gap-5">
-            <div className="relative shrink-0" style={{ width: K_PLATE_W, height: K_PLATE_H }}>
+            <div className="kmap relative" style={{ width: K_PLATE_W, maxWidth: '100%', height: K_PLATE_H }}>
               <div
                 className="absolute flex items-center justify-center font-mono text-xs text-slate-500 dark:text-slate-400"
-                style={{ left: 0, top: 0, width: K_HEAD_W, height: K_HEAD_H }}
+                style={{ left: 0, top: 0, width: kx(K_HEAD_W), height: K_HEAD_H }}
               >
                 {'x \\ yz'}
               </div>
@@ -439,7 +441,7 @@ export function BooleanPostLab() {
                 <div
                   key={c}
                   className="absolute flex items-center justify-center rounded-md bg-slate-200 font-mono text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                  style={{ left: kColX(i), top: 0, width: K_CELL_W, height: K_HEAD_H }}
+                  style={{ left: kx(kColX(i)), top: 0, width: kx(K_CELL_W), height: K_HEAD_H }}
                 >
                   {c}
                 </div>
@@ -448,7 +450,7 @@ export function BooleanPostLab() {
                 <div
                   key={r}
                   className="absolute flex items-center justify-center rounded-md bg-slate-200 font-mono text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                  style={{ left: 0, top: kRowY(r), width: K_HEAD_W, height: K_CELL_H }}
+                  style={{ left: 0, top: kRowY(r), width: kx(K_HEAD_W), height: K_CELL_H }}
                 >
                   x={r}
                 </div>
@@ -463,11 +465,11 @@ export function BooleanPostLab() {
                   className={`absolute flex flex-col items-center justify-center rounded-lg border font-mono transition ${
                     b === 1
                       ? 'border-blue-700 bg-blue-700 text-white shadow-xs dark:border-blue-500 dark:bg-blue-600'
-                      : 'border-slate-300 bg-white text-slate-400 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-600 dark:hover:bg-slate-800'
+                      : 'border-slate-300 bg-white text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800'
                   }`}
-                  style={{ left: kColX(kColOf(i)), top: kRowY(kRowOf(i)), width: K_CELL_W, height: K_CELL_H }}
+                  style={{ left: kx(kColX(kColOf(i))), top: kRowY(kRowOf(i)), width: kx(K_CELL_W), height: K_CELL_H }}
                 >
-                  <span className={`text-2xs ${b === 1 ? 'text-blue-100' : 'text-slate-500 dark:text-slate-500'}`}>
+                  <span className={`kmap-id text-2xs ${b === 1 ? 'text-blue-100' : 'text-slate-500 dark:text-slate-400'}`}>
                     m{i} {i.toString(2).padStart(3, '0')}
                   </span>
                   <span className="text-xl leading-tight font-bold">{b}</span>
@@ -480,9 +482,9 @@ export function BooleanPostLab() {
                     key={`${t.id}-${ri}`}
                     className="pointer-events-none absolute"
                     style={{
-                      left: kColX(run.c0) - 5,
+                      left: kx(kColX(run.c0) - 5),
                       top: kRowY(run.row) - 5,
-                      width: kColX(run.c1) + K_CELL_W - kColX(run.c0) + 10,
+                      width: kx(kColX(run.c1) + K_CELL_W - kColX(run.c0) + 10),
                       height: K_CELL_H + 10,
                       border: `2px solid ${color}`,
                       borderRadius: 16,
@@ -491,7 +493,7 @@ export function BooleanPostLab() {
                   >
                     {ri === 0 && (
                       <span
-                        className="absolute -top-2 left-2 rounded px-1.5 py-px font-mono text-2xs font-bold"
+                        className="kmap-loop absolute -top-2 left-2 rounded px-1.5 py-px font-mono text-2xs font-bold"
                         style={{ background: color, color: fig.onAccent }}
                       >
                         {t.term}
@@ -502,7 +504,7 @@ export function BooleanPostLab() {
               })}
             </div>
 
-            <div className="min-w-[240px] flex-1 space-y-3">
+            <div className="min-w-0 flex-1 basis-60 space-y-3">
               <div className="text-xs font-bold tracking-wide text-slate-600 uppercase dark:text-slate-400">
                 Prime implicants ({kmap.primes.length}) — the largest legal blocks
               </div>

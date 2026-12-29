@@ -404,7 +404,7 @@ export function TorusLabBench() {
                     textAnchor="middle"
                     fontSize={11}
                     fill={fig.muted}
-                    className="font-mono"
+                    className="fig-halo font-mono"
                   >
                     d={degreeOf[n]}
                   </text>

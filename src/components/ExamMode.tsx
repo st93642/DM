@@ -33,9 +33,9 @@ interface ExamModeProps {
 }
 
 const GRADE_STYLES: Record<ExamGrade, string> = {
-  recalled: 'bg-teal-600 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500',
-  partial: 'bg-amber-500 text-white hover:bg-amber-600 dark:bg-amber-600 dark:hover:bg-amber-500',
-  missed: 'bg-rose-600 text-white hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-500',
+  recalled: 'bg-teal-700 text-white hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800',
+  partial: 'bg-amber-700 text-white hover:bg-amber-800 dark:bg-amber-700 dark:hover:bg-amber-800',
+  missed: 'bg-rose-700 text-white hover:bg-rose-800 dark:bg-rose-700 dark:hover:bg-rose-800',
 };
 
 function loadHistory(): ExamAttempt[] {
@@ -208,10 +208,10 @@ export function ExamMode({
       {/* Control bar */}
       <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 print:hidden dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+          <h1 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
             <Shuffle className="h-4 w-4 text-blue-700 dark:text-blue-400" />
             Exam draw
-          </div>
+          </h1>
           <button
             type="button"
             onClick={draw}
@@ -404,7 +404,7 @@ export function ExamMode({
                     onClick={() => tick(q.id)}
                     className={`rounded-lg border px-3 py-1 text-2xs font-semibold transition ${
                       q.id in done
-                        ? 'border-teal-300 bg-teal-600 text-white hover:bg-teal-700 dark:border-teal-700'
+                        ? 'border-teal-300 bg-teal-700 text-white hover:bg-teal-800 dark:border-teal-700'
                         : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                     }`}
                   >
@@ -600,9 +600,9 @@ export function ExamMode({
                     <CheckCircle2
                       className={`h-3.5 w-3.5 ${
                         a.grade === 'recalled'
-                          ? 'text-teal-600 dark:text-teal-400'
+                          ? 'text-teal-700 dark:text-teal-400'
                           : a.grade === 'partial'
-                            ? 'text-amber-600 dark:text-amber-400'
+                            ? 'text-amber-700 dark:text-amber-400'
                             : 'text-rose-600 dark:text-rose-400'
                       }`}
                     />
@@ -612,7 +612,7 @@ export function ExamMode({
                     <span className="text-slate-500 dark:text-slate-400">
                       {GRADE_LABELS[a.grade]}
                     </span>
-                    <span className="ml-auto font-mono text-slate-400 dark:text-slate-500">
+                    <span className="ml-auto font-mono text-slate-500 dark:text-slate-400">
                       {clock(a.seconds)} · {new Date(a.at).toLocaleDateString()}
                     </span>
                   </div>

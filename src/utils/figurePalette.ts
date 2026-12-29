@@ -112,6 +112,59 @@ export const fig: FigurePalette = {
   onAccent: 'var(--fig-on-accent)',
 };
 
+type Point = { x: number; y: number };
+
+// Picks the spot around a vertex that the fewest edges cross.
+export function labelSpot(
+  id: string,
+  coords: Record<string, Point>,
+  edges: Array<{ u: string; v: string }>,
+  r: number,
+  width: number,
+  plate: { w: number; h: number }
+): Point {
+  const p = coords[id];
+  const side = r + 6 + width / 2;
+  const spots = [
+    { x: p.x, y: p.y + r + 9 },
+    { x: p.x, y: p.y - r - 9 },
+    { x: p.x + side, y: p.y },
+    { x: p.x - side, y: p.y },
+    { x: p.x + side * 0.7, y: p.y + r + 4 },
+    { x: p.x - side * 0.7, y: p.y + r + 4 },
+    { x: p.x + side * 0.7, y: p.y - r - 4 },
+    { x: p.x - side * 0.7, y: p.y - r - 4 },
+  ];
+  const inside = (s: Point, q: Point) => Math.abs(q.x - s.x) < width / 2 + 3 && Math.abs(q.y - s.y) < 10;
+  let best = spots[0];
+  let bestCost = Infinity;
+  spots.forEach((s, i) => {
+    let cost = i * 0.1;
+    if (s.x - width / 2 < 2 || s.x + width / 2 > plate.w - 2 || s.y < 8 || s.y > plate.h - 8) cost += 100;
+    for (const e of edges) {
+      const a = coords[e.u];
+      const b = coords[e.v];
+      if (!a || !b || e.u === e.v) continue;
+      for (let t = 0.05; t < 1; t += 0.05) {
+        if (inside(s, { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })) {
+          cost += 10;
+          break;
+        }
+      }
+    }
+    for (const other of Object.values(coords)) {
+      if (other === p) continue;
+      if (Math.abs(other.x - s.x) < width / 2 + r && Math.abs(other.y - s.y) < r + 8) cost += 20;
+    }
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = s;
+    }
+  });
+  // Return the text baseline.
+  return { x: best.x, y: best.y + 4 };
+}
+
 export const FIG_MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
 
 function cssVars(palette: FigurePalette): string {

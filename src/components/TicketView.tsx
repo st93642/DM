@@ -7,6 +7,7 @@ import {
 import type { ContentBlock, DiagramAsset, ExamTicket, LabId, QuestionKind } from '../data/types';
 import { estimateTicketPages } from '../utils/mathEngine';
 import { LAB_BUTTON } from './InteractiveLabs';
+import { TableScroll } from './TableScroll';
 
 interface TicketViewProps {
   ticket: ExamTicket;
@@ -15,6 +16,7 @@ interface TicketViewProps {
   kindFilter: 'all' | QuestionKind;
   onToggleStudied: (questionId: string) => void;
   onOpenLab: (labId: LabId) => void;
+  asPageHeading?: boolean;
 }
 
 function renderBlock(
@@ -176,7 +178,7 @@ function renderBlock(
           <figcaption className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
             {block.caption}
           </figcaption>
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+          <TableScroll className="rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
             <table
               className={`w-full border-collapse text-center text-xs tabular-nums sm:text-sm ${
                 block.variant === 'matrix' ? 'font-mono' : ''
@@ -220,7 +222,7 @@ function renderBlock(
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </figure>
       );
 
@@ -277,7 +279,9 @@ export function TicketView({
   kindFilter,
   onToggleStudied,
   onOpenLab,
+  asPageHeading = false,
 }: TicketViewProps) {
+  const Heading = asPageHeading ? 'h1' : 'h2';
   const totalPages = estimateTicketPages(ticket);
   const visibleQuestions =
     kindFilter === 'all'
@@ -306,9 +310,9 @@ export function TicketView({
           </span>
         </div>
 
-        <h2 className="mt-2 font-serif text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-50">
+        <Heading className="mt-2 font-serif text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-50">
           {ticket.shortTitle}
-        </h2>
+        </Heading>
       </header>
 
       <p className="info-box mt-4 text-xs leading-relaxed text-slate-700 print:hidden dark:text-slate-300">
@@ -324,7 +328,7 @@ export function TicketView({
         then compare line by line — the block where you diverge is the one to rewrite tomorrow. Tap{' '}
         <b>Mark Studied</b> on a question you can now do from memory: it becomes <b>Studied</b>, drives
         the counter in the header (<b>x / 3 questions studied</b>) and the <b>Exam Readiness</b> bar at
-        the top of the ticket sidebar, and is kept on this device only. Where a question has a bench, the
+        the bottom of the main navigation sidebar (open the menu on smaller screens), and is kept on this device only. Where a question has a bench, the
         button names its destination (<b>Open 3D Graph Lab</b>, <b>Open Boolean / Post Lab</b>,{' '}
         <b>Open Graph Metrics Lab</b>, <b>Open Turing Machine Lab</b>, <b>Open DFA &amp; Mealy Lab</b>,{' '}
         <b>Open Logic Gates Lab</b>, <b>Open Dijkstra / Flow Lab</b>) so you can re-run the computation

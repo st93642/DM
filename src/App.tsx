@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
   BookOpen,
   ChevronLeft,
@@ -71,6 +71,48 @@ function loadIdSet(key: string): Set<string> {
   return new Set();
 }
 
+// Keeps keyboard focus inside an open drawer and hands it back to its opener on close.
+function useDrawerFocus(
+  open: boolean,
+  drawerRef: RefObject<HTMLElement | null>,
+  openerRef: RefObject<HTMLElement | null>
+) {
+  useEffect(() => {
+    const drawer = drawerRef.current;
+    if (!open || !drawer) return;
+    const opener = openerRef.current;
+    const focusable = () =>
+      Array.from(
+        drawer.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input, select, textarea')
+      ).filter((el) => el.getClientRects().length > 0);
+
+    const start = drawer.querySelector<HTMLElement>('[aria-current]') ?? focusable()[0];
+    start?.focus({ preventScroll: true });
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const items = focusable();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const outside = !drawer.contains(active);
+      if (event.shiftKey && (active === first || outside)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || outside)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      opener?.focus({ preventScroll: true });
+    };
+  }, [open, drawerRef, openerRef]);
+}
+
 export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
   const [systemDark, setSystemDark] = useState<boolean>(() =>
@@ -95,6 +137,26 @@ export default function App() {
   const [activeLab, setActiveLab] = useState<LabId>('spatial3d');
 
   const isDark = theme === 'dark' || (theme === 'system' && systemDark);
+
+  const navRef = useRef<HTMLElement>(null);
+  const navOpenerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const listOpenerRef = useRef<HTMLButtonElement>(null);
+  useDrawerFocus(navOpen, navRef, navOpenerRef);
+  useDrawerFocus(mobileMenuOpen && view === 'guide', listRef, listOpenerRef);
+
+  // Drawers only exist below 1024px.
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => {
+      if (mq.matches) {
+        setNavOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   // Escape closes whichever drawer is open.
   useEffect(() => {
@@ -279,6 +341,12 @@ export default function App() {
   const goToView = (next: NavView) => {
     setView(next);
     setNavOpen(false);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const switchGuideMode = (next: GuideMode) => {
+    if (next !== guideMode) window.scrollTo({ top: 0, behavior: 'instant' });
+    setGuideMode(next);
   };
 
   // When the ticket list sits above the content, jump down to the chosen ticket.
@@ -286,26 +354,26 @@ export default function App() {
     const column = document.getElementById('guide-column');
     const width = window.innerWidth;
     if (column && width >= 1024 && width < 1280) {
-      column.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      column.scrollIntoView({ behavior: 'instant', block: 'start' });
     } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
   };
 
   const renderSidebarContent = () => (
     <div className="guide-controls flex h-full flex-col gap-3">
-      {/* Mode Switcher: 12 Exam Tickets vs 16 Practice Test Problems */}
+      {/* Mode Switcher: 12 Exam Tickets vs Practice Test Problems */}
       <div className="segmented grid-cols-[auto_1fr]">
         <button
           type="button"
-          onClick={() => setGuideMode('tickets')}
+          onClick={() => switchGuideMode('tickets')}
           aria-pressed={guideMode === 'tickets'}
         >
           Tickets (12)
         </button>
         <button
           type="button"
-          onClick={() => setGuideMode('practice')}
+          onClick={() => switchGuideMode('practice')}
           aria-pressed={guideMode === 'practice'}
         >
           Practice Bank ({PRACTICE_PROBLEMS.length})
@@ -332,7 +400,7 @@ export default function App() {
             />
           </div>
           <div className="mt-2 text-[14px] text-[var(--text-muted)]">
-            Official course test sheet · 16 verified problems
+            Official course test sheet · {PRACTICE_PROBLEMS.length} verified problems
           </div>
         </div>
       )}
@@ -467,7 +535,7 @@ export default function App() {
                     {done ? 'Solved' : p.category}
                   </span>
                 </div>
-                <div className="mt-0.5 line-clamp-1 text-[15px] font-medium leading-snug">
+                <div className="mt-0.5 line-clamp-2 text-[15px] font-medium leading-snug">
                   {p.title}
                 </div>
               </a>
@@ -483,7 +551,15 @@ export default function App() {
       {navOpen && <div className="sidebar-backdrop print:hidden" onClick={() => setNavOpen(false)} />}
 
       {/* Main navigation: fixed sidebar on desktop, left drawer on smaller screens */}
-      <aside id="app-sidebar" className="app-sidebar print:hidden" data-open={navOpen}>
+      <aside
+        ref={navRef}
+        id="app-sidebar"
+        className="app-sidebar print:hidden"
+        data-open={navOpen}
+        role={navOpen ? 'dialog' : undefined}
+        aria-modal={navOpen ? true : undefined}
+        aria-label={navOpen ? 'Navigation' : undefined}
+      >
         <div className="flex h-[var(--bar-height)] shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4">
           <button
             type="button"
@@ -551,6 +627,7 @@ export default function App() {
       {/* Top bar */}
       <header className="sticky top-0 z-30 flex h-[var(--bar-height)] items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 sm:px-6 min-[1024px]:px-8 print:hidden">
         <button
+          ref={navOpenerRef}
           type="button"
           onClick={() => setNavOpen(true)}
           aria-label="Open navigation"
@@ -596,15 +673,21 @@ export default function App() {
             className="fixed inset-0 bg-slate-950/40"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative z-10 flex h-full w-[min(90%,20rem)] flex-col bg-[var(--bg-surface)] shadow-xl">
+          <div
+            ref={listRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="list-drawer-title"
+            className="relative z-10 flex h-full w-[min(90%,20rem)] flex-col bg-[var(--bg-surface)] shadow-xl"
+          >
             <div className="flex h-[var(--bar-height)] shrink-0 items-center justify-between border-b border-[var(--border-hairline)] px-4">
-              <span className="font-display text-[18px] font-bold">
-                Exam Tickets (01–12)
+              <span id="list-drawer-title" className="font-display text-[18px] font-bold">
+                {guideMode === 'practice' ? 'Practice Bank' : 'Exam Tickets (01–12)'}
               </span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                aria-label="Close tickets drawer"
+                aria-label={guideMode === 'practice' ? 'Close practice drawer' : 'Close tickets drawer'}
                 className="icon-button"
               >
                 <X size={20} aria-hidden="true" />
@@ -620,9 +703,10 @@ export default function App() {
         {view === 'guide' && (
           <div className="flex flex-col items-stretch gap-6 xl:flex-row xl:items-start">
             <button
+              ref={listOpenerRef}
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open tickets navigation"
+              aria-label={guideMode === 'practice' ? 'Open practice navigation' : 'Open tickets navigation'}
               className="secondary-button self-start min-[1024px]:hidden print:hidden"
             >
               <List size={17} aria-hidden="true" />
@@ -662,7 +746,7 @@ export default function App() {
                           onClick={() => {
                             if (prevTicket) {
                               setSelectedTicketId(prevTicket.id);
-                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                              scrollToTicket();
                             }
                           }}
                           className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -676,7 +760,7 @@ export default function App() {
                           onClick={() => {
                             if (nextTicket) {
                               setSelectedTicketId(nextTicket.id);
-                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                              scrollToTicket();
                             }
                           }}
                           className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -690,9 +774,9 @@ export default function App() {
 
                   {filteredTickets.length === 0 ? (
                     <div className="rounded-xl border border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900">
-                      <h2 className="font-serif text-xl font-bold text-slate-900 dark:text-slate-100">
+                      <h1 className="font-serif text-xl font-bold text-slate-900 dark:text-slate-100">
                         No matching exam tickets
-                      </h2>
+                      </h1>
                       <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                         Try clearing your search term or switching the question filter back to All.
                       </p>
@@ -709,9 +793,10 @@ export default function App() {
                     </div>
                   ) : showAllTickets ? (
                     <div className="space-y-8">
-                      {filteredTickets.map((ticket) => (
+                      {filteredTickets.map((ticket, i) => (
                         <TicketView
                           key={ticket.id}
+                          asPageHeading={i === 0}
                           ticket={ticket}
                           diagrams={DIAGRAMS}
                           studiedIds={studiedIds}
@@ -724,6 +809,7 @@ export default function App() {
                   ) : (
                     <>
                       <TicketView
+                        asPageHeading
                         ticket={activeTicket}
                         diagrams={DIAGRAMS}
                         studiedIds={studiedIds}
@@ -740,7 +826,7 @@ export default function App() {
                           onClick={() => {
                             if (prevTicket) {
                               setSelectedTicketId(prevTicket.id);
-                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                              scrollToTicket();
                             }
                           }}
                           className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -756,7 +842,7 @@ export default function App() {
                           onClick={() => {
                             if (nextTicket) {
                               setSelectedTicketId(nextTicket.id);
-                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                              scrollToTicket();
                             }
                           }}
                           className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
