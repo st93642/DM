@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { fig } from '../utils/figurePalette';
 import { Boxes, Eraser, Link2, RotateCcw } from 'lucide-react';
 import {
   SANDBOX_LIMIT,
@@ -26,8 +27,8 @@ import {
 const NODE_R = SANDBOX_PLATE.nodeR;
 const TAP_SLOP = 5;
 
-const GROUP_FILL = ['#dbeafe', '#ccfbf1', '#fef3c7', '#ffe4e6', '#e0e7ff'];
-const GROUP_STROKE = ['#1d4ed8', '#0f766e', '#b45309', '#be123c', '#4338ca'];
+const GROUP_FILL = [fig.primaryMid, fig.tealMid, fig.amberMid, fig.redMid, fig.blueMid];
+const GROUP_STROKE = [fig.primary, fig.teal, fig.amber, fig.red, fig.blue];
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -325,7 +326,7 @@ export function GraphBuildLab({
         </div>
       </div>
 
-      <p className="rounded-lg bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600 dark:bg-slate-950 dark:text-slate-400">
+      <p className="info-box text-xs leading-relaxed text-slate-600 dark:text-slate-400">
         <b className="text-slate-800 dark:text-slate-200">What to do:</b> tap an empty spot to add a
         corner (up to {SANDBOX_LIMIT}), drag a corner to move it, then with <b>Connect two</b> tap one
         corner and another to draw that edge — tap the same pair again to erase it. <b>Erase corner</b>{' '}
@@ -355,7 +356,7 @@ export function GraphBuildLab({
           <svg
             ref={plateRef}
             viewBox={`0 0 ${SANDBOX_PLATE.w} ${SANDBOX_PLATE.h}`}
-            className="w-full max-w-160 touch-none select-none rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"
+            className="w-full max-w-160 touch-none select-none fig-plate"
             role="img"
             aria-label={`Build plate with ${plural(v, 'corner', 'corners')} and ${plural(e, 'edge', 'edges')}`}
             onPointerDown={onPlateDown}
@@ -370,7 +371,8 @@ export function GraphBuildLab({
               y={0}
               width={SANDBOX_PLATE.w}
               height={SANDBOX_PLATE.h}
-              className="fill-slate-50 stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-800"
+              fill={fig.canvas}
+              stroke={fig.hairline}
               strokeWidth={2}
               strokeDasharray="10 7"
             />
@@ -386,7 +388,7 @@ export function GraphBuildLab({
                   y2={b.y}
                   strokeWidth={2.2}
                   strokeLinecap="round"
-                  className="stroke-slate-500 dark:stroke-slate-400"
+                  stroke={fig.muted}
                 />
               );
             })}
@@ -398,7 +400,7 @@ export function GraphBuildLab({
                   x2={e2.at.x + 7}
                   y2={e2.at.y + 7}
                   strokeWidth={3}
-                  className="stroke-rose-500"
+                  stroke={fig.red}
                 />
                 <line
                   x1={e2.at.x - 7}
@@ -406,7 +408,7 @@ export function GraphBuildLab({
                   x2={e2.at.x + 7}
                   y2={e2.at.y - 7}
                   strokeWidth={3}
-                  className="stroke-rose-500"
+                  stroke={fig.red}
                 />
               </g>
             ))}
@@ -471,7 +473,7 @@ export function GraphBuildLab({
                     textAnchor="middle"
                     fontSize={13}
                     fontWeight={700}
-                    className="fill-slate-900 dark:fill-slate-900"
+                    fill={fig.ink}
                   >
                     {id}
                   </text>
@@ -485,7 +487,7 @@ export function GraphBuildLab({
                 textAnchor="middle"
                 fontSize={16}
                 fontWeight={700}
-                className="fill-slate-400"
+                fill={fig.muted}
               >
                 Tap here to place v₁
               </text>
@@ -549,7 +551,7 @@ export function GraphBuildLab({
                   style={{
                     background: GROUP_FILL[coloring.colors[id] % 5],
                     borderColor: GROUP_STROKE[coloring.colors[id] % 5],
-                    color: '#0f172a',
+                    color: fig.ink,
                   }}
                 >
                   {id}:{metrics.degrees[id]}

@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { fig, FIG_MONO } from '../utils/figurePalette';
 import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import {
   analyzePlaneEmbedding,
@@ -18,17 +19,10 @@ import { GraphBuildLab } from './GraphBuildLab';
 import { DigraphBench } from './DigraphBench';
 
 const COLOR_PALETTE = [
-  { id: 0, name: 'C1 (Blue)', fill: '#dbeafe', stroke: '#1d4ed8', text: '#1e3a8a' },
-  { id: 1, name: 'C2 (Teal)', fill: '#ccfbf1', stroke: '#0f766e', text: '#134e4a' },
-  { id: 2, name: 'C3 (Amber)', fill: '#fef3c7', stroke: '#b45309', text: '#78350f' },
-  { id: 3, name: 'C4 (Rose)', fill: '#ffe4e6', stroke: '#be123c', text: '#881337' },
-] as const;
-
-const HH_PRESETS = [
-  { label: 'Ticket 4: (4,3,3,2,2,2)', value: '4, 3, 3, 2, 2, 2' },
-  { label: 'Non-Graphical: (5,5,3,2,2,1)', value: '5, 5, 3, 2, 2, 1' },
-  { label: 'Cube Q₃: (3,3,3,3,3,3,3,3)', value: '3, 3, 3, 3, 3, 3, 3, 3' },
-  { label: 'Odd Sum: (3,3,3,3,3,3,3)', value: '3, 3, 3, 3, 3, 3, 3' },
+  { id: 0, name: 'C1 (Violet)', fill: fig.primaryMid, stroke: fig.primary, text: fig.primary },
+  { id: 1, name: 'C2 (Teal)', fill: fig.tealMid, stroke: fig.teal, text: fig.teal },
+  { id: 2, name: 'C3 (Amber)', fill: fig.amberMid, stroke: fig.amber, text: fig.amber },
+  { id: 3, name: 'C4 (Pink)', fill: fig.pinkMid, stroke: fig.pink, text: fig.pink },
 ];
 
 type MatrixTab = 'adj' | 'adj2' | 'inc' | 'dist';
@@ -37,16 +31,14 @@ const PLATE_W = 640;
 const PLATE_H = 420;
 const PLANE_MARGIN = 28;
 
-const FACE_FILLS = [
-  '#dbeafe',
-  '#ccfbf1',
-  '#fef3c7',
-  '#fae8ff',
-  '#dcfce7',
-  '#ffe4e6',
-  '#e0e7ff',
-  '#cffafe',
+const HH_PRESETS = [
+  { label: 'Ticket 4: (4,3,3,2,2,2)', value: '4, 3, 3, 2, 2, 2' },
+  { label: 'Non-Graphical: (5,5,3,2,2,1)', value: '5, 5, 3, 2, 2, 1' },
+  { label: 'Cube Q₃: (3,3,3,3,3,3,3,3)', value: '3, 3, 3, 3, 3, 3, 3, 3' },
+  { label: 'Odd Sum: (3,3,3,3,3,3,3)', value: '3, 3, 3, 3, 3, 3, 3' },
 ];
+
+const FACE_FILLS = [fig.primaryMid, fig.tealMid, fig.amberMid, fig.pinkMid, fig.orangeMid, fig.redMid, fig.blueMid, fig.cyanMid];
 
 const pairKey = (u: string, v: string) => (u < v ? `${u}|${v}` : `${v}|${u}`);
 
@@ -321,19 +313,19 @@ export function GraphPropertiesLab({
 
       {mode === 'sandbox' ? (
         <>
-          <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+          <p className="info-box text-xs leading-relaxed text-slate-700 dark:text-slate-300">
             <b className="text-slate-900 dark:text-slate-100">What to do:</b> this is the colouring and
             metrics desk. Pick one of the six course graphs in <b>Select Course Graph</b> — the label
             prints the ticket it comes from, and switching wipes your paint and moves the distance
             origin to the first vertex. Two tools share the plate: <b>Paint Coloring</b> (default) and
-            <b> Inspect d(u, v)</b>. In paint mode choose a brush <b>C1 (Blue) … C4 (Rose)</b> and click
+            <b> Inspect d(u, v)</b>. In paint mode choose a brush <b>C1 (Violet) … C4 (Pink)</b> and click
             vertices; a second click on a painted vertex with the same brush erases it, and the reading
             at the right of the brush row either counts <b>edge conflicts</b> (drawn as red dashed
             edges) or confirms a <b>Valid k-coloring</b> and compares it with χ(G). <b>Welsh–Powell
             Auto-Color</b> drops a greedy colouring on the plate — an upper bound, not a proof that
             fewer colours are impossible — and <b>Clear</b> empties it. In <b>Inspect d(u, v)</b>{' '}
             clicking any vertex makes it the origin, every label under the plate becomes d(origin, v),
-            and centre vertices keep their eccentricity in green. Then read the four cards under the
+            and centre vertices keep their eccentricity in teal. Then read the four cards under the
             plate (|V| and |E| with ∑d(v) = 2|E|, rad ≤ diam ≤ 2·rad, Center and Periphery, Euler status
             with χ(G)) and switch the table below between <b>Distance d(u,v) &amp; e(v)</b> (★ marks a
             centre vertex), <b>Adjacency A</b>, <b>2-Step Walks A²</b> — the cell (u, v) counts u → v
@@ -449,7 +441,7 @@ export function GraphPropertiesLab({
           )}
 
           {/* Interactive SVG Canvas on crisp drafting plate */}
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-100">
+          <div className="fig-plate p-4">
             <svg viewBox="0 0 600 250" className="mx-auto max-w-full select-none">
               {preset.edges.map((e) => {
                 const p1 = preset.coords[e.u];
@@ -466,7 +458,7 @@ export function GraphPropertiesLab({
                     y1={p1.y}
                     x2={p2.x}
                     y2={p2.y}
-                    stroke={conflict ? '#dc2626' : '#64748b'}
+                    stroke={conflict ? fig.red : fig.muted}
                     strokeWidth={conflict ? 3.8 : 2.2}
                     strokeDasharray={conflict ? '6,3' : undefined}
                   />
@@ -484,33 +476,33 @@ export function GraphPropertiesLab({
                 const fill =
                   interactionTool === 'bfs'
                     ? isBfsOrigin
-                      ? '#1d4ed8'
+                      ? fig.primary
                       : isCenter
-                        ? '#ecfdf5'
-                        : '#ffffff'
+                        ? fig.tealSoft
+                        : fig.surface
                     : pal
                       ? pal.fill
-                      : '#ffffff';
+                      : fig.surface;
 
                 const stroke =
                   interactionTool === 'bfs'
                     ? isBfsOrigin
-                      ? '#1e3a8a'
+                      ? fig.primary
                       : isCenter
-                        ? '#059669'
-                        : '#475569'
+                        ? fig.teal
+                        : fig.muted
                     : pal
                       ? pal.stroke
-                      : '#475569';
+                      : fig.muted;
 
                 const textColor =
                   interactionTool === 'bfs'
                     ? isBfsOrigin
-                      ? '#ffffff'
-                      : '#0f172a'
+                      ? fig.onAccent
+                      : fig.ink
                     : pal
                       ? pal.text
-                      : '#0f172a';
+                      : fig.ink;
 
                 return (
                   <g
@@ -534,7 +526,7 @@ export function GraphPropertiesLab({
                       textAnchor="middle"
                       fontSize="14"
                       fontWeight="700"
-                      fontFamily="ui-monospace, monospace"
+                      fontFamily={FIG_MONO}
                       fill={textColor}
                     >
                       {v}
@@ -545,8 +537,8 @@ export function GraphPropertiesLab({
                       textAnchor="middle"
                       fontSize="12"
                       fontWeight="700"
-                      fontFamily="ui-monospace, monospace"
-                      fill={isCenter ? '#059669' : '#334155'}
+                      fontFamily={FIG_MONO}
+                      fill={isCenter ? fig.teal : fig.ink}
                     >
                       {interactionTool === 'bfs'
                         ? `d(${effectiveBfsOrigin},${v})=${distFromOrigin}`
@@ -556,7 +548,7 @@ export function GraphPropertiesLab({
                 );
               })}
             </svg>
-            <p className="mt-2 text-center text-xs text-slate-600 dark:text-slate-500">
+            <p className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
               {interactionTool === 'bfs'
                 ? 'Click any vertex to make it the distance origin — every label below a node then reads d(origin, v). Pick “Paint Coloring” to go back to colouring.'
                 : 'Choose a brush colour above, then click a vertex to paint it. Click a painted vertex with the same brush to erase it; a proper colouring needs no edge with two equally coloured ends.'}
@@ -968,7 +960,7 @@ export function GraphPropertiesLab({
             </div>
           )}
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-100">
+          <div className="fig-plate p-4">
             <svg
               ref={plateRef}
               viewBox={`0 0 ${PLATE_W} ${PLATE_H}`}
@@ -1010,7 +1002,7 @@ export function GraphPropertiesLab({
                     y1={p1.y}
                     x2={p2.x}
                     y2={p2.y}
-                    stroke={bad ? '#dc2626' : '#475569'}
+                    stroke={bad ? fig.red : fig.muted}
                     strokeWidth={bad ? 3.4 : 2.6}
                     strokeDasharray={bad ? '7,4' : undefined}
                     strokeLinecap="round"
@@ -1033,7 +1025,7 @@ export function GraphPropertiesLab({
                           y1={s.y1}
                           x2={s.x2}
                           y2={s.y2}
-                          stroke="#b45309"
+                          stroke={fig.amber}
                           strokeWidth="2"
                           strokeDasharray="5,3"
                         />
@@ -1042,7 +1034,7 @@ export function GraphPropertiesLab({
                           cy={s.cy}
                           r={LOOP_R}
                           fill="none"
-                          stroke="#b45309"
+                          stroke={fig.amber}
                           strokeWidth="2"
                           strokeDasharray="5,3"
                         />
@@ -1054,7 +1046,7 @@ export function GraphPropertiesLab({
                       key={`dual-${i}`}
                       points={`${a.x},${a.y} ${d.mid.x},${d.mid.y} ${b.x},${b.y}`}
                       fill="none"
-                      stroke="#b45309"
+                      stroke={fig.amber}
                       strokeWidth="2"
                       strokeDasharray="5,3"
                       strokeLinejoin="round"
@@ -1076,7 +1068,7 @@ export function GraphPropertiesLab({
                       className="font-mono"
                       fontSize="14"
                       fontWeight="700"
-                      fill="#0f766e"
+                      fill={fig.ink}
                     >
                       {f.id} · {f.degree}
                     </text>
@@ -1089,8 +1081,8 @@ export function GraphPropertiesLab({
                     cx={c.at.x}
                     cy={c.at.y}
                     r="9"
-                    fill="#fef2f2"
-                    stroke="#dc2626"
+                    fill={fig.redSoft}
+                    stroke={fig.red}
                     strokeWidth="2"
                   />
                   <text
@@ -1099,7 +1091,7 @@ export function GraphPropertiesLab({
                     textAnchor="middle"
                     fontSize="14"
                     fontWeight="700"
-                    fill="#b91c1c"
+                    fill={fig.red}
                   >
                     ×
                   </text>
@@ -1114,8 +1106,8 @@ export function GraphPropertiesLab({
                       cx={d.point.x}
                       cy={d.point.y}
                       r="13"
-                      fill={d.outer ? '#fde68a' : '#fef3c7'}
-                      stroke="#b45309"
+                      fill={d.outer ? fig.amberMid : fig.amberSoft}
+                      stroke={fig.amber}
                       strokeWidth="2"
                     />
                     <text
@@ -1125,7 +1117,7 @@ export function GraphPropertiesLab({
                       className="font-mono"
                       fontSize="12.5"
                       fontWeight="700"
-                      fill="#78350f"
+                      fill={fig.amber}
                     >
                       {d.id}
                     </text>
@@ -1172,8 +1164,8 @@ export function GraphPropertiesLab({
                       cx={pt.x}
                       cy={pt.y}
                       r="16"
-                      fill={dragging ? '#bfdbfe' : '#ffffff'}
-                      stroke={dragging ? '#1d4ed8' : '#334155'}
+                      fill={dragging ? fig.primaryMid : fig.surface}
+                      stroke={dragging ? fig.primary : fig.ink}
                       strokeWidth="2.4"
                     />
                     <text
@@ -1183,7 +1175,7 @@ export function GraphPropertiesLab({
                       className="font-mono"
                       fontSize="14"
                       fontWeight="700"
-                      fill="#0f172a"
+                      fill={fig.ink}
                     >
                       {v}
                     </text>
@@ -1193,7 +1185,7 @@ export function GraphPropertiesLab({
                       textAnchor="middle"
                       className="font-mono"
                       fontSize="12"
-                      fill="#475569"
+                      fill={fig.muted}
                     >
                       d={vertexDeg[v]}
                     </text>
@@ -1201,9 +1193,9 @@ export function GraphPropertiesLab({
                 );
               })}
             </svg>
-            <p className="mt-2 text-center text-xs text-slate-600 dark:text-slate-500">
+            <p className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
               Drag any vertex (or focus it and use the arrow keys) to redraw the map — regions, r and
-              the Euler check recompute on every move. Slate = the drawing you placed · filled regions
+              the Euler check recompute on every move. Grey = the drawing you placed · filled regions
               = faces of this embedding · amber dashed = the geometric dual G* (one vertex per region,
               one edge per shared border, one loop per bridge)
             </p>

@@ -29,6 +29,7 @@ import {
   type SpatialGraphId,
   type SpatialGraphModel,
 } from '../utils/labAlgorithms';
+import { figurePalette } from '../utils/figurePalette';
 
 const LITE_RENDER_KEY = 'dm-spatial-lite-render';
 
@@ -55,22 +56,42 @@ const MODEL_ORDER: SpatialGraphId[] = [
   'flowNet',
 ];
 
-const CHROMATIC_PALETTE = [
-  0x2563eb, // Cobalt Blue
-  0x0d9488, // Academic Teal
-  0xd97706, // Warm Amber
-  0xe11d48, // Crimson
-  0x7c3aed, // Violet
-];
+const hex = (color: string) => parseInt(color.slice(1), 16);
 
-const BFS_PALETTE = [
-  0x2563eb, // d = 0 (source)
-  0x0d9488, // d = 1
-  0xd97706, // d = 2
-  0x9333ea, // d = 3
-  0xe11d48, // d = 4
-  0x64748b, // d >= 5
-];
+function sceneColors(isDark: boolean) {
+  const f = figurePalette(isDark);
+  return {
+    bg: hex(f.canvas),
+    primary: hex(f.primary),
+    teal: hex(f.teal),
+    amber: hex(f.amber),
+    red: hex(f.red),
+    pink: hex(f.pink),
+    cyan: hex(f.cyan),
+    muted: hex(f.muted),
+    faint: hex(f.faint),
+    edge: isDark ? 0x8a90b0 : 0x7d84a0,
+    chromatic: [f.primary, f.teal, f.amber, f.red, f.blue].map(hex),
+    // d = 0 (source), 1, 2, 3, 4, 5+
+    bfs: [f.primary, f.teal, f.amber, f.blue, f.red, f.muted].map(hex),
+  };
+}
+
+const LIGHT_SCENE = sceneColors(false);
+const DARK_SCENE = sceneColors(true);
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+}
+
+type LabelTone = 'plain' | 'cut' | 'full';
+
+function labelColors(isDark: boolean, tone: LabelTone) {
+  const f = figurePalette(isDark);
+  if (tone === 'cut') return { bg: f.redSoft, fg: f.red, border: f.red };
+  if (tone === 'full') return { bg: f.primarySoft, fg: f.primary, border: f.primary };
+  return { bg: f.surface, fg: f.ink, border: f.faint };
+}
 
 const UP_VEC = new THREE.Vector3(0, 1, 0);
 
@@ -81,11 +102,11 @@ function smoothstep(t: number): number {
 
 function createLabelTexture(
   text: string,
-  options?: { bg?: string; fg?: string; border?: string; fontSize?: number }
+  options?: { bg?: string; fg?: string; border?: string; fontSize?: number; mono?: boolean }
 ): { texture: THREE.CanvasTexture; aspect: number } {
   const bg = options?.bg ?? '#ffffff';
-  const fg = options?.fg ?? '#0f172a';
-  const border = options?.border ?? '#cbd5e1';
+  const fg = options?.fg ?? '#181c35';
+  const border = options?.border ?? '#9aa0b8';
   const fontSize = options?.fontSize ?? 34;
 
   const canvas = document.createElement('canvas');
@@ -95,7 +116,8 @@ function createLabelTexture(
     return { texture: fallback, aspect: 2 };
   }
 
-  const font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+  const family = options?.mono ? '"JetBrains Mono", ui-monospace, monospace' : '"Plus Jakarta Sans", system-ui, sans-serif';
+  const font = `600 ${fontSize}px ${family}`;
   ctx.font = font;
   const metrics = ctx.measureText(text);
   const padX = 22;
@@ -110,7 +132,7 @@ function createLabelTexture(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  const r = 14;
+  const r = 16;
   ctx.beginPath();
   ctx.moveTo(r, 2);
   ctx.lineTo(width - r, 2);
@@ -125,7 +147,7 @@ function createLabelTexture(
 
   ctx.fillStyle = bg;
   ctx.fill();
-  ctx.lineWidth = 3.5;
+  ctx.lineWidth = 3;
   ctx.strokeStyle = border;
   ctx.stroke();
 
@@ -217,7 +239,8 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
   const [showHamiltonian, setShowHamiltonian] = useState<boolean>(false);
   const [showEulerian, setShowEulerian] = useState<boolean>(false);
   const [showMinCut, setShowMinCut] = useState<boolean>(true);
-  const [autoRotate, setAutoRotate] = useState<boolean>(true);
+  const [reducedMotion] = useState<boolean>(() => prefersReducedMotion());
+  const [autoRotate, setAutoRotate] = useState<boolean>(() => !prefersReducedMotion());
   const [dockOpen, setDockOpen] = useState<boolean>(true);
   const [selectedVertexId, setSelectedVertexId] = useState<string | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
@@ -379,7 +402,8 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
-    const initBg = stateRef.current.isDark ? 0x0b1220 : 0xeef2f7;
+    const start = stateRef.current.isDark ? DARK_SCENE : LIGHT_SCENE;
+    const initBg = start.bg;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(initBg);
     const sceneFog = new THREE.Fog(initBg, 13, 28);
@@ -433,46 +457,25 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
     controls.addEventListener('start', onControlStart);
 
     // Three-point studio lighting
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.88);
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xd9dcea, 0.88);
     scene.add(hemiLight);
 
     const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.45);
     keyLight.position.set(6, 9, 7);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xdbeafe, 0.7);
+    const rimLight = new THREE.DirectionalLight(0xe3ddff, 0.7);
     rimLight.position.set(-6, 4, -5);
     scene.add(rimLight);
 
-    // Grounded drafting grid / studio pedestal (light & dark grid variants for crisp switching)
+    // Faint grid floor (light & dark grid variants for crisp switching)
     const stageGroup = new THREE.Group();
-    const baseDiscGeo = new THREE.CircleGeometry(4.4, 48);
-    const baseDiscMat = new THREE.MeshStandardMaterial({
-      color: stateRef.current.isDark ? 0x1e293b : 0xe2e8f0,
-      roughness: 0.92,
-      metalness: 0.0,
-      transparent: true,
-      opacity: 0.58,
-    });
-    const baseDisc = new THREE.Mesh(baseDiscGeo, baseDiscMat);
-    baseDisc.rotation.x = -Math.PI / 2;
-    baseDisc.position.y = -2.28;
-    stageGroup.add(baseDisc);
-
-    const gridLight = new THREE.GridHelper(7.6, 16, 0x94a3b8, 0xcbd5e1);
+    const gridLight = new THREE.GridHelper(7.6, 16, 0xcfd4e4, 0xe4e6f0);
     gridLight.position.y = -2.26;
-    (Array.isArray(gridLight.material) ? gridLight.material : [gridLight.material]).forEach((m) => {
-      m.transparent = true;
-      m.opacity = 0.42;
-    });
     stageGroup.add(gridLight);
 
-    const gridDark = new THREE.GridHelper(7.6, 16, 0x475569, 0x1e293b);
+    const gridDark = new THREE.GridHelper(7.6, 16, 0x3c4266, 0x252941);
     gridDark.position.y = -2.26;
-    (Array.isArray(gridDark.material) ? gridDark.material : [gridDark.material]).forEach((m) => {
-      m.transparent = true;
-      m.opacity = 0.55;
-    });
     stageGroup.add(gridDark);
     scene.add(stageGroup);
 
@@ -506,6 +509,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
     const vertexNodes: VertexSceneNode[] = [];
     const vertexMap = new Map<string, VertexSceneNode>();
     const pickableMeshes: THREE.Object3D[] = [];
+    const labels: Array<{ sprite: THREE.Sprite; text: string; tone: LabelTone; fontSize: number; mono: boolean }> = [];
 
     for (const v of model.vertices) {
       const group = new THREE.Group();
@@ -515,7 +519,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
       group.position.copy(pos3d);
 
       const coreMat = new THREE.MeshPhysicalMaterial({
-        color: CHROMATIC_PALETTE[v.colorGroup % CHROMATIC_PALETTE.length],
+        color: start.chromatic[v.colorGroup % start.chromatic.length],
         roughness: quality.clearcoat ? 0.24 : 0.38,
         metalness: 0.08,
         // With clearcoat at 0 three.js drops the USE_CLEARCOAT shader branch entirely,
@@ -529,7 +533,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
       pickableMeshes.push(coreMesh);
 
       const ringMat = new THREE.MeshStandardMaterial({
-        color: 0x64748b,
+        color: start.muted,
         roughness: 0.36,
         metalness: 0.55,
       });
@@ -538,21 +542,22 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
       group.add(ringMesh);
 
       const { texture, aspect } = createLabelTexture(v.label, {
-        bg: '#ffffff',
-        fg: '#0f172a',
-        border: '#94a3b8',
+        ...labelColors(stateRef.current.isDark, 'plain'),
         fontSize: isDense ? 30 : 34,
       });
       const spriteMat = new THREE.SpriteMaterial({
         map: texture,
         transparent: true,
         depthTest: false,
+        toneMapped: false,
+        fog: false,
       });
       const labelSprite = new THREE.Sprite(spriteMat);
       const spriteH = isDense ? 0.23 : 0.28;
       labelSprite.scale.set(spriteH * aspect, spriteH, 1);
       labelSprite.position.set(0, nodeRadius + spriteH * 0.72, 0);
       labelSprite.renderOrder = 10;
+      labels.push({ sprite: labelSprite, text: v.label, tone: 'plain', fontSize: isDense ? 30 : 34, mono: false });
       group.add(labelSprite);
 
       graphGroup.add(group);
@@ -581,15 +586,15 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
     const arrowGeo = new THREE.ConeGeometry(0.11, 0.28, quality.tubeSegments);
     const pulseGeo = new THREE.SphereGeometry(0.085, quality.pulseSegments, quality.pulseSegments);
     const pulseMat = new THREE.MeshStandardMaterial({
-      color: 0x0ea5e9,
-      emissive: 0x0284c7,
-      emissiveIntensity: 0.65,
+      color: start.cyan,
+      emissive: start.cyan,
+      emissiveIntensity: 0.45,
       roughness: 0.2,
     });
     const satPulseMat = new THREE.MeshStandardMaterial({
-      color: 0xf43f5e,
-      emissive: 0xe11d48,
-      emissiveIntensity: 0.7,
+      color: start.red,
+      emissive: start.red,
+      emissiveIntensity: 0.45,
       roughness: 0.2,
     });
 
@@ -610,11 +615,11 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
       const mat = new THREE.MeshStandardMaterial({
         color: directed
           ? isMinCut
-            ? 0xdc2626
+            ? start.red
             : flow === 0
-              ? 0x94a3b8
-              : 0x2563eb
-          : 0x475569,
+              ? start.faint
+              : start.primary
+          : start.edge,
         roughness: 0.42,
         metalness: 0.22,
         transparent: directed && flow === 0,
@@ -630,7 +635,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
 
       if (directed) {
         arrowMat = new THREE.MeshStandardMaterial({
-          color: isMinCut ? 0xdc2626 : flow === 0 ? 0x94a3b8 : 0x1d4ed8,
+          color: isMinCut ? start.red : flow === 0 ? start.faint : start.primary,
           roughness: 0.35,
           metalness: 0.25,
         });
@@ -638,21 +643,24 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
         graphGroup.add(arrowMesh);
 
         const isSaturated = flow > 0 && flow === capacity;
+        const tone: LabelTone = isMinCut ? 'cut' : isSaturated ? 'full' : 'plain';
         const { texture, aspect } = createLabelTexture(`${flow}/${capacity}`, {
-          bg: isMinCut ? '#fef2f2' : isSaturated ? '#eff6ff' : '#f8fafc',
-          fg: isMinCut ? '#b91c1c' : isSaturated ? '#1d4ed8' : '#334155',
-          border: isMinCut ? '#f87171' : isSaturated ? '#93c5fd' : '#cbd5e1',
+          ...labelColors(stateRef.current.isDark, tone),
           fontSize: 28,
+          mono: true,
         });
         const bMat = new THREE.SpriteMaterial({
           map: texture,
           transparent: true,
           depthTest: false,
+          toneMapped: false,
+          fog: false,
         });
         badgeSprite = new THREE.Sprite(bMat);
         const bh = 0.28;
         badgeSprite.scale.set(bh * aspect, bh, 1);
         badgeSprite.renderOrder = 9;
+        labels.push({ sprite: badgeSprite, text: `${flow}/${capacity}`, tone, fontSize: 28, mono: true });
         graphGroup.add(badgeSprite);
 
         if (flow > 0) {
@@ -701,7 +709,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
       faceGeo = new THREE.BufferGeometry();
       faceGeo.setAttribute('position', new THREE.BufferAttribute(facePositions, 3));
       faceMat = new THREE.MeshPhysicalMaterial({
-        color: 0x3b82f6,
+        color: start.primary,
         roughness: 0.3,
         metalness: 0.05,
         transparent: true,
@@ -716,6 +724,10 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
 
     // Dual Polyhedron G* Overlay (golden octahedral centroids + dual edges)
     let dualGroup: THREE.Group | null = null;
+    const themedMats: Array<[THREE.MeshStandardMaterial, 'amber' | 'cyan' | 'red']> = [
+      [pulseMat, 'cyan'],
+      [satPulseMat, 'red'],
+    ];
     const dualVertexMeshes: THREE.Mesh[] = [];
     const dualEdgeMeshes: Array<{ mesh: THREE.Mesh; fa: number; fb: number }> = [];
     const faceCentroids: THREE.Vector3[] = [];
@@ -724,16 +736,16 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
       dualGroup = new THREE.Group();
       const dualNodeGeo = new THREE.OctahedronGeometry(isDense ? 0.115 : 0.15, 0);
       const dualNodeMat = new THREE.MeshPhysicalMaterial({
-        color: 0xf59e0b,
-        emissive: 0xd97706,
-        emissiveIntensity: 0.32,
+        color: start.amber,
+        emissive: start.amber,
+        emissiveIntensity: 0.25,
         roughness: 0.22,
         metalness: 0.35,
       });
       const dualEdgeMat = new THREE.MeshStandardMaterial({
-        color: 0xd97706,
-        emissive: 0xb45309,
-        emissiveIntensity: 0.2,
+        color: start.amber,
+        emissive: start.amber,
+        emissiveIntensity: 0.15,
         roughness: 0.32,
         metalness: 0.35,
       });
@@ -751,20 +763,21 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
         dualEdgeMeshes.push({ mesh: em, fa, fb });
       }
 
+      themedMats.push([dualNodeMat, 'amber'], [dualEdgeMat, 'amber']);
       dualGroup.visible = false;
       graphGroup.add(dualGroup);
     }
 
-    // Shared animated tracer orb (Amber for Hamiltonian Cycle/Path, Violet for Eulerian Circuit)
+    // Shared animated tracer orb (Amber for Hamiltonian Cycle/Path, Pink for Eulerian Circuit)
     const tracerGeo = new THREE.SphereGeometry(
       isDense ? 0.13 : 0.16,
       Math.min(quality.nodeSegments, 20),
       Math.min(quality.nodeSegments, 20)
     );
     const tracerMat = new THREE.MeshStandardMaterial({
-      color: 0xf59e0b,
-      emissive: 0xd97706,
-      emissiveIntensity: 0.85,
+      color: start.amber,
+      emissive: start.amber,
+      emissiveIntensity: 0.5,
       roughness: 0.18,
       metalness: 0.2,
     });
@@ -774,11 +787,12 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
 
     // Min-Cut translucent crimson plane for flowNet
     let minCutGroup: THREE.Group | null = null;
+    const cutColors: THREE.Color[] = [];
     if (model.isFlowNetwork) {
       minCutGroup = new THREE.Group();
       const cutPlaneGeo = new THREE.PlaneGeometry(3.6, 3.1);
       const cutPlaneMat = new THREE.MeshPhysicalMaterial({
-        color: 0xef4444,
+        color: start.red,
         transparent: true,
         opacity: 0.16,
         roughness: 0.3,
@@ -790,12 +804,13 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
 
       const borderEdges = new THREE.EdgesGeometry(cutPlaneGeo);
       const borderMat = new THREE.LineBasicMaterial({
-        color: 0xdc2626,
+        color: start.red,
         transparent: true,
         opacity: 0.72,
       });
       const borderLine = new THREE.LineSegments(borderEdges, borderMat);
       minCutGroup.add(borderLine);
+      cutColors.push(cutPlaneMat.color, borderMat.color);
 
       minCutGroup.position.set(-0.92, -0.04, 0.08);
       minCutGroup.rotation.set(0.32, Math.PI / 2 - 0.56, 0.58);
@@ -870,34 +885,55 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
     const tmpQuat = new THREE.Quaternion();
     const tmpVec = new THREE.Vector3();
 
+    const redrawLabels = (dark: boolean) => {
+      for (const l of labels) {
+        const { texture, aspect } = createLabelTexture(l.text, {
+          ...labelColors(dark, l.tone),
+          fontSize: l.fontSize,
+          mono: l.mono,
+        });
+        l.sprite.material.map?.dispose();
+        l.sprite.material.map = texture;
+        l.sprite.material.needsUpdate = true;
+        l.sprite.scale.x = l.sprite.scale.y * aspect;
+      }
+    };
+
+    // Canvas text falls back to a system font until the web fonts arrive.
+    document.fonts?.ready.then(() => {
+      if (!disposed) redrawLabels(stateRef.current.isDark);
+    });
+
     const updateSceneFrame = (dt: number) => {
       const st = stateRef.current;
       const morph = smoothstep(st.planarMorph);
+      const sc = st.isDark ? DARK_SCENE : LIGHT_SCENE;
 
       // Sync 3D studio theme smoothly whenever Light/Dark mode toggles
       if (lastThemeDark !== st.isDark) {
         lastThemeDark = st.isDark;
-        const bgHex = st.isDark ? 0x0b1220 : 0xeef2f7;
-        (scene.background as THREE.Color).setHex(bgHex);
-        sceneFog.color.setHex(bgHex);
-        baseDiscMat.color.setHex(st.isDark ? 0x1e293b : 0xe2e8f0);
-        baseDiscMat.opacity = st.isDark ? 0.56 : 0.62;
+        (scene.background as THREE.Color).setHex(sc.bg);
+        sceneFog.color.setHex(sc.bg);
         gridLight.visible = !st.isDark;
         gridDark.visible = st.isDark;
-        hemiLight.color.setHex(st.isDark ? 0xe2e8f0 : 0xffffff);
-        hemiLight.groundColor.setHex(st.isDark ? 0x0f172a : 0xcbd5e1);
+        hemiLight.color.setHex(st.isDark ? 0xe6ecf2 : 0xffffff);
+        hemiLight.groundColor.setHex(st.isDark ? 0x191c30 : 0xd9dcea);
         hemiLight.intensity = st.isDark ? 0.96 : 0.88;
-        if (faceMat) {
-          faceMat.color.setHex(st.isDark ? 0x38bdf8 : 0x3b82f6);
+        faceMat?.color.setHex(sc.primary);
+        for (const [m, role] of themedMats) {
+          m.color.setHex(sc[role]);
+          m.emissive.setHex(sc[role]);
         }
+        for (const c of cutColors) c.setHex(sc.red);
+        redrawLabels(st.isDark);
       }
 
       // Gentle auto-rotation only when in 3D view and enabled
       controls.autoRotate = st.autoRotate && morph < 0.75 && !cameraLerpTarget;
-      controls.autoRotateSpeed = 1.05;
+      controls.autoRotateSpeed = 0.7;
 
       if (cameraLerpTarget) {
-        camera.position.lerp(cameraLerpTarget, Math.min(1, dt * 6));
+        camera.position.lerp(cameraLerpTarget, reducedMotion ? 1 : Math.min(1, dt * 6));
         if (camera.position.distanceTo(cameraLerpTarget) < 0.05) {
           camera.position.copy(cameraLerpTarget);
           cameraLerpTarget = null;
@@ -909,7 +945,6 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
       const stageY = THREE.MathUtils.lerp(-2.26, -0.26, morph);
       gridLight.position.y = stageY;
       gridDark.position.y = stageY;
-      baseDisc.position.y = stageY - 0.02;
 
       // 4D models: spin the tesseract in the chosen coordinate plane, then re-project w -> 3D
       if (model.proj4d) {
@@ -930,29 +965,29 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
         const isSelected = st.selectedVertexId === vn.id;
         const bfsDist = st.bfsDistances?.[vn.id];
 
-        let targetColor = 0x334155;
+        let targetColor: number;
         if (st.selectedVertexId && bfsDist !== undefined) {
           if (Number.isFinite(bfsDist)) {
-            targetColor = BFS_PALETTE[Math.min(bfsDist, BFS_PALETTE.length - 1)];
+            targetColor = sc.bfs[Math.min(bfsDist, sc.bfs.length - 1)];
           } else {
-            targetColor = 0x94a3b8;
+            targetColor = sc.faint;
           }
         } else if (model.isFlowNetwork) {
-          if (vn.id === 's') targetColor = 0x0d9488;
-          else if (vn.id === 't') targetColor = 0xe11d48;
-          else if (st.showMinCut && vn.cutSide === 'S') targetColor = 0x2563eb;
-          else targetColor = st.isDark ? 0x64748b : 0x475569;
+          if (vn.id === 's') targetColor = sc.teal;
+          else if (vn.id === 't') targetColor = sc.red;
+          else if (st.showMinCut && vn.cutSide === 'S') targetColor = sc.primary;
+          else targetColor = sc.muted;
         } else if (st.showColoring) {
-          targetColor = CHROMATIC_PALETTE[vn.colorGroup % CHROMATIC_PALETTE.length];
+          targetColor = sc.chromatic[vn.colorGroup % sc.chromatic.length];
         } else {
-          targetColor = 0x2563eb;
+          targetColor = sc.primary;
         }
 
         vn.coreMat.color.setHex(targetColor);
-        vn.coreMat.emissive.setHex(isSelected ? 0x2563eb : 0x000000);
-        vn.coreMat.emissiveIntensity = isSelected ? 0.5 : 0;
+        vn.coreMat.emissive.setHex(isSelected ? sc.primary : 0x000000);
+        vn.coreMat.emissiveIntensity = isSelected ? 0.35 : 0;
 
-        vn.ringMat.color.setHex(isSelected ? 0xf59e0b : st.isDark ? 0x94a3b8 : 0x64748b);
+        vn.ringMat.color.setHex(isSelected ? sc.amber : sc.faint);
         const s = isSelected ? 1.2 : 1.0;
         vn.coreMesh.scale.setScalar(s);
         vn.ringMesh.scale.setScalar(isSelected ? 1.28 : 1.0);
@@ -1045,13 +1080,13 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
 
         if (en.directed) {
           const edgeColor = highlightCut
-            ? 0xef4444
+            ? sc.red
             : en.flow === 0
-              ? 0x94a3b8
-              : 0x3b82f6;
+              ? sc.faint
+              : sc.primary;
           en.mat.color.setHex(edgeColor);
-          en.mat.emissive.setHex(highlightCut ? 0x991b1b : 0x000000);
-          en.mat.emissiveIntensity = highlightCut ? 0.35 : 0;
+          en.mat.emissive.setHex(highlightCut ? sc.red : 0x000000);
+          en.mat.emissiveIntensity = highlightCut ? 0.2 : 0;
 
           if (en.arrowMesh && en.arrowMat) {
             const normDir = tmpDir.clone().divideScalar(len);
@@ -1076,31 +1111,31 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
           }
         } else {
           if (highlightEuler) {
-            en.mat.color.setHex(st.isDark ? 0xa78bfa : 0x7c3aed);
-            en.mat.emissive.setHex(0x5b21b6);
-            en.mat.emissiveIntensity = 0.36;
+            en.mat.color.setHex(sc.pink);
+            en.mat.emissive.setHex(sc.pink);
+            en.mat.emissiveIntensity = 0.2;
             en.mat.opacity = 1;
             en.mat.transparent = false;
           } else if (highlightHam) {
-            en.mat.color.setHex(0x10b981);
-            en.mat.emissive.setHex(0x047857);
-            en.mat.emissiveIntensity = 0.38;
+            en.mat.color.setHex(sc.teal);
+            en.mat.emissive.setHex(sc.teal);
+            en.mat.emissiveIntensity = 0.2;
             en.mat.opacity = 1;
             en.mat.transparent = false;
           } else if (st.showHamiltonian) {
-            en.mat.color.setHex(st.isDark ? 0x475569 : 0x94a3b8);
+            en.mat.color.setHex(sc.faint);
             en.mat.emissive.setHex(0x000000);
             en.mat.emissiveIntensity = 0;
             en.mat.transparent = true;
             en.mat.opacity = 0.34;
           } else if (st.showDual) {
-            en.mat.color.setHex(st.isDark ? 0x64748b : 0x64748b);
+            en.mat.color.setHex(sc.muted);
             en.mat.emissive.setHex(0x000000);
             en.mat.emissiveIntensity = 0;
             en.mat.transparent = true;
             en.mat.opacity = 0.55;
           } else {
-            en.mat.color.setHex(st.isDark ? 0x94a3b8 : 0x475569);
+            en.mat.color.setHex(sc.edge);
             en.mat.emissive.setHex(0x000000);
             en.mat.emissiveIntensity = 0;
             en.mat.transparent = false;
@@ -1120,8 +1155,8 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
       if (activeSeq && activeSeq.length >= 2) {
         const isEuler = Boolean(st.showEulerian && model.eulerianCircuit);
         const isOpenPath = Boolean(!isEuler && !model.hamiltonianCycle && model.hamiltonianPath);
-        tracerMat.color.setHex(isEuler ? 0xc084fc : 0xf59e0b);
-        tracerMat.emissive.setHex(isEuler ? 0x7c3aed : 0xd97706);
+        tracerMat.color.setHex(isEuler ? sc.pink : sc.amber);
+        tracerMat.emissive.setHex(isEuler ? sc.pink : sc.amber);
 
         const segCount = activeSeq.length - 1;
         const speed = isDense ? 1.45 : isEuler ? 1.1 : 0.95;
@@ -1166,7 +1201,8 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
 
       const dt = Math.min(0.06, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
-      elapsed += dt;
+      // With reduced motion the overlays stay still unless Orbit is switched on.
+      if (!reducedMotion || stateRef.current.autoRotate) elapsed += dt;
 
       updateSceneFrame(dt);
       renderer.render(scene, camera);
@@ -1204,7 +1240,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [model, liteRender]);
+  }, [model, liteRender, reducedMotion]);
 
   const vCount = model.vertices.length;
   const eCount = model.edges.length;
@@ -1230,7 +1266,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
 
   return (
     <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
-      <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+      <p className="info-box text-xs leading-relaxed text-slate-700 dark:text-slate-300">
         <b className="text-slate-900 dark:text-slate-100">What to do:</b> move the solid first — drag to
         orbit, scroll to zoom, and <b>Reset View</b> (or press <span className="font-mono">R</span>) puts
         the camera back. Then use the dock at the bottom: pick a model chip, push <b>3D → 2D</b> to watch
@@ -1283,7 +1319,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
       </div>
 
       {/* 3D Interactive Viewport — the canvas and nothing else */}
-      <div className="relative h-[510px] w-full overflow-hidden rounded-xl border border-slate-200 bg-[#EEF2F7] sm:h-[580px] dark:border-slate-700 dark:bg-[#0B1220]">
+      <div className="relative h-[510px] w-full overflow-hidden rounded-xl border border-slate-200 bg-(--fig-canvas) sm:h-[580px] dark:border-slate-700">
         {/* Dedicated Three.js Canvas Mount — zero React children inside */}
         <div
           ref={mountRef}
@@ -1410,9 +1446,9 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
             {dockOpen && (
               <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-200 px-3 py-2.5 dark:border-slate-700">
                 {model.proj4d && (
-                  <div className="w-full space-y-1 rounded-lg border border-violet-200 bg-violet-50/50 px-2.5 py-2 dark:border-violet-900 dark:bg-violet-950/30">
+                  <div className="w-full space-y-1 rounded-lg border border-blue-200 bg-blue-50/50 px-2.5 py-2 dark:border-blue-900 dark:bg-blue-950/30">
                     <div className="flex items-center gap-2">
-                      <Box className="h-4 w-4 shrink-0 text-violet-700 dark:text-violet-300" />
+                      <Box className="h-4 w-4 shrink-0 text-blue-700 dark:text-blue-300" />
                       <label
                         htmlFor="rot4d-slider"
                         className="shrink-0 text-xs font-semibold text-slate-700 dark:text-slate-200"
@@ -1427,7 +1463,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
                         step={1}
                         value={rot4dDeg}
                         onChange={(e) => setRot4dDeg(Number(e.target.value))}
-                        className="h-1.5 flex-1 cursor-pointer accent-violet-700 dark:accent-violet-400"
+                        className="h-1.5 flex-1 cursor-pointer accent-blue-700 dark:accent-blue-400"
                       />
                       <span className="w-10 text-right font-mono text-xs font-semibold text-slate-700 tabular-nums dark:text-slate-300">
                         {rot4dDeg}°
@@ -1440,7 +1476,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
                             onClick={() => setRot4dPlane(ax)}
                             className={`rounded-md border px-2 py-1 font-mono text-xs font-semibold transition ${
                               rot4dPlane === ax
-                                ? 'border-violet-700 bg-violet-700 text-white dark:border-violet-400 dark:bg-violet-600'
+                                ? 'border-blue-700 bg-blue-700 text-white dark:border-blue-400 dark:bg-blue-600'
                                 : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                             }`}
                           >
@@ -1456,7 +1492,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
                         </button>
                       </div>
                     </div>
-                    <p className="text-2xs text-violet-900 dark:text-violet-200">
+                    <p className="text-2xs text-blue-900 dark:text-blue-200">
                       The tesseract really has 16 corners in 4D — this screen only ever shows a 3D
                       shadow. Drag “4D spin” to turn the figure in the selected plane and watch the
                       same 32 edges rearrange: 0° is a cube inside a cube, 90° pulls it apart into two
@@ -1560,7 +1596,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
                       }}
                       className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold transition ${
                         showHamiltonian
-                          ? 'border-emerald-700 bg-emerald-50 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-950/70 dark:text-emerald-200'
+                          ? 'border-teal-700 bg-teal-50 text-teal-900 dark:border-teal-500 dark:bg-teal-950/70 dark:text-teal-200'
                           : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                       }`}
                     >
@@ -1581,7 +1617,7 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
                       }}
                       className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold transition ${
                         showEulerian
-                          ? 'border-violet-700 bg-violet-50 text-violet-900 dark:border-violet-500 dark:bg-violet-950/70 dark:text-violet-200'
+                          ? 'border-(--fig-pink) bg-(--fig-pink-soft) text-(--fig-pink)'
                           : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                       }`}
                     >
@@ -1669,24 +1705,24 @@ export const SpatialGraph3DLab: React.FC<SpatialGraph3DLabProps> = ({
           </p>
           {showDual && model.dualName && (
             <p className="font-mono text-xs text-amber-900 dark:text-amber-300">
-              <strong>Dual Polyhedron G*:</strong> {model.dualName} — each golden vertex sits at a face
-              centroid of G, and each golden edge crosses an edge separating two adjacent faces!
+              <strong>Dual Polyhedron G*:</strong> {model.dualName} — each amber vertex sits at a face
+              centroid of G, and each amber edge crosses an edge separating two adjacent faces!
             </p>
           )}
           {showHamiltonian && model.hamiltonianCycle && (
-            <p className="font-mono text-xs text-emerald-900 dark:text-emerald-300">
+            <p className="font-mono text-xs text-teal-900 dark:text-teal-300">
               <strong>Verified Hamiltonian Cycle ({model.hamiltonianCycle.length - 1} steps):</strong>{' '}
               {model.hamiltonianCycle.join(' → ')}
             </p>
           )}
           {showHamiltonian && !model.hamiltonianCycle && model.hamiltonianPath && (
-            <p className="font-mono text-xs text-emerald-900 dark:text-emerald-300">
+            <p className="font-mono text-xs text-teal-900 dark:text-teal-300">
               <strong>Verified Hamiltonian Path ({model.hamiltonianPath.length - 1} edges, NO closed cycle exists):</strong>{' '}
               {model.hamiltonianPath.join(' → ')}
             </p>
           )}
           {showEulerian && model.eulerianCircuit && (
-            <p className="font-mono text-xs text-violet-900 dark:text-violet-300">
+            <p className="font-mono text-xs text-(--fig-pink)">
               <strong>Verified Eulerian Circuit ({model.eulerianCircuit.length - 1} edges visited once each):</strong>{' '}
               {model.eulerianCircuit.join(' → ')}
             </p>

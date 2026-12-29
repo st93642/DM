@@ -140,7 +140,7 @@ function renderPracticeBlock(
             {asset.figureNumber} — {asset.title}
           </div>
           <div
-            className="overflow-x-auto rounded-lg border border-slate-100 bg-white p-2 dark:border-slate-700 dark:bg-slate-100"
+            className="fig-plate overflow-x-auto p-3"
             dangerouslySetInnerHTML={{ __html: asset.svg }}
           />
         </figure>
@@ -211,7 +211,7 @@ export function PracticeBankView({
           </div>
         </div>
 
-        <p className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+        <p className="info-box mt-4 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
           <b className="text-slate-900 dark:text-slate-100">What to do:</b> this is the test sheet, so
           answer before you unfold. Narrow the list with the search box and the five chips (<b>all /
           logic / sets / graphs / automata</b>) at the top of the sidebar, then open one problem with{' '}
@@ -290,7 +290,7 @@ export function PracticeBankView({
                       {diagram.figureNumber} — {diagram.title}
                     </div>
                     <div
-                      className="overflow-x-auto rounded-lg border border-slate-100 bg-white p-2 dark:border-slate-700 dark:bg-slate-100"
+                      className="fig-plate overflow-x-auto p-3"
                       dangerouslySetInnerHTML={{ __html: diagram.svg }}
                     />
                   </figure>
@@ -329,14 +329,14 @@ export function PracticeBankView({
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                     <span>Related:</span>
                     {p.relatedTickets.map((tid) => (
                       <button
                         key={tid}
                         type="button"
                         onClick={() => onJumpToTicket(tid)}
-                        className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 hover:border-blue-400 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-blue-500 dark:hover:text-blue-400"
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-0.5 font-mono text-xs font-semibold text-slate-700 hover:border-blue-400 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-blue-500 dark:hover:text-blue-400"
                       >
                         Ticket {String(tid).padStart(2, '0')}
                       </button>
@@ -346,7 +346,7 @@ export function PracticeBankView({
 
                 {isExpanded && (
                   <div className="mt-4 space-y-4 border-t border-slate-200 pt-4 dark:border-slate-800">
-                    <div className="rounded-lg border border-teal-200 bg-teal-50/70 px-4 py-2.5 text-sm text-teal-950 dark:border-teal-900/70 dark:bg-teal-950/40 dark:text-teal-200">
+                    <div className="rounded-lg border border-teal-200 bg-teal-50/70 px-4 py-3 text-sm text-teal-950 dark:border-teal-900/70 dark:bg-teal-950/40 dark:text-teal-200">
                       <span className="font-semibold">Quick Answer:</span> {p.finalAnswerSummary}
                     </div>
                     {p.solutionBlocks.map((b, i) => renderPracticeBlock(b, i, diagrams))}

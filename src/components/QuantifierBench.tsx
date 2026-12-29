@@ -49,7 +49,7 @@ export function QuantifierBench() {
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/25">
+    <div className="space-y-4 rounded-xl border border-blue-200 bg-blue-50/50 p-4 dark:border-blue-900/60 dark:bg-blue-950/25">
       <div>
         <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
           Predicates &amp; quantifiers on a domain you can count (Ticket 4 Q3)
@@ -63,7 +63,7 @@ export function QuantifierBench() {
           and forgetting to flip a quantifier when ¬ moves past it, are the two slips this question is
           marked on.
         </p>
-        <p className="mt-2 rounded-lg bg-white/70 px-4 py-3 text-xs leading-relaxed text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
+        <p className="info-box mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
           <b className="text-slate-800 dark:text-slate-200">What to do:</b> pick a domain, then tap a
           statement (or type your own) → decide <b>true or false on this domain</b> and tap your
           answer → read which element the expansion names as the witness or the counterexample →
@@ -82,7 +82,7 @@ export function QuantifierBench() {
               aria-pressed={structId === id}
               className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                 structId === id
-                  ? 'border-indigo-500 bg-indigo-600 text-white'
+                  ? 'border-blue-500 bg-blue-600 text-white'
                   : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
               }`}
             >
@@ -119,7 +119,7 @@ export function QuantifierBench() {
               aria-pressed={source === p.source}
               className={`rounded-lg border px-2.5 py-1.5 font-mono text-2xs transition ${
                 source === p.source
-                  ? 'border-indigo-500 bg-indigo-600 text-white'
+                  ? 'border-blue-500 bg-blue-600 text-white'
                   : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
               }`}
             >
@@ -143,7 +143,7 @@ export function QuantifierBench() {
             setRevealed(false);
           }}
           placeholder="∀x (P(x) → ∃y (Q(y) ∧ x ≠ y))"
-          className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
         />
         <p className="mt-1 text-2xs leading-relaxed text-slate-600 dark:text-slate-400">
           Symbols: <b className="font-mono">∀ ∃ ¬ ∧ ∨ → ↔ ≠ =</b> (also{' '}
@@ -173,7 +173,7 @@ export function QuantifierBench() {
               aria-pressed={answer === true}
               className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
                 answer === true
-                  ? 'border-indigo-600 bg-indigo-600 text-white'
+                  ? 'border-blue-600 bg-blue-600 text-white'
                   : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
               }`}
             >
@@ -185,7 +185,7 @@ export function QuantifierBench() {
               aria-pressed={answer === false}
               className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
                 answer === false
-                  ? 'border-indigo-600 bg-indigo-600 text-white'
+                  ? 'border-blue-600 bg-blue-600 text-white'
                   : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
               }`}
             >
@@ -240,7 +240,7 @@ export function QuantifierBench() {
                     style={{ marginLeft: Math.min(step.depth, 3) * 14 }}
                   >
                     <p className="font-mono text-xs text-slate-900 dark:text-slate-100">
-                      <b className="text-indigo-700 dark:text-indigo-300">
+                      <b className="text-blue-700 dark:text-blue-300">
                         {step.binder}
                         {step.variable}
                       </b>{' '}
@@ -292,7 +292,7 @@ export function QuantifierBench() {
                       className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-2xs leading-relaxed text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                     >
                       {s.to}
-                      <span className="ml-2 font-sans text-indigo-700 dark:text-indigo-300">{s.rule}</span>
+                      <span className="ml-2 font-sans text-blue-700 dark:text-blue-300">{s.rule}</span>
                     </li>
                   ))}
                 </ol>

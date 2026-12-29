@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { fig, FIG_MONO } from '../utils/figurePalette';
 import { Check, ChevronLeft, ChevronRight, RotateCcw, X } from 'lucide-react';
 import {
   FLOW_PRESETS,
@@ -109,7 +110,7 @@ export function MaxFlowLab() {
         </div>
       </div>
 
-      <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+      <p className="info-box text-xs leading-relaxed text-slate-700 dark:text-slate-300">
         <b className="text-slate-900 dark:text-slate-100">What to do:</b> pick a network, then work the
         three tabs in order. In <b>Edmonds–Karp trace</b>, press <b>Next augmentation</b> (or click a
         table row, or <b>Run to the end</b>) and watch the orange path appear on the plate: each row
@@ -126,21 +127,20 @@ export function MaxFlowLab() {
         <b>Restore course numbers</b> brings back the lecture values.
       </p>
 
-      {/* Light drafting plate: dark ink stays legible in Dark Mode, as in the other labs */}
-      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-100">
+      <div className="fig-plate p-4">
         <svg viewBox="0 0 640 290" className="mx-auto max-w-full">
           <defs>
             <marker id="flow-arr-idle" markerWidth="8" markerHeight="6" refX="24" refY="3" orient="auto">
-              <polygon points="0 0,8 3,0 6" fill="#94a3b8" />
+              <polygon points="0 0,8 3,0 6" fill={fig.faint} />
             </marker>
             <marker id="flow-arr-live" markerWidth="8" markerHeight="6" refX="24" refY="3" orient="auto">
-              <polygon points="0 0,8 3,0 6" fill="#1d4ed8" />
+              <polygon points="0 0,8 3,0 6" fill={fig.primary} />
             </marker>
             <marker id="flow-arr-full" markerWidth="8" markerHeight="6" refX="24" refY="3" orient="auto">
-              <polygon points="0 0,8 3,0 6" fill="#b91c1c" />
+              <polygon points="0 0,8 3,0 6" fill={fig.red} />
             </marker>
             <marker id="flow-arr-path" markerWidth="9" markerHeight="7" refX="24" refY="3.5" orient="auto">
-              <polygon points="0 0,9 3.5,0 7" fill="#c2410c" />
+              <polygon points="0 0,9 3.5,0 7" fill={fig.orange} />
             </marker>
           </defs>
 
@@ -153,14 +153,14 @@ export function MaxFlowLab() {
             const isCut = revealS && result.cutArcIds.includes(a.id);
             const full = mode !== 'mycut' && a.cap > 0 && f >= a.cap;
             const stroke = onPath
-              ? '#c2410c'
+              ? fig.orange
               : isCut
-                ? '#b91c1c'
+                ? fig.red
                 : full
-                  ? '#b91c1c'
+                  ? fig.red
                   : f > 0
-                    ? '#1d4ed8'
-                    : '#94a3b8';
+                    ? fig.primary
+                    : fig.faint;
             const mx = (p1.x + p2.x) / 2;
             const my = (p1.y + p2.y) / 2;
             return (
@@ -189,8 +189,8 @@ export function MaxFlowLab() {
                   width="56"
                   height="22"
                   rx="5"
-                  fill="#ffffff"
-                  stroke={onPath ? '#c2410c' : isCut ? '#b91c1c' : '#cbd5e1'}
+                  fill={fig.surface}
+                  stroke={onPath ? fig.orange : isCut ? fig.red : fig.faint}
                 />
                 <text
                   x={mx}
@@ -198,13 +198,13 @@ export function MaxFlowLab() {
                   textAnchor="middle"
                   fontSize="12.5"
                   fontWeight="700"
-                  fontFamily="ui-monospace, Menlo, Consolas, monospace"
-                  fill={onPath ? '#9a3412' : full ? '#b91c1c' : f > 0 ? '#1d4ed8' : '#475569'}
+                  fontFamily={FIG_MONO}
+                  fill={onPath ? fig.orange : full ? fig.red : f > 0 ? fig.primary : fig.muted}
                 >
                   {mode === 'mycut' ? `c=${a.cap}` : `${a.cap}(${f})`}
                 </text>
                 {mode !== 'mycut' && a.cap - f > 0 && (
-                  <text x={mx} y={my + 21} textAnchor="middle" fontSize="10.5" fill="#64748b">
+                  <text x={mx} y={my + 21} textAnchor="middle" fontSize="10.5" fill={fig.muted}>
                     +{a.cap - f} free
                   </text>
                 )}
@@ -218,16 +218,16 @@ export function MaxFlowLab() {
             const isSink = n === spec.sink;
             const inS = revealS && sSet.has(n);
             const picked = mode === 'mycut' && cutSide.includes(n);
-            const fill = picked ? '#fef3c7' : inS ? '#eff6ff' : '#ffffff';
+            const fill = picked ? fig.amberSoft : inS ? fig.primarySoft : fig.surface;
             const ring = picked
-              ? '#c2410c'
+              ? fig.amber
               : isSource
-                ? '#1d4ed8'
+                ? fig.primary
                 : isSink
-                  ? '#b91c1c'
+                  ? fig.red
                   : inS
-                    ? '#2563eb'
-                    : '#64748b';
+                    ? fig.primary
+                    : fig.muted;
             return (
               <g key={n}>
                 <circle cx={pt.x} cy={pt.y} r={NODE_R} fill={fill} stroke={ring} strokeWidth="2.4" />
@@ -237,7 +237,7 @@ export function MaxFlowLab() {
                   textAnchor="middle"
                   fontSize="15"
                   fontWeight="700"
-                  fill="#0f172a"
+                  fill={fig.ink}
                 >
                   {label(n)}
                 </text>
@@ -247,7 +247,7 @@ export function MaxFlowLab() {
                   </text>
                 )}
                 {mode === 'trace' && atEnd && !isSource && !isSink && (
-                  <text x={pt.x} y={pt.y + 31} textAnchor="middle" fontSize="10.5" fill="#475569">
+                  <text x={pt.x} y={pt.y + 31} textAnchor="middle" fontSize="10.5" fill={fig.muted}>
                     div={result.div[n]}
                   </text>
                 )}
@@ -255,12 +255,12 @@ export function MaxFlowLab() {
             );
           })}
         </svg>
-        <p className="mt-2 text-center text-xs text-slate-600">
+        <p className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
           Arc labels read <span className="font-mono font-bold">capacity(flow)</span> — the course
-          lecture writes <span className="font-mono font-bold">m(n)</span>. Blue ring = vertex in S
+          lecture writes <span className="font-mono font-bold">m(n)</span>. Violet ring = vertex in S
           (reachable in the residual graph); in “Grade my flow” the S rings and the cut stay hidden
-          until your flow is complete and maximal; dashed crimson = arc across the minimum cut;
-          dashed amber = arc being cancelled by this augmentation; amber disc = vertex you put in S.
+          until your flow is complete and maximal; dashed red = arc across the minimum cut;
+          dashed orange = arc being cancelled by this augmentation; amber disc = vertex you put in S.
         </p>
       </div>
 

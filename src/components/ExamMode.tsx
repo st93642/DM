@@ -230,7 +230,7 @@ export function ExamMode({
             </button>
           )}
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             <label
               className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400"
               title="The course material states no exam duration — these budgets are self-imposed practice targets."
@@ -242,10 +242,10 @@ export function ExamMode({
                 key={minutes}
                 type="button"
                 onClick={() => setTarget(minutes)}
-                className={`rounded-md px-2 py-1 text-xs font-semibold transition ${
+                className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
                   target === minutes
-                    ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                    ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]'
+                    : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {minutes}m
@@ -267,7 +267,7 @@ export function ExamMode({
               type="button"
               onClick={() => setRunning((r) => !r)}
               disabled={!drawn}
-              className="ml-1 rounded border border-slate-300 px-1.5 py-0.5 text-2xs font-bold uppercase disabled:opacity-40 dark:border-slate-600"
+              className="ml-1 rounded-lg border border-slate-300 px-3 py-0.5 text-2xs font-bold uppercase disabled:opacity-40 dark:border-slate-600"
             >
               {running ? 'Pause' : 'Run'}
             </button>
@@ -278,7 +278,7 @@ export function ExamMode({
         <p className="mt-4 text-xs font-semibold text-slate-700 dark:text-slate-300">
           Ticket coverage — tap a ticket to open it and start the clock
         </p>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
+        <div className="mt-2 flex flex-wrap gap-2">
           {tickets.map((t) => {
             const g = lastGrade.get(t.id);
             return (
@@ -287,7 +287,7 @@ export function ExamMode({
                 type="button"
                 onClick={() => startTicket(t.id)}
                 title={g ? `Last attempt: ${GRADE_LABELS[g]}` : 'Not attempted yet'}
-                className={`rounded-md border px-2 py-1 text-xs font-semibold transition ${
+                className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${
                   drawn?.id === t.id
                     ? 'border-blue-600 bg-blue-600 text-white dark:border-blue-400 dark:bg-blue-500'
                     : g === 'recalled'
@@ -305,7 +305,7 @@ export function ExamMode({
           })}
         </div>
 
-        <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 print:hidden dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+        <p className="info-box mt-3 text-xs leading-relaxed text-slate-700 print:hidden dark:text-slate-300">
           <b className="text-slate-900 dark:text-slate-100">What to do:</b> choose a time budget first —{' '}
           <b>45m</b>, <b>60m</b> or <b>90m</b> beside <b>Exam target (tap to change)</b>. The course
           material states no exam duration, so these are self-imposed practice targets; the clock turns
@@ -363,7 +363,7 @@ export function ExamMode({
       )}
 
       {drawn && (
-        <section className="rounded-xl border border-slate-300 bg-white p-5 sm:p-6 print:border-0 print:p-0 dark:border-slate-700 dark:bg-slate-900">
+        <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 print:border-0 print:p-0 dark:border-slate-700 dark:bg-slate-900">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <div className="text-xs font-bold tracking-wider text-blue-700 uppercase dark:text-blue-400">
@@ -402,7 +402,7 @@ export function ExamMode({
                   <button
                     type="button"
                     onClick={() => tick(q.id)}
-                    className={`rounded-lg border px-2.5 py-1 text-2xs font-semibold transition ${
+                    className={`rounded-lg border px-3 py-1 text-2xs font-semibold transition ${
                       q.id in done
                         ? 'border-teal-300 bg-teal-600 text-white hover:bg-teal-700 dark:border-teal-700'
                         : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
@@ -462,7 +462,7 @@ export function ExamMode({
                     setRevealed(true);
                     setRunning(false);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+                  className="primary-button"
                 >
                   <Eye className="h-4 w-4" />
                   Reveal model answers

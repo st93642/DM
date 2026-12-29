@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { fig, FIG_MONO } from '../utils/figurePalette';
 import { Check, Lightbulb, Redo2, RotateCcw, Undo2, X } from 'lucide-react';
 import {
   HAMILTON_PLATE,
@@ -134,7 +135,7 @@ export function HamiltonLab() {
         </p>
       )}
 
-      <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+      <p className="info-box text-xs leading-relaxed text-slate-700 dark:text-slate-300">
         <b className="text-slate-900 dark:text-slate-100">What to do:</b> pick a graph, then read the
         two theorem badges before you touch the plate — <b>Dirac d ≥ n / 2</b> checks every single
         degree and <b>Ore d(u) + d(v) ≥ n</b> checks each non-adjacent pair (the weakest failing pair is
@@ -151,8 +152,7 @@ export function HamiltonLab() {
 
       <p className="text-xs text-slate-600 dark:text-slate-400">{preset.note}</p>
 
-      {/* Light drafting plate: dark ink stays legible in Dark Mode, as in the other labs */}
-      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-100">
+      <div className="fig-plate p-4">
         <svg
           viewBox={`0 0 ${HAMILTON_PLATE.w} ${HAMILTON_PLATE.h}`}
           className="mx-auto max-w-full"
@@ -168,7 +168,7 @@ export function HamiltonLab() {
                 y1={p1.y}
                 x2={p2.x}
                 y2={p2.y}
-                stroke={on ? '#c2410c' : '#94a3b8'}
+                stroke={on ? fig.orange : fig.faint}
                 strokeWidth={on ? 3.4 : 1.7}
               />
             );
@@ -189,7 +189,7 @@ export function HamiltonLab() {
                 key={`dir-${v}-${i}`}
                 points={`0 0, 9 3.5, 0 7`}
                 transform={`translate(${ax.toFixed(1)},${ay.toFixed(1)}) rotate(${((Math.atan2(uy, ux) * 180) / Math.PI).toFixed(1)})`}
-                fill="#c2410c"
+                fill={fig.orange}
               />
             );
           })}
@@ -200,8 +200,8 @@ export function HamiltonLab() {
             const isStart = walk[0] === n && walk.length > 0;
             const isTip = last === n && walk.length > 0;
             const reachable = walk.length === 0 ? true : isEdge(last, n) || walk.includes(n);
-            const fill = isTip ? '#ffedd5' : step ? '#fff7ed' : reachable ? '#ffffff' : '#f1f5f9';
-            const ring = isTip ? '#c2410c' : isStart ? '#1d4ed8' : step ? '#f97316' : '#64748b';
+            const fill = isTip ? fig.orangeMid : step ? fig.orangeSoft : reachable ? fig.surface : fig.subtle;
+            const ring = isTip ? fig.orange : isStart ? fig.primary : step ? fig.orange : fig.muted;
             return (
               <g key={n} onClick={() => clickVertex(n)} className="cursor-pointer">
                 <circle
@@ -219,8 +219,8 @@ export function HamiltonLab() {
                   textAnchor="middle"
                   fontSize="13.5"
                   fontWeight="700"
-                  fontFamily="ui-monospace, Menlo, Consolas, monospace"
-                  fill="#0f172a"
+                  fontFamily={FIG_MONO}
+                  fill={fig.ink}
                 >
                   {label(n)}
                 </text>
@@ -230,8 +230,8 @@ export function HamiltonLab() {
                       cx={badgeSpots[n].x}
                       cy={badgeSpots[n].y}
                       r={HAMILTON_PLATE.badgeR}
-                      fill="#c2410c"
-                      stroke="#ffffff"
+                      fill={fig.orange}
+                      stroke={fig.surface}
                       strokeWidth="1.5"
                     />
                     <text
@@ -240,7 +240,7 @@ export function HamiltonLab() {
                       textAnchor="middle"
                       fontSize="10.5"
                       fontWeight="700"
-                      fill="#ffffff"
+                      fill={fig.onAccent}
                     >
                       {step}
                     </text>
@@ -250,7 +250,7 @@ export function HamiltonLab() {
             );
           })}
         </svg>
-        <p className="mt-2 text-center text-xs text-slate-700">
+        <p className="mt-2 text-center text-xs text-slate-700 dark:text-slate-300">
           Click a vertex to start, then click a neighbour to extend the walk. Click the ringed vertex
           again to undo one step. Grey vertices are not adjacent to the current end — clicking one of
           those (or any vertex already in the walk) restarts the walk from the vertex you clicked.

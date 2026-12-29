@@ -1187,7 +1187,7 @@ export const TICKETS_1_TO_4: ExamTicket[] = [
             steps: [
               'Total possible pairs in K₄: C(4, 2) = 6. Since |E(P₄)| = 3, the complement Ḡ has 6 − 3 = 3 edges: {1,3}, {1,4}, {2,4}.',
               'Trace Ḡ: 2 — 4 — 1 — 3 is ALSO a 4-vertex path! Thus P₄ ≅ P̄₄ (P₄ and C₅ are the smallest nontrivial self-complementary graphs).',
-              'Bipartite check on P₄: color alternately V₁ = {1, 3} (Blue) and V₂ = {2, 4} (Red). Every edge connects a Blue vertex to a Red vertex ⇒ P₄ is bipartite (contains no odd cycles).',
+              'Bipartite check on P₄: color alternately V₁ = {1, 3} (Violet) and V₂ = {2, 4} (Red). Every edge connects a Violet vertex to a Red vertex ⇒ P₄ is bipartite (contains no odd cycles).',
             ],
             conclusion:
               'Complement degrees always satisfy d_Ḡ(v) = (n − 1) − d_G(v); here (2,2,1,1) maps to (1,1,2,2).',

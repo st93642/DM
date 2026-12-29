@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { fig } from '../utils/figurePalette';
 import { Check, Lightbulb, X } from 'lucide-react';
 import {
   SET_IDENTITY_PRESETS,
@@ -129,7 +130,7 @@ export function SetAlgebraBench() {
   const selected = regions.find((r) => r.pattern.code === region);
 
   return (
-    <div className="space-y-4 rounded-xl border border-cyan-200 bg-cyan-50/50 p-4 dark:border-cyan-900/60 dark:bg-cyan-950/25">
+    <div className="space-y-4 rounded-xl border border-blue-200 bg-blue-50/50 p-4 dark:border-blue-900/60 dark:bg-blue-950/25">
       <div>
         <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
           Sets as membership regions (Ticket 2 Q3)
@@ -144,7 +145,7 @@ export function SetAlgebraBench() {
           <b className="font-mono">△</b> is <b className="font-mono">x ⊕ y</b>. A law either survives
           all eight regions for every choice of the sets, or it dies in a region you can name.
         </p>
-        <p className="mt-2 rounded-lg bg-white/70 px-4 py-3 text-xs leading-relaxed text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
+        <p className="info-box mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
           <b className="text-slate-800 dark:text-slate-200">What to do:</b> tap a preset, then{' '}
           <b>tap A / B / C under each element</b> to move it between regions — the plate and the
           region counts follow. <b>Pick or type an expression</b> to see which elements it selects
@@ -164,7 +165,7 @@ export function SetAlgebraBench() {
             aria-pressed={presetId === p.id}
             className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
               presetId === p.id
-                ? 'border-cyan-500 bg-cyan-600 text-white'
+                ? 'border-blue-500 bg-blue-600 text-white'
                 : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
             }`}
           >
@@ -194,7 +195,7 @@ export function SetAlgebraBench() {
                   key={el}
                   className={`rounded-lg border px-2 py-1.5 ${
                     lit
-                      ? 'border-cyan-500 bg-cyan-100/70 dark:border-cyan-700 dark:bg-cyan-950/60'
+                      ? 'border-blue-500 bg-blue-100/70 dark:border-blue-700 dark:bg-blue-950/60'
                       : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
                   }`}
                 >
@@ -220,7 +221,7 @@ export function SetAlgebraBench() {
                         aria-pressed={sets[v].includes(el)}
                         className={`h-6 w-6 rounded border font-mono text-2xs font-bold transition disabled:opacity-40 ${
                           sets[v].includes(el)
-                            ? 'border-cyan-600 bg-cyan-600 text-white'
+                            ? 'border-blue-600 bg-blue-600 text-white'
                             : 'border-slate-300 bg-white text-slate-500 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
                         }`}
                       >
@@ -251,7 +252,7 @@ export function SetAlgebraBench() {
                 aria-pressed={source === src}
                 className={`rounded-lg border px-2.5 py-1 font-mono text-2xs transition ${
                   source === src
-                    ? 'border-cyan-500 bg-cyan-600 text-white'
+                    ? 'border-blue-500 bg-blue-600 text-white'
                     : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
@@ -265,7 +266,7 @@ export function SetAlgebraBench() {
             value={source}
             onChange={(ev) => setSource(ev.target.value)}
             placeholder="A - (B + C)'"
-            className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-cyan-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           />
           <p className="mt-1 text-2xs leading-relaxed text-slate-600 dark:text-slate-400">
             Symbols: <b className="font-mono">∪ ∩ ∖ △ ᶜ U ∅</b> (also{' '}
@@ -277,14 +278,17 @@ export function SetAlgebraBench() {
 
         <div>
           <svg viewBox="0 0 260 230" className="w-full max-w-[280px]" role="img" aria-label="Three-set Venn plate">
-            <rect x="4" y="4" width="252" height="222" rx="10" className="fill-white/70 stroke-slate-300 dark:fill-slate-950/60 dark:stroke-slate-700" />
+            <rect x="4" y="4" width="252" height="222" rx="10" fill={fig.canvas} stroke={fig.hairline} />
             {CIRCLES.map((c) => (
               <circle
                 key={c.name}
                 cx={c.cx}
                 cy={c.cy}
                 r="62"
-                className="fill-cyan-500/10 stroke-cyan-600/70 dark:fill-cyan-400/10 dark:stroke-cyan-500/70"
+                fill={fig.primary}
+                fillOpacity="0.08"
+                stroke={fig.primary}
+                strokeOpacity="0.7"
                 strokeWidth="1.5"
               />
             ))}
@@ -293,7 +297,8 @@ export function SetAlgebraBench() {
                 key={`lbl-${c.name}`}
                 x={c.name === 'A' ? 46 : c.name === 'B' ? 214 : 130}
                 y={c.name === 'C' ? 216 : 42}
-                className="fill-slate-700 text-xs font-bold dark:fill-slate-200"
+                fill={fig.ink}
+                className="text-xs font-bold"
                 textAnchor="middle"
               >
                 {c.name}
@@ -311,13 +316,8 @@ export function SetAlgebraBench() {
                     x={spot.x}
                     y={spot.y + 4}
                     textAnchor="middle"
-                    className={
-                      chosen
-                        ? 'fill-amber-600 text-sm font-black'
-                        : lit
-                          ? 'fill-cyan-700 text-sm font-black dark:fill-cyan-300'
-                          : 'fill-slate-500 text-xs dark:fill-slate-400'
-                    }
+                    fill={chosen ? fig.amber : lit ? fig.primary : fig.muted}
+                    className={chosen || lit ? 'text-sm font-black' : 'text-xs'}
                   >
                     {r.elements.length}
                   </text>
@@ -331,19 +331,14 @@ export function SetAlgebraBench() {
                 width="126"
                 height="17"
                 rx="6"
-                className={
-                  outsideChosen
-                    ? 'fill-amber-100 dark:fill-amber-950/60'
-                    : litPatterns.includes('000')
-                      ? 'fill-cyan-100 dark:fill-cyan-950/60'
-                      : 'fill-slate-100 dark:fill-slate-800'
-                }
+                fill={outsideChosen ? fig.amberMid : litPatterns.includes('000') ? fig.primaryMid : fig.subtle}
               />
               <text
                 x="187"
                 y="19"
                 textAnchor="middle"
-                className="fill-slate-700 text-2xs font-semibold dark:fill-slate-200"
+                fill={fig.ink}
+                className="text-2xs font-semibold"
               >
                 outside all three: {outside ? outside.elements.length : 0}
               </text>
@@ -351,7 +346,7 @@ export function SetAlgebraBench() {
           </svg>
           <p className="mt-1 text-2xs leading-relaxed text-slate-600 dark:text-slate-400">
             Numbers are how many elements of U sit in that region.{' '}
-            <b className="text-cyan-700 dark:text-cyan-300">Cyan</b> = the expression selects this
+            <b className="text-blue-700 dark:text-blue-300">Violet</b> = the expression selects this
             region; tap any number to read the region.
           </p>
           {selected && (
@@ -411,7 +406,7 @@ export function SetAlgebraBench() {
               onChange={(ev) => setIdentity(ev.target.value)}
               placeholder="A ∖ (B ∩ C) = (A ∖ B) ∩ (A ∖ C)"
               aria-label="Identity to check"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-cyan-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
             <div className="flex flex-wrap gap-1.5">
               {SET_IDENTITY_PRESETS.map((p) => (
@@ -422,7 +417,7 @@ export function SetAlgebraBench() {
                   aria-pressed={identity === p.statement}
                   className={`rounded-lg border px-2 py-1 text-2xs font-semibold transition ${
                     identity === p.statement
-                      ? 'border-cyan-500 bg-cyan-600 text-white'
+                      ? 'border-blue-500 bg-blue-600 text-white'
                       : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >

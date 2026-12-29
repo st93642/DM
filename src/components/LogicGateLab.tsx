@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { FIG_MONO, fig, figurePalette } from '../utils/figurePalette';
 import { CheckCircle2, Cpu, GitCompareArrows, Layers, RotateCcw, Sparkles, XCircle } from 'lucide-react';
 import type { Bit } from '../utils/labAlgorithms';
 import {
@@ -52,7 +53,6 @@ const LAYER2_OPTIONS: Array<{ value: Layer2Source; label: string }> = [
 
 interface Palette {
   canvasBg: string;
-  canvasGrid: string;
   wireOff: string;
   wireOn: string;
   gateFill: string;
@@ -72,47 +72,25 @@ interface Palette {
 }
 
 function getSvgPalette(isDark: boolean): Palette {
-  if (isDark) {
-    return {
-      canvasBg: '#0b1220',
-      canvasGrid: '#1e293b',
-      wireOff: '#475569',
-      wireOn: '#10b981',
-      gateFill: '#1e293b',
-      gateFillOn: '#064e3b',
-      gateStroke: '#64748b',
-      gateStrokeOn: '#34d399',
-      ink: '#f1f5f9',
-      muted: '#94a3b8',
-      badgeOffBg: '#0f172a',
-      badgeOffStroke: '#475569',
-      badgeOffInk: '#cbd5e1',
-      badgeOnBg: '#065f46',
-      badgeOnStroke: '#34d399',
-      badgeOnInk: '#ecfdf5',
-      pinOffBg: '#1e293b',
-      pinOnBg: '#2563eb',
-    };
-  }
+  const f = figurePalette(isDark);
   return {
-    canvasBg: '#f8fafc',
-    canvasGrid: '#e2e8f0',
-    wireOff: '#94a3b8',
-    wireOn: '#059669',
-    gateFill: '#ffffff',
-    gateFillOn: '#ecfdf5',
-    gateStroke: '#334155',
-    gateStrokeOn: '#059669',
-    ink: '#0f172a',
-    muted: '#475569',
-    badgeOffBg: '#ffffff',
-    badgeOffStroke: '#cbd5e1',
-    badgeOffInk: '#475569',
-    badgeOnBg: '#059669',
-    badgeOnStroke: '#047857',
-    badgeOnInk: '#ffffff',
-    pinOffBg: '#ffffff',
-    pinOnBg: '#1d4ed8',
+    canvasBg: f.canvas,
+    wireOff: f.faint,
+    wireOn: f.teal,
+    gateFill: f.surface,
+    gateFillOn: f.tealSoft,
+    gateStroke: f.muted,
+    gateStrokeOn: f.teal,
+    ink: f.ink,
+    muted: f.muted,
+    badgeOffBg: f.surface,
+    badgeOffStroke: f.faint,
+    badgeOffInk: f.muted,
+    badgeOnBg: f.teal,
+    badgeOnStroke: f.teal,
+    badgeOnInk: f.onAccent,
+    pinOffBg: f.surface,
+    pinOnBg: f.primary,
   };
 }
 
@@ -141,7 +119,7 @@ function GateShape({
   const fill = active === 1 ? pal.gateFillOn : pal.gateFill;
   const stroke = active === 1 ? pal.gateStrokeOn : pal.gateStroke;
   const sw = active === 1 ? 2.4 : 2;
-  const textColor = active === 1 ? (pal.ink === '#f1f5f9' ? '#ecfdf5' : '#065f46') : pal.ink;
+  const textColor = active === 1 ? pal.gateStrokeOn : pal.ink;
 
   return (
     <g transform={`translate(${x}, ${y}) scale(${scale})`}>
@@ -153,7 +131,7 @@ function GateShape({
             x="-6"
             y="3.5"
             textAnchor="middle"
-            fontFamily="ui-monospace, monospace"
+            fontFamily={FIG_MONO}
             fontSize="10"
             fontWeight="700"
             fill={textColor}
@@ -178,7 +156,7 @@ function GateShape({
             x="-3"
             y="4"
             textAnchor="middle"
-            fontFamily="ui-monospace, monospace"
+            fontFamily={FIG_MONO}
             fontSize="12"
             fontWeight="700"
             fill={textColor}
@@ -212,7 +190,7 @@ function GateShape({
             x="-2"
             y="4"
             textAnchor="middle"
-            fontFamily="ui-monospace, monospace"
+            fontFamily={FIG_MONO}
             fontSize="11"
             fontWeight="700"
             fill={textColor}
@@ -280,7 +258,7 @@ function SignalPill({
         x={0}
         y={4}
         textAnchor="middle"
-        fontFamily="ui-monospace, monospace"
+        fontFamily={FIG_MONO}
         fontSize="12"
         fontWeight="700"
         fill={val === 1 ? pal.badgeOnInk : pal.badgeOffInk}
@@ -328,17 +306,17 @@ function InputTerminal({
         height={30}
         rx={7}
         fill={val === 1 ? pal.pinOnBg : pal.pinOffBg}
-        stroke={val === 1 ? '#1d4ed8' : pal.gateStroke}
+        stroke={val === 1 ? pal.pinOnBg : pal.gateStroke}
         strokeWidth={2}
       />
       <text
         x={0}
         y={4.5}
         textAnchor="middle"
-        fontFamily="ui-monospace, monospace"
+        fontFamily={FIG_MONO}
         fontSize="14"
         fontWeight="700"
-        fill={val === 1 ? '#ffffff' : pal.ink}
+        fill={val === 1 ? pal.badgeOnInk : pal.ink}
       >
         {name} = {val}
       </text>
@@ -377,7 +355,7 @@ function OutputLamp({
         x={0}
         y={4.5}
         textAnchor="middle"
-        fontFamily="ui-monospace, monospace"
+        fontFamily={FIG_MONO}
         fontSize="14"
         fontWeight="700"
         fill={val === 1 ? pal.badgeOnInk : pal.badgeOffInk}
@@ -405,10 +383,6 @@ function PresetSchematicSvg({
   const bgRect = (w: number, h: number) => (
     <>
       <rect width={w} height={h} rx={10} fill={pal.canvasBg} />
-      <pattern id={`grid-${presetId}`} width="24" height="24" patternUnits="userSpaceOnUse">
-        <path d="M 24 0 L 0 0 0 24" fill="none" stroke={pal.canvasGrid} strokeWidth="0.75" opacity="0.55" />
-      </pattern>
-      <rect width={w} height={h} rx={10} fill={`url(#grid-${presetId})`} />
     </>
   );
 
@@ -861,10 +835,6 @@ function BuilderSchematicSvg({
   return (
     <svg viewBox="0 0 760 256" className="h-auto w-full" role="img" aria-label="Live custom combinational circuit schematic">
       <rect width="760" height="256" rx={10} fill={pal.canvasBg} />
-      <pattern id="grid-builder" width="24" height="24" patternUnits="userSpaceOnUse">
-        <path d="M 24 0 L 0 0 0 24" fill="none" stroke={pal.canvasGrid} strokeWidth="0.75" opacity="0.55" />
-      </pattern>
-      <rect width="760" height="256" rx={10} fill="url(#grid-builder)" />
 
       {/* Input trunks */}
       <WirePath d={`M 86 56 L ${busX.p} 56`} val={p} pal={pal} />
@@ -899,7 +869,7 @@ function BuilderSchematicSvg({
           x={294}
           y={44}
           textAnchor="middle"
-          fontFamily="ui-monospace, monospace"
+          fontFamily={FIG_MONO}
           fontSize="12"
           fontWeight="700"
           fill={pal.muted}
@@ -913,7 +883,7 @@ function BuilderSchematicSvg({
           x={294}
           y={222}
           textAnchor="middle"
-          fontFamily="ui-monospace, monospace"
+          fontFamily={FIG_MONO}
           fontSize="12"
           fontWeight="700"
           fill={pal.muted}
@@ -928,7 +898,7 @@ function BuilderSchematicSvg({
         x={484}
         y={96}
         textAnchor="middle"
-        fontFamily="ui-monospace, monospace"
+        fontFamily={FIG_MONO}
         fontSize="12"
         fontWeight="700"
         fill={pal.muted}
@@ -1062,7 +1032,7 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
         </span>
       </div>
 
-      <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+      <p className="info-box text-xs leading-relaxed text-slate-700 dark:text-slate-300">
         <b className="text-slate-900 dark:text-slate-100">What to do:</b> the three tabs are three
         different jobs. <b>Circuit Simulator</b> — pick one of the eight preset chips, then flip the
         inputs with the <span className="font-mono">p = 0/1</span> buttons or the input pins drawn on the
@@ -1331,10 +1301,6 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
               <div className="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
                 <svg viewBox="0 0 460 190" className="h-auto w-full" role="img" aria-label={`Interactive ${gateSpec.name} schematic`}>
                   <rect width="460" height="190" rx="8" fill={pal.canvasBg} />
-                  <pattern id="grid-explorer" width="20" height="20" patternUnits="userSpaceOnUse">
-                    <path d="M 20 0 L 0 0 0 20" fill="none" stroke={pal.canvasGrid} strokeWidth="0.7" opacity="0.55" />
-                  </pattern>
-                  <rect width="460" height="190" rx="8" fill="url(#grid-explorer)" />
 
                   {gateSpec.arity === 1 ? (
                     <>
@@ -1449,7 +1415,8 @@ export function LogicGateLab({ isDark = false }: LogicGateLabProps) {
                   </div>
                 </div>
                 <div className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
-                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-violet-700 dark:text-violet-400">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold"
+                    style={{ color: fig.orange }}>
                     <span>NOR-Only ({gateSpec.norCount} {gateSpec.norCount === 1 ? 'gate' : 'gates'})</span>
                     <span className="font-mono text-teal-700 dark:text-teal-300">
                       Eval = {gateNorOut} {gateNorOut === gateOut ? '✓' : '✗'}

@@ -50,7 +50,7 @@ export function MealyMooreBench() {
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-violet-200 bg-violet-50/50 p-4 dark:border-violet-900/60 dark:bg-violet-950/25">
+    <div className="space-y-4 rounded-xl border border-blue-200 bg-blue-50/50 p-4 dark:border-blue-900/60 dark:bg-blue-950/25">
       <div>
         <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
           Mealy → Moore by state splitting (Ticket 10 Q1)
@@ -62,7 +62,7 @@ export function MealyMooreBench() {
           with a single output keeps its one state, and a state no arrow enters still needs one copy,
           printing the symbol the machine writes before it has read anything.
         </p>
-        <p className="mt-2 rounded-lg bg-white/70 px-4 py-3 text-xs leading-relaxed text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
+        <p className="info-box mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
           <b className="text-slate-800 dark:text-slate-200">What to do:</b> pick one of the three
           course machines, then <b>tap a state in the left table</b> — the arrows entering it are
           printed under the table, and the copies that replace it light up in the Moore table on the
@@ -79,7 +79,7 @@ export function MealyMooreBench() {
             onClick={() => pick(id)}
             className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
               tableId === id
-                ? 'border-violet-500 bg-violet-600 text-white'
+                ? 'border-blue-500 bg-blue-600 text-white'
                 : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
             }`}
           >
@@ -108,7 +108,7 @@ export function MealyMooreBench() {
               </thead>
               <tbody className="divide-y divide-slate-200 bg-white text-slate-700 dark:divide-slate-700 dark:bg-slate-900 dark:text-slate-300">
                 {m.states.map((s) => (
-                  <tr key={s} className={picked === s ? 'bg-violet-50/70 dark:bg-violet-950/40' : undefined}>
+                  <tr key={s} className={picked === s ? 'bg-blue-50/70 dark:bg-blue-950/40' : undefined}>
                     <td className="px-2 py-1.5">
                       <button
                         type="button"
@@ -116,8 +116,8 @@ export function MealyMooreBench() {
                         aria-pressed={picked === s}
                         className={`rounded border px-1.5 py-0.5 font-bold transition ${
                           picked === s
-                            ? 'border-violet-600 bg-violet-600 text-white'
-                            : 'border-slate-300 bg-slate-50 text-slate-800 hover:border-violet-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+                            ? 'border-blue-600 bg-blue-600 text-white'
+                            : 'border-slate-300 bg-slate-50 text-slate-800 hover:border-blue-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
                         }`}
                       >
                         {s}
@@ -175,7 +175,7 @@ export function MealyMooreBench() {
                       s === conv.moore.start
                         ? 'bg-teal-50/70 dark:bg-teal-950/30'
                         : picked && s.startsWith(`${picked}/`)
-                          ? 'bg-violet-50/70 dark:bg-violet-950/40'
+                          ? 'bg-blue-50/70 dark:bg-blue-950/40'
                           : undefined
                     }
                   >
@@ -225,7 +225,7 @@ export function MealyMooreBench() {
             value={word}
             onChange={(ev) => setWord(ev.target.value)}
             placeholder="e.g. 01101 — 0 and 1 only"
-            className="min-w-[160px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-violet-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="min-w-[160px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           />
           {BENCH_SAMPLES[tableId].map((s) => (
             <button

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { fig } from '../utils/figurePalette';
 import { CheckCircle2, RotateCcw, Sparkles, Wand2, XCircle } from 'lucide-react';
 import { QuantifierBench } from './QuantifierBench';
 import { SetAlgebraBench } from './SetAlgebraBench';
@@ -26,7 +27,7 @@ const kColX = (c: number) => K_HEAD_W + K_GAP + c * (K_CELL_W + K_GAP);
 const kRowY = (r: number) => K_HEAD_H + K_GAP + r * (K_CELL_H + K_GAP);
 const K_PLATE_W = kColX(3) + K_CELL_W;
 const K_PLATE_H = kRowY(1) + K_CELL_H;
-const K_COLORS = ['#2563eb', '#0d9488', '#c2410c', '#7c3aed', '#be123c', '#4d7c0f', '#0e7490', '#a16207'];
+const K_COLORS = [fig.primary, fig.teal, fig.orange, fig.blue, fig.red, fig.pink, fig.cyan, fig.amber];
 
 /** Cell index -> column of the Gray-code map (00 01 11 10). */
 const kColOf = (cell: number) => KMAP_COLS.indexOf((cell & 3).toString(2).padStart(2, '0'));
@@ -148,7 +149,7 @@ export function BooleanPostLab() {
         </div>
       </div>
 
-      <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+      <p className="info-box text-xs leading-relaxed text-slate-700 dark:text-slate-300">
         <b className="text-slate-900 dark:text-slate-100">What to do:</b> every card on this page reads
         from one 8-bit vector, so decide your f first. Load a course function in{' '}
         <b>Course Function Preset</b> (the dropdown switches itself to <b>Custom Truth Vector α(f)</b>{' '}
@@ -485,13 +486,13 @@ export function BooleanPostLab() {
                       height: K_CELL_H + 10,
                       border: `2px solid ${color}`,
                       borderRadius: 16,
-                      background: `${color}1f`,
+                      background: `color-mix(in srgb, ${color} 12%, transparent)`,
                     }}
                   >
                     {ri === 0 && (
                       <span
-                        className="absolute -top-2 left-2 rounded px-1.5 py-px font-mono text-2xs font-bold text-white"
-                        style={{ background: color }}
+                        className="absolute -top-2 left-2 rounded px-1.5 py-px font-mono text-2xs font-bold"
+                        style={{ background: color, color: fig.onAccent }}
                       >
                         {t.term}
                       </span>
@@ -518,10 +519,10 @@ export function BooleanPostLab() {
                       aria-pressed={on}
                       className={`rounded-lg border px-3 py-1.5 text-left font-mono text-xs transition ${
                         on
-                          ? 'text-white shadow-xs'
+                          ? 'shadow-xs'
                           : 'bg-white text-slate-800 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800'
                       }`}
-                      style={on ? { borderColor: color, background: color } : { borderColor: '#cbd5e1' }}
+                      style={on ? { borderColor: color, background: color, color: fig.onAccent } : { borderColor: fig.hairline }}
                     >
                       <div className="flex items-center gap-1.5 font-bold">
                         {p.term}
@@ -535,7 +536,7 @@ export function BooleanPostLab() {
                           </span>
                         )}
                       </div>
-                      <div className={`text-2xs ${on ? 'text-white/80' : 'text-slate-500 dark:text-slate-400'}`}>
+                      <div className={`text-2xs ${on ? 'opacity-80' : 'text-slate-500 dark:text-slate-400'}`}>
                         {p.shape} over {p.cells.map((c) => `m${c}`).join(', ')}
                       </div>
                     </button>

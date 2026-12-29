@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { fig } from '../utils/figurePalette';
 import { ArrowLeftRight, Eraser, Link2, RotateCcw, Target } from 'lucide-react';
 import {
   DIGRAPH_LIMIT,
@@ -27,8 +28,8 @@ const PLATE_H = 420;
 const NODE_R = 20;
 const TAP_SLOP = 5;
 
-const SCC_FILLS = ['#dbeafe', '#dcfce7', '#fef3c7', '#fae8ff', '#cffafe', '#ffe4e6', '#e0e7ff', '#f1f5f9'];
-const SCC_STROKES = ['#1d4ed8', '#15803d', '#b45309', '#a21caf', '#0e7490', '#be123c', '#4338ca', '#475569'];
+const SCC_FILLS = [fig.primaryMid, fig.tealMid, fig.amberMid, fig.pinkMid, fig.cyanMid, fig.redMid, fig.blueMid, fig.subtle];
+const SCC_STROKES = [fig.primary, fig.teal, fig.amber, fig.pink, fig.cyan, fig.red, fig.blue, fig.muted];
 
 const KIND_TAG: Record<string, string> = {
   source: 'source',
@@ -249,7 +250,7 @@ export function DigraphBench() {
   };
 
   return (
-    <div className="space-y-5 rounded-xl border border-violet-200 bg-violet-50/50 p-4 dark:border-violet-900/60 dark:bg-violet-950/25">
+    <div className="space-y-5 rounded-xl border border-blue-200 bg-blue-50/50 p-4 dark:border-blue-900/60 dark:bg-blue-950/25">
       <div>
         <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
           Digraphs, reachability and topological order (Tickets 1, 3, 4 &amp; 10)
@@ -263,7 +264,7 @@ export function DigraphBench() {
         </p>
       </div>
 
-      <p className="rounded-lg bg-white/70 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:bg-slate-950/50 dark:text-slate-300">
+      <p className="info-box text-xs leading-relaxed text-slate-700 dark:text-slate-300">
         <b className="text-slate-900 dark:text-slate-100">What to do:</b> pick a preset, then use the
         four tools — <b>Arrow</b> taps a tail and then a head (the same pair again erases just that
         direction, so a one-way arc and its reverse are separate decisions), <b>Self-loop</b> taps
@@ -287,7 +288,7 @@ export function DigraphBench() {
             aria-pressed={presetId === id}
             className={`rounded-lg border px-2.5 py-1.5 text-2xs font-semibold transition ${
               presetId === id
-                ? 'border-violet-500 bg-violet-600 text-white'
+                ? 'border-blue-500 bg-blue-600 text-white'
                 : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
             }`}
           >
@@ -328,7 +329,7 @@ export function DigraphBench() {
               aria-pressed={tool === t.id}
               className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-2xs font-semibold transition ${
                 tool === t.id
-                  ? 'bg-violet-600 text-white'
+                  ? 'bg-blue-600 text-white'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
@@ -389,7 +390,7 @@ export function DigraphBench() {
           <svg
             ref={plateRef}
             viewBox={`0 0 ${PLATE_W} ${PLATE_H}`}
-            className="w-full max-w-160 touch-none select-none rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"
+            className="w-full max-w-160 touch-none select-none fig-plate"
             role="img"
             aria-label="Directed graph plate"
             onPointerDown={onPlateDown}
@@ -409,7 +410,7 @@ export function DigraphBench() {
                 markerHeight="6"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 0 L 10 5 L 0 10 z" className="fill-slate-500 dark:fill-slate-300" />
+                <path d="M 0 0 L 10 5 L 0 10 z" fill={fig.muted} />
               </marker>
               <marker
                 id="dg-arrow-dim"
@@ -420,7 +421,7 @@ export function DigraphBench() {
                 markerHeight="6"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 0 L 10 5 L 0 10 z" className="fill-slate-300 dark:fill-slate-700" />
+                <path d="M 0 0 L 10 5 L 0 10 z" fill={fig.faint} />
               </marker>
             </defs>
 
@@ -438,7 +439,7 @@ export function DigraphBench() {
                       r={12}
                       fill="none"
                       strokeWidth={2}
-                      className="stroke-rose-500"
+                      stroke={fig.red}
                       markerEnd="url(#dg-arrow)"
                     />
                     <text
@@ -446,7 +447,7 @@ export function DigraphBench() {
                       y={from.y - NODE_R - 28}
                       textAnchor="middle"
                       fontSize={10}
-                      className="fill-rose-600 dark:fill-rose-400"
+                      fill={fig.red}
                     >
                       loop
                     </text>
@@ -461,7 +462,7 @@ export function DigraphBench() {
                   fill="none"
                   strokeWidth={live ? 2.2 : 1.6}
                   markerEnd={live ? 'url(#dg-arrow)' : 'url(#dg-arrow-dim)'}
-                  className={live ? 'stroke-slate-500 dark:stroke-slate-300' : 'stroke-slate-300 dark:stroke-slate-700'}
+                  stroke={live ? fig.muted : fig.faint}
                 />
               );
             })}
@@ -475,10 +476,10 @@ export function DigraphBench() {
               return (
                 <g key={n} onPointerDown={(ev) => onCornerDown(ev, n)} opacity={on ? 1 : 0.35}>
                   {focus === n ? (
-                    <circle cx={c.x} cy={c.y} r={NODE_R + 6} fill="none" strokeWidth={2} className="stroke-violet-600" />
+                    <circle cx={c.x} cy={c.y} r={NODE_R + 6} fill="none" strokeWidth={2} stroke={fig.ink} />
                   ) : null}
                   {pending === n ? (
-                    <circle cx={c.x} cy={c.y} r={NODE_R + 4} fill="none" strokeDasharray="4 3" strokeWidth={2} className="stroke-amber-500" />
+                    <circle cx={c.x} cy={c.y} r={NODE_R + 4} fill="none" strokeDasharray="4 3" strokeWidth={2} stroke={fig.amber} />
                   ) : null}
                   <circle
                     cx={c.x}
@@ -489,10 +490,10 @@ export function DigraphBench() {
                     fill={SCC_FILLS[ci % SCC_FILLS.length]}
                     className="cursor-pointer"
                   />
-                  <text x={c.x} y={c.y + 5} textAnchor="middle" fontSize={13} fontWeight={700} fill="#0f172a">
+                  <text x={c.x} y={c.y + 5} textAnchor="middle" fontSize={13} fontWeight={700} fill={fig.ink}>
                     {n}
                   </text>
-                  <text x={c.x} y={c.y + NODE_R + 15} textAnchor="middle" fontSize={11} className="fill-slate-500 dark:fill-slate-400">
+                  <text x={c.x} y={c.y + NODE_R + 15} textAnchor="middle" fontSize={11} fill={fig.muted}>
                     {row ? `(${row.inn}, ${row.out}) ${KIND_TAG[row.kind]}` : ''}
                   </text>
                   {size > 1 ? (
@@ -502,7 +503,7 @@ export function DigraphBench() {
                       textAnchor="middle"
                       fontSize={10}
                       fontWeight={700}
-                      className="fill-slate-700 dark:fill-slate-200"
+                      fill={fig.ink}
                     >
                       C{ci + 1}
                     </text>
@@ -512,7 +513,7 @@ export function DigraphBench() {
             })}
 
             {!graph.nodes.length ? (
-              <text x={PLATE_W / 2} y={PLATE_H / 2} textAnchor="middle" fontSize={14} className="fill-slate-400">
+              <text x={PLATE_W / 2} y={PLATE_H / 2} textAnchor="middle" fontSize={14} fill={fig.muted}>
                 Tap anywhere on the plate to place your first corner.
               </text>
             ) : null}
@@ -641,7 +642,7 @@ export function DigraphBench() {
                             cell
                               ? i === j
                                 ? 'font-bold text-rose-600 dark:text-rose-400'
-                                : 'font-bold text-violet-700 dark:text-violet-300'
+                                : 'font-bold text-blue-700 dark:text-blue-300'
                               : 'text-slate-300 dark:text-slate-600'
                           }`}
                         >
@@ -723,7 +724,7 @@ export function DigraphBench() {
                         aria-pressed={focus === n}
                         className={`flex items-center justify-between gap-2 rounded-lg border px-2 py-1 text-left font-mono text-2xs transition ${
                           focus === n
-                            ? 'border-violet-500 bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200'
+                            ? 'border-blue-500 bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200'
                             : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                         }`}
                       >
@@ -876,7 +877,7 @@ export function DigraphBench() {
           </h5>
           {topo.ok ? (
             <>
-              <p className="mt-2 font-mono text-xs font-bold text-violet-700 dark:text-violet-300">
+              <p className="mt-2 font-mono text-xs font-bold text-blue-700 dark:text-blue-300">
                 [{topo.order.join(', ')}]
               </p>
               <ol className="mt-1.5 space-y-1 text-2xs leading-relaxed text-slate-600 dark:text-slate-400">

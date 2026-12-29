@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { fig } from '../utils/figurePalette';
 import { RotateCcw, Shuffle } from 'lucide-react';
 import {
   TORUS_PRESETS,
@@ -13,7 +14,7 @@ const DONUT_Y = 26;
 const VIEW_W = 532;
 const VIEW_H = 412;
 
-const DOT_HUES = ['#0ea5e9', '#f97316', '#a855f7', '#10b981', '#e11d48', '#6366f1'];
+const DOT_HUES = [fig.cyan, fig.orange, fig.pink, fig.teal, fig.red, fig.blue];
 
 const toPlate = (p: PlanePoint): PlanePoint => ({ x: p.x + DONUT_X, y: p.y + DONUT_Y });
 
@@ -129,7 +130,7 @@ export function TorusLabBench() {
         </div>
       </div>
 
-      <p className="rounded-lg bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600 dark:bg-slate-950 dark:text-slate-400">
+      <p className="info-box text-xs leading-relaxed text-slate-600 dark:text-slate-400">
         <b className="text-slate-800 dark:text-slate-200">What to do:</b> drag any corner — when it
         leaves a wall it walks back in on the opposite wall, and an edge that reaches a wall keeps
         going straight on the far side. Same arrow heads mark the two walls that are one and the
@@ -153,7 +154,7 @@ export function TorusLabBench() {
           <svg
             ref={plateRef}
             viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-            className="w-full max-w-135 touch-none select-none rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"
+            className="w-full max-w-135 touch-none select-none fig-plate"
             role="img"
             aria-label="Torus wrap-around drawing plate"
             onPointerMove={(ev) => {
@@ -174,7 +175,7 @@ export function TorusLabBench() {
               y={DONUT_Y}
               width={preset.box.w}
               height={preset.box.h}
-              className="fill-slate-50 dark:fill-slate-900"
+              fill={fig.surface}
               stroke="none"
             />
             <rect
@@ -185,7 +186,7 @@ export function TorusLabBench() {
               fill="none"
               strokeWidth={2}
               strokeDasharray="9 6"
-              className="stroke-indigo-400"
+              stroke={fig.primary}
             />
             {[
               { x: DONUT_X - 13, y: DONUT_Y + preset.box.h / 2, label: 'a', rot: -90 },
@@ -210,7 +211,7 @@ export function TorusLabBench() {
                 textAnchor="middle"
                 fontSize={13}
                 fontWeight={700}
-                className="fill-indigo-500"
+                fill={fig.primary}
               >
                 {m.label}
               </text>
@@ -232,7 +233,7 @@ export function TorusLabBench() {
                 y2={a.y2}
                 strokeWidth={2}
                 markerEnd="url(#torus-arrow)"
-                className="stroke-indigo-400"
+                stroke={fig.primary}
               />
             ))}
             {[
@@ -252,7 +253,7 @@ export function TorusLabBench() {
                 y2={a.y2}
                 strokeWidth={2}
                 markerEnd="url(#torus-arrow)"
-                className="stroke-indigo-400"
+                stroke={fig.primary}
               />
             ))}
             <defs>
@@ -265,7 +266,7 @@ export function TorusLabBench() {
                 markerHeight="6"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 0 L 10 5 L 0 10 z" className="fill-indigo-400" />
+                <path d="M 0 0 L 10 5 L 0 10 z" fill={fig.primary} />
               </marker>
             </defs>
 
@@ -279,7 +280,7 @@ export function TorusLabBench() {
                   y2={toPlate(piece[1]).y}
                   strokeWidth={2}
                   strokeLinecap="round"
-                  className={report.crossings.length ? 'stroke-slate-400' : 'stroke-slate-500'}
+                  stroke={report.crossings.length ? fig.faint : fig.muted}
                 />
               ))
             )}
@@ -315,7 +316,7 @@ export function TorusLabBench() {
                       x2={toPlate(c.at).x + 7}
                       y2={toPlate(c.at).y + 7}
                       strokeWidth={3}
-                      className="stroke-rose-500"
+                      stroke={fig.red}
                     />
                     <line
                       x1={toPlate(c.at).x - 7}
@@ -323,7 +324,7 @@ export function TorusLabBench() {
                       x2={toPlate(c.at).x + 7}
                       y2={toPlate(c.at).y - 7}
                       strokeWidth={3}
-                      className="stroke-rose-500"
+                      stroke={fig.red}
                     />
                   </>
                 ) : (
@@ -333,7 +334,7 @@ export function TorusLabBench() {
                     r={9}
                     fill="none"
                     strokeWidth={3}
-                    className="stroke-rose-500"
+                    stroke={fig.red}
                   />
                 )}
               </g>
@@ -383,7 +384,8 @@ export function TorusLabBench() {
                     cy={p.y}
                     r={14}
                     strokeWidth={2.4}
-                    className={dragging ? 'fill-blue-200 stroke-blue-700' : 'fill-white stroke-slate-700'}
+                    fill={dragging ? fig.primaryMid : fig.surface}
+                    stroke={dragging ? fig.primary : fig.ink}
                   />
                   <text
                     x={p.x}
@@ -391,7 +393,8 @@ export function TorusLabBench() {
                     textAnchor="middle"
                     fontSize={12}
                     fontWeight={700}
-                    className="fill-slate-900 font-mono"
+                    fill={fig.ink}
+                    className="font-mono"
                   >
                     {n}
                   </text>
@@ -400,7 +403,8 @@ export function TorusLabBench() {
                     y={p.y + 28}
                     textAnchor="middle"
                     fontSize={11}
-                    className="fill-slate-500 font-mono"
+                    fill={fig.muted}
+                    className="font-mono"
                   >
                     d={degreeOf[n]}
                   </text>
@@ -484,7 +488,7 @@ export function TorusLabBench() {
               <ol className="mt-2 max-h-56 space-y-1 overflow-y-auto text-2xs">
                 {report.faces.map((f) => (
                   <li key={f.id} className="flex items-start gap-2">
-                    <span className="font-bold text-indigo-600 dark:text-indigo-400">{f.id}</span>
+                    <span className="font-bold text-blue-700 dark:text-blue-400">{f.id}</span>
                     <span className="flex-1 text-slate-600 dark:text-slate-300">
                       {f.boundary.join(' → ')} → {f.boundary[0]}
                     </span>

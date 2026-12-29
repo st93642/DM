@@ -1,4 +1,5 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import { fig } from '../utils/figurePalette';
 import {
   Binary,
   Box,
@@ -299,7 +300,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
         <div
           role="tablist"
           aria-label="Interactive math labs"
-          className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
+          className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
         >
           {tabs.map((tab) => {
             const active = activeLab === tab.id;
@@ -310,10 +311,10 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveLab(tab.id)}
-                className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-left transition ${
+                className={`flex items-start gap-2.5 rounded-xl border p-3.5 text-left transition ${
                   active
-                    ? 'border-blue-600 bg-blue-50 text-blue-900 dark:border-blue-500 dark:bg-blue-950/60 dark:text-blue-100'
-                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800'
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:shadow-[0_6px_20px_#2119570d]'
                 }`}
               >
                 <span className={`mt-0.5 ${active ? 'text-blue-700 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`}>
@@ -360,7 +361,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
       {/* LAB 1: TURING MACHINE */}
       {activeLab === 'tm' && (
         <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-          <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+          <p className="info-box text-xs leading-relaxed text-slate-700 dark:text-slate-300">
             <b className="text-slate-900 dark:text-slate-100">What to do:</b> pick one of the six programs
             first, then read the format line above the tape box — it states the alphabet and the length
             limit for that program, and an illegal string only produces a red message. Tap a sample chip
@@ -449,7 +450,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                     return (
                       <div key={idx} className="flex flex-col items-center">
                         <div
-                          className={`flex h-11 w-11 items-center justify-center rounded-lg border font-mono text-base font-bold transition ${
+                          className={`flex h-11 w-11 items-center justify-center rounded-lg border font-mono text-base font-bold transition duration-200 ${
                             isHead
                               ? 'border-blue-700 bg-blue-700 text-white shadow-sm dark:border-blue-500 dark:bg-blue-600'
                               : cell === 'B'
@@ -612,7 +613,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
             </span>
           </div>
 
-          <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+          <p className="info-box text-xs leading-relaxed text-slate-700 dark:text-slate-300">
             <b className="text-slate-900 dark:text-slate-100">What to do:</b> the three tabs are three
             different exam tasks. In <b>DFA Acceptors</b>, choose a machine and tap a sample or type a word —
             the run recomputes as you type, so the summary card and the one-row-per-symbol trace are already
@@ -1080,12 +1081,12 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
             </div>
           </div>
 
-          <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+          <p className="info-box text-xs leading-relaxed text-slate-700 dark:text-slate-300">
             <b className="text-slate-900 dark:text-slate-100">What to do:</b> three exam jobs share this
             bench, and each one only asks you to read a different column. <b>Dijkstra</b> — choose a
             preset and a source, then press <b>Next Step</b> until a vertex turns teal: the{' '}
             <span className="font-mono">λ(v)</span> row and the <b>Predecessor</b> row under the plate are
-            the two lines you write, and the blue band names the vertex being settled and the relaxations
+            the two lines you write, and the violet band names the vertex being settled and the relaxations
             it caused. <b>Minimum Spanning Tree</b> — step one edge at a time, then flip{' '}
             <b>MST Algorithm</b> between Kruskal’s (add cheapest acyclic) and Reverse-Delete (remove the
             heaviest edge on each cycle) and check both stop with the same total weight on n − 1 edges —
@@ -1178,16 +1179,15 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                 the start.
               </p>
 
-              {/* Crisp light drafting plate so dark-ink Dijkstra weights/labels stay ultra-legible in Dark Mode */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-100">
+              <div className="fig-plate p-4">
                 <svg viewBox="0 0 600 250" className="mx-auto max-w-full">
                   {activePreset.directed && (
                     <defs>
                       <marker id="lab-arr-gray" markerWidth="8" markerHeight="6" refX="26" refY="3" orient="auto">
-                        <polygon points="0 0,8 3,0 6" fill="#94a3b8" />
+                        <polygon points="0 0,8 3,0 6" fill={fig.faint} />
                       </marker>
                       <marker id="lab-arr-blue" markerWidth="8" markerHeight="6" refX="26" refY="3" orient="auto">
-                        <polygon points="0 0,8 3,0 6" fill="#1d4ed8" />
+                        <polygon points="0 0,8 3,0 6" fill={fig.primary} />
                       </marker>
                     </defs>
                   )}
@@ -1207,7 +1207,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                           y1={p1.y}
                           x2={p2.x}
                           y2={p2.y}
-                          stroke={inTree ? '#1d4ed8' : '#94a3b8'}
+                          stroke={inTree ? fig.primary : fig.faint}
                           strokeWidth={inTree ? 3.2 : 2}
                           markerEnd={
                             activePreset.directed
@@ -1223,8 +1223,8 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                           width="22"
                           height="18"
                           rx="4"
-                          fill="#ffffff"
-                          stroke={inTree ? '#1d4ed8' : '#cbd5e1'}
+                          fill={fig.surface}
+                          stroke={inTree ? fig.primary : fig.faint}
                         />
                         <text
                           x={mx}
@@ -1232,7 +1232,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                           textAnchor="middle"
                           fontSize="12.5"
                           fontWeight="700"
-                          fill={inTree ? '#1d4ed8' : '#475569'}
+                          fill={inTree ? fig.primary : fig.muted}
                         >
                           {e.w}
                         </text>
@@ -1251,8 +1251,8 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                           cx={pt.x}
                           cy={pt.y}
                           r="20"
-                          fill={current ? '#1d4ed8' : settled ? '#0f766e' : '#ffffff'}
-                          stroke={current ? '#1e3a8a' : settled ? '#0f766e' : '#64748b'}
+                          fill={current ? fig.primary : settled ? fig.teal : fig.surface}
+                          stroke={current ? fig.primary : settled ? fig.teal : fig.muted}
                           strokeWidth="2.4"
                         />
                         <text
@@ -1261,7 +1261,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                           textAnchor="middle"
                           fontSize="15"
                           fontWeight="700"
-                          fill={settled ? '#ffffff' : '#0f172a'}
+                          fill={settled ? fig.onAccent : fig.ink}
                         >
                           {n}
                         </text>
@@ -1271,7 +1271,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                           textAnchor="middle"
                           fontSize="12"
                           fontWeight="700"
-                          fill="#0f172a"
+                          fill={fig.ink}
                         >
                           λ={d === Infinity ? '∞' : d}
                         </text>
@@ -1375,13 +1375,13 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
               </div>
 
               <p className="text-xs text-slate-600 dark:text-slate-400">
-                Press “Next Step” to test one edge at a time in Kruskal order: brown is the edge under
-                consideration, blue is accepted into the tree, and a dashed light edge was rejected for
+                Press “Next Step” to test one edge at a time in Kruskal order: amber is the edge under
+                consideration, violet is accepted into the tree, and a dashed light edge was rejected for
                 closing a cycle. “Prev” greys out on the first step, “Next Step” once every edge is
                 decided, and “Reset” returns to the start.
               </p>
 
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-100">
+              <div className="fig-plate p-4">
                 <svg viewBox="0 0 600 250" className="mx-auto max-w-full">
                   {MST_EDGES.map((e) => {
                     const p1 = MST_COORDS[e.u];
@@ -1401,12 +1401,12 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                           y2={p2.y}
                           stroke={
                             isCurrent
-                              ? '#b45309'
+                              ? fig.amber
                               : isSelected
-                                ? '#1d4ed8'
+                                ? fig.primary
                                 : isRemoved
-                                  ? '#cbd5e1'
-                                  : '#64748b'
+                                  ? fig.faint
+                                  : fig.muted
                           }
                           strokeWidth={isCurrent ? 4 : isSelected ? 3.2 : 1.8}
                           strokeDasharray={isRemoved ? '5,5' : undefined}
@@ -1417,8 +1417,8 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                           width="24"
                           height="18"
                           rx="4"
-                          fill="#ffffff"
-                          stroke={isCurrent ? '#b45309' : isSelected ? '#1d4ed8' : '#cbd5e1'}
+                          fill={fig.surface}
+                          stroke={isCurrent ? fig.amber : isSelected ? fig.primary : fig.faint}
                         />
                         <text
                           x={mx}
@@ -1426,7 +1426,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                           textAnchor="middle"
                           fontSize="12.5"
                           fontWeight="700"
-                          fill={isCurrent ? '#b45309' : isSelected ? '#1d4ed8' : '#475569'}
+                          fill={isCurrent ? fig.amber : isSelected ? fig.primary : fig.muted}
                         >
                           {e.w}
                         </text>
@@ -1437,8 +1437,8 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                     const pt = MST_COORDS[n];
                     return (
                       <g key={n}>
-                        <circle cx={pt.x} cy={pt.y} r="20" fill="#eff6ff" stroke="#1d4ed8" strokeWidth="2.4" />
-                        <text x={pt.x} y={pt.y + 5} textAnchor="middle" fontSize="15" fontWeight="700" fill="#0f172a">
+                        <circle cx={pt.x} cy={pt.y} r="20" fill={fig.primarySoft} stroke={fig.primary} strokeWidth="2.4" />
+                        <text x={pt.x} y={pt.y + 5} textAnchor="middle" fontSize="15" fontWeight="700" fill={fig.ink}>
                           {n}
                         </text>
                       </g>

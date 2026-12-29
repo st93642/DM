@@ -1,10 +1,198 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Self-hosted variable fonts (latin and latin-ext), so the guide works offline. */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/fonts/source-sans-3-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/fonts/source-sans-3-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/fonts/jetbrains-mono-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Design tokens shared with the TutoAI look. */
+:root {
+  --bar-height: 4rem;
+  --bg-page: #f8f9fd;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #eceef6;
+  --border-hairline: #e4e6f0;
+  --text-primary: #181c35;
+  --text-muted: #59627a;
+  --accent-primary: #5a43d9;
+  --on-accent-primary: #FFFFFF;
+  --accent-primary-soft: #efecff;
+  --accent-secondary: #087661;
+  --accent-secondary-soft: rgba(47, 125, 109, 0.11);
+  --accent-warm: #98570c;
+  --accent-warm-soft: rgba(183, 121, 31, 0.12);
+  --accent-error: #C53030;
+  --accent-error-soft: rgba(197, 48, 48, 0.11);
+}
+
+@media (min-width: 640px) {
+  :root { --bar-height: 4.25rem; }
+}
+
+.dark {
+  --bg-page: #10111e;
+  --bg-surface: #191c30;
+  --bg-subtle: #252941;
+  --border-hairline: #343854;
+  --text-primary: #E6ECF2;
+  --text-muted: #b1b8cf;
+  --accent-primary: #b4a7ff;
+  --on-accent-primary: #1d143c;
+  --accent-primary-soft: #312d53;
+  --accent-secondary: #5EEAD4;
+  --accent-secondary-soft: rgba(94, 234, 212, 0.14);
+  --accent-warm: #F6AD55;
+  --accent-warm-soft: rgba(246, 173, 85, 0.14);
+  --accent-error: #FC8181;
+  --accent-error-soft: rgba(252, 129, 129, 0.14);
+}
+
 @theme {
-  --font-serif: Georgia, "Cambria", "Times New Roman", serif;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Existing font-serif headings now use the display font. */
+  --font-serif: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* The sidebar takes 260px, so two-column content waits for a wider window. */
+  --breakpoint-lg: 80rem;
+
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Existing slate and blue classes pick up the new palette. */
+  --color-slate-50: #f8f9fd;
+  --color-slate-100: #eceef6;
+  --color-slate-200: #e4e6f0;
+  --color-slate-300: #d9dcea;
+  --color-slate-400: #8d94ab;
+  --color-slate-500: #59627a;
+  --color-slate-600: #59627a;
+  --color-slate-700: #343854;
+  --color-slate-800: #252941;
+  --color-slate-900: #191c30;
+  --color-slate-950: #10111e;
+
+  --color-blue-50: #efecff;
+  --color-blue-100: #e3ddff;
+  --color-blue-200: #d3cbff;
+  --color-blue-300: #c2b8ff;
+  --color-blue-400: #b4a7ff;
+  --color-blue-500: #8f7cf5;
+  --color-blue-600: #6047e8;
+  --color-blue-700: #5a43d9;
+  --color-blue-800: #4f36cf;
+  --color-blue-900: #3e2aa6;
+  --color-blue-950: #312d53;
+
+  /* Lab status colours use the same drawing palette. */
+  --color-teal-50: #e8f0ee;
+  --color-teal-100: #d3e8e3;
+  --color-teal-200: #b9ddd5;
+  --color-teal-300: #8fd0c3;
+  --color-teal-400: #5EEAD4;
+  --color-teal-500: #1f9c84;
+  --color-teal-600: #0b8a72;
+  --color-teal-700: #087661;
+  --color-teal-800: #07695a;
+  --color-teal-900: #0a5a4e;
+  --color-teal-950: #233947;
+  --color-emerald-50: #e8f0ee;
+  --color-emerald-100: #d3e8e3;
+  --color-emerald-200: #b9ddd5;
+  --color-emerald-300: #8fd0c3;
+  --color-emerald-400: #5EEAD4;
+  --color-emerald-500: #1f9c84;
+  --color-emerald-600: #0b8a72;
+  --color-emerald-700: #087661;
+  --color-emerald-800: #07695a;
+  --color-emerald-900: #0a5a4e;
+  --color-emerald-950: #233947;
+  --color-amber-50: #f6efe3;
+  --color-amber-100: #f1e2c8;
+  --color-amber-200: #ecd3ae;
+  --color-amber-300: #f8c78a;
+  --color-amber-400: #F6AD55;
+  --color-amber-500: #d58a2e;
+  --color-amber-600: #b86d14;
+  --color-amber-700: #98570c;
+  --color-amber-800: #8a4f0b;
+  --color-amber-900: #74430c;
+  --color-amber-950: #383035;
+  --color-red-50: #f9e8e8;
+  --color-red-100: #f4d6d6;
+  --color-red-200: #efc4c4;
+  --color-red-300: #fda4a4;
+  --color-red-400: #FC8181;
+  --color-red-500: #e05252;
+  --color-red-600: #d23c3c;
+  --color-red-700: #C53030;
+  --color-red-800: #ad2a2a;
+  --color-red-900: #8f2525;
+  --color-red-950: #392a3b;
+  --color-rose-50: #f9e8e8;
+  --color-rose-100: #f4d6d6;
+  --color-rose-200: #efc4c4;
+  --color-rose-300: #fda4a4;
+  --color-rose-400: #FC8181;
+  --color-rose-500: #e05252;
+  --color-rose-600: #d23c3c;
+  --color-rose-700: #C53030;
+  --color-rose-800: #ad2a2a;
+  --color-rose-900: #8f2525;
+  --color-rose-950: #392a3b;
 
   /* rem-based so the root size below and the browser's own font setting both scale it. */
   --text-2xs: 0.8rem;
@@ -32,32 +220,52 @@
     font-family: var(--font-sans);
     font-size: 16px;
     scroll-behavior: smooth;
+    scroll-padding-top: 5.25rem;
     color-scheme: light;
-  }
-
-  @media (min-width: 1440px) {
-    html {
-      font-size: 17px;
-    }
-  }
-
-  @media (min-width: 1800px) {
-    html {
-      font-size: 18px;
-    }
+    background-color: var(--bg-page);
+    color: var(--text-primary);
   }
 
   html.dark {
     color-scheme: dark;
   }
 
-  h1, h2, .font-display {
-    font-family: var(--font-serif);
+  body {
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+  }
+
+  .dark body {
+    letter-spacing: 0.008em;
+  }
+
+  ::selection {
+    background: var(--accent-primary-soft);
+    color: var(--text-primary);
+  }
+
+  h1, h2, h3, h4, .font-display, .font-serif {
+    font-family: var(--font-display);
     text-wrap: balance;
+    letter-spacing: -0.025em;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
 
   table {
     font-variant-numeric: tabular-nums;
+  }
+
+  button:not(:disabled), select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--accent-primary);
+    outline-offset: 3px;
   }
 
   /* Tablet tap floor. Screen-only: paper keeps its dense print budget. */
@@ -89,6 +297,375 @@
 
 .math-overline {
   text-decoration: overline;
+}
+
+@layer components {
+  .app-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    display: none;
+    width: min(90%, 20rem);
+    height: 100dvh;
+    flex-direction: column;
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border-hairline);
+    box-shadow: 0 20px 25px -5px #0000001a, 0 8px 10px -6px #0000001a;
+  }
+
+  .app-sidebar[data-open="true"] {
+    display: flex;
+  }
+
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: #02061766;
+  }
+
+  @media (min-width: 1024px) {
+    .app-sidebar {
+      position: sticky;
+      top: 0;
+      z-index: auto;
+      display: flex;
+      width: 260px;
+      flex-shrink: 0;
+      box-shadow: none;
+    }
+    .sidebar-backdrop { display: none; }
+  }
+
+  .nav-item {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 2.8rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.7rem;
+    font-weight: 500;
+    font-size: 0.97rem;
+    line-height: 1.3;
+    text-align: left;
+    color: color-mix(in srgb, var(--text-primary) 55%, var(--text-muted));
+    transition: background-color 160ms, color 160ms;
+  }
+
+  .icon-button {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    border-radius: 0.55rem;
+    transition: background-color 160ms, color 160ms;
+  }
+
+  .nav-item:hover, .icon-button:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+
+  .nav-item[aria-current] {
+    background: var(--accent-primary-soft);
+    color: var(--accent-primary);
+    font-weight: 600;
+  }
+
+  .primary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.6rem 1rem;
+    background: #6047e8;
+    color: white;
+    font-weight: 600;
+    font-size: 0.95rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    border-radius: 0.75rem;
+    box-shadow: 0 3px 7px #3d25ad20, inset 0 1px 0 #ffffff20;
+    transition: background-color 160ms, box-shadow 160ms;
+  }
+
+  .primary-button:hover:not(:disabled) {
+    background: #4f36cf;
+    box-shadow: 0 4px 12px #3d25ad38;
+  }
+
+  .secondary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-weight: 600;
+    font-size: 0.9rem;
+    line-height: 1.25;
+    border: 1px solid var(--border-hairline);
+    border-radius: 0.75rem;
+    transition: background-color 160ms, border-color 160ms;
+  }
+
+  .secondary-button:hover:not(:disabled) {
+    background: var(--bg-subtle);
+  }
+
+  .secondary-button[aria-pressed="true"] {
+    background: var(--accent-primary-soft);
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+  }
+
+  .segmented {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 0.95rem;
+  }
+
+  .segmented > button {
+    padding: 0.4rem 0.75rem;
+    border-radius: 0.65rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--text-muted);
+    transition: background-color 160ms, color 160ms;
+  }
+
+  .segmented > button:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+
+  .segmented > button[aria-pressed="true"] {
+    background: var(--accent-primary-soft);
+    color: var(--accent-primary);
+  }
+
+  .form-field {
+    width: 100%;
+    min-width: 0;
+    border-radius: 0.8rem;
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 1rem;
+    line-height: 1.5;
+    padding: 0.7rem 0.75rem 0.7rem 2.5rem;
+  }
+
+  .form-field::placeholder {
+    color: var(--text-muted);
+  }
+
+  .ticket-item {
+    display: block;
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.7rem;
+    text-align: left;
+    color: var(--text-primary);
+    transition: background-color 160ms, color 160ms;
+  }
+
+  .ticket-item:hover {
+    background: var(--bg-subtle);
+  }
+
+  .ticket-item[aria-current] {
+    background: var(--accent-primary-soft);
+    color: var(--accent-primary);
+  }
+
+  .ticket-label {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
+
+  .ticket-item[aria-current] .ticket-code {
+    color: var(--accent-primary);
+  }
+
+  .ticket-list {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 16px;
+    box-shadow: 0 2px 4px #151c4105;
+  }
+
+  .info-box {
+    background: var(--bg-subtle);
+    border-radius: 12px;
+    padding: 12px 16px;
+  }
+
+  .progress-track {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent-primary);
+    transition: width 300ms;
+  }
+}
+
+/* Stacked above the content between 1024px and 1279px. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .ticket-panel .guide-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .ticket-panel .guide-filters {
+    display: contents;
+  }
+  .ticket-panel .guide-filters > * {
+    margin: 0;
+  }
+  .ticket-panel .ticket-list {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 0.25rem;
+    max-height: 14rem;
+  }
+  .ticket-panel .ticket-list > * {
+    margin: 0;
+  }
+}
+
+/* Drawing plate for diagrams and labs. */
+.fig-plate {
+  background: var(--fig-canvas);
+  border: 1px solid var(--fig-hairline);
+  border-radius: 12px;
+  color: var(--fig-ink);
+}
+
+/* Component skins for the existing Tailwind classes. */
+@media screen {
+  .rounded-xl.border.bg-white {
+    box-shadow: 0 2px 4px #151c4105;
+  }
+
+  button.bg-blue-700, button.bg-blue-600 {
+    background-color: #6047e8;
+    color: white;
+    box-shadow: 0 3px 7px #3d25ad20, inset 0 1px 0 #ffffff20;
+  }
+
+  button.bg-blue-700.border, button.bg-blue-600.border {
+    border-color: #6047e8;
+  }
+
+  button.bg-blue-700:hover:not(:disabled), button.bg-blue-600:hover:not(:disabled) {
+    background-color: #4f36cf;
+  }
+
+  button.rounded-md {
+    border-radius: 12px;
+  }
+
+  /* Segmented lab tabs. */
+  .bg-slate-100.p-1:has(> button) {
+    background-color: var(--bg-surface);
+    border-radius: 0.95rem;
+  }
+
+  .bg-slate-100.p-1 > button {
+    border-radius: 0.65rem;
+  }
+
+  button.bg-white.text-blue-700.shadow-xs {
+    background-color: var(--accent-primary-soft);
+    color: var(--accent-primary);
+    box-shadow: none;
+  }
+
+  button.border-blue-200.bg-blue-50 {
+    border-color: transparent;
+    background-color: var(--accent-primary-soft);
+    color: var(--accent-primary);
+  }
+
+  button.border-blue-200.bg-blue-50:hover {
+    background-color: var(--bg-subtle);
+  }
+
+  button.border-slate-300.bg-white:hover:not(:disabled) {
+    background-color: var(--bg-subtle);
+  }
+
+  :is(select, textarea, input[type="text"], input[type="number"], input[type="search"]).border-slate-300 {
+    border-color: var(--border-hairline);
+    background-color: var(--bg-surface);
+    border-radius: 0.8rem;
+  }
+
+  :is(select, textarea, input[type="text"], input[type="number"], input[type="search"]).border-slate-300:focus,
+  .form-field:focus {
+    border-color: var(--accent-primary);
+    outline: 3px solid var(--accent-primary-soft);
+    outline-offset: 0;
+  }
+
+  input[type="range"], input[type="checkbox"] {
+    accent-color: var(--accent-primary);
+  }
+
+  .text-teal-700, .text-teal-800, .text-emerald-700 { color: var(--accent-secondary); }
+  .text-red-600, .text-red-700, .text-rose-600, .text-rose-700 { color: var(--accent-error); }
+  .text-amber-700, .text-amber-800 { color: var(--accent-warm); }
+  .bg-teal-50, .bg-emerald-50 { background-color: var(--accent-secondary-soft); }
+  .bg-red-50, .bg-rose-50 { background-color: var(--accent-error-soft); }
+  .bg-amber-50 { background-color: var(--accent-warm-soft); }
+
+  /* Dark-mode text and borders that the shared palette cannot express. */
+  .dark .dark\:text-slate-50, .dark .dark\:text-slate-100 { color: var(--text-primary); }
+  .dark .dark\:text-slate-200 { color: #dbe1ec; }
+  .dark .dark\:text-slate-300 { color: #c8cedf; }
+  .dark .dark\:text-slate-400 { color: var(--text-muted); }
+  .dark .dark\:text-slate-600 { color: #5d6384; }
+  .dark .dark\:hover\:text-slate-100:hover, .dark .dark\:hover\:text-slate-200:hover { color: var(--text-primary); }
+  .dark .dark\:border-slate-800, .dark .dark\:border-slate-700 { border-color: var(--border-hairline); }
+  .dark .dark\:divide-slate-700 > :not(:last-child), .dark .dark\:divide-slate-800 > :not(:last-child) { border-color: var(--border-hairline); }
+  .dark .dark\:hover\:bg-slate-700:hover { background-color: #30354f; }
+  .dark .dark\:text-blue-300, .dark .dark\:text-blue-400 { color: var(--accent-primary); }
+  .dark [class*="dark:bg-blue-950"] { background-color: var(--accent-primary-soft); }
+  .dark [class*="dark:bg-teal-950"], .dark [class*="dark:bg-emerald-950"] { background-color: var(--accent-secondary-soft); }
+  .dark [class*="dark:bg-red-950"], .dark [class*="dark:bg-rose-950"] { background-color: var(--accent-error-soft); }
+  .dark [class*="dark:bg-amber-950"] { background-color: var(--accent-warm-soft); }
+  .dark .dark\:text-teal-300, .dark .dark\:text-teal-400, .dark .dark\:text-emerald-300, .dark .dark\:text-emerald-400 { color: var(--accent-secondary); }
+  .dark .dark\:text-red-300, .dark .dark\:text-red-400, .dark .dark\:text-rose-300, .dark .dark\:text-rose-400 { color: var(--accent-error); }
+  .dark .dark\:text-amber-300, .dark .dark\:text-amber-400 { color: var(--accent-warm); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @media print {

@@ -240,9 +240,8 @@ function renderBlock(
               {asset.title}
             </span>
           </div>
-          {/* Crisp light drafting plate preserves exact dark-ink mathematical SVG legibility in Dark Mode */}
           <div
-            className="flex justify-center overflow-x-auto rounded-lg border border-slate-100 bg-white p-2.5 [&_svg]:h-auto [&_svg]:max-w-full dark:border-slate-700 dark:bg-slate-100"
+            className="fig-plate flex justify-center overflow-x-auto p-3 [&_svg]:h-auto [&_svg]:max-w-full"
             dangerouslySetInnerHTML={{ __html: asset.svg }}
           />
           <figcaption className="mt-3 border-t border-slate-100 pt-2.5 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-400">
@@ -290,7 +289,7 @@ export function TicketView({
   return (
     <article
       id={`ticket-${ticket.id}`}
-      className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8 print:border-none print:p-0 dark:border-slate-800 dark:bg-slate-900"
+      className="rounded-xl border border-slate-200 bg-white p-5 sm:p-8 print:border-none print:p-0 dark:border-slate-800 dark:bg-slate-900"
     >
       {/* Ticket Header */}
       <header className="border-b border-slate-200 pb-5 dark:border-slate-800">
@@ -312,7 +311,7 @@ export function TicketView({
         </h2>
       </header>
 
-      <p className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700 print:hidden dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+      <p className="info-box mt-4 text-xs leading-relaxed text-slate-700 print:hidden dark:text-slate-300">
         <b className="text-slate-900 dark:text-slate-100">What to do:</b> work the ticket in exam order,
         Q1 → Q3. The line above each question says whether it is a <b>Theoretical</b> question or a{' '}
         <b>Practical Worked Solution</b> and how many handwritten pages it is expected to cost — that is

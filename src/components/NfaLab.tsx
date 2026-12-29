@@ -309,7 +309,7 @@ export function NfaLab() {
         </div>
       </div>
 
-      <p className="rounded-lg bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600 dark:bg-slate-950 dark:text-slate-400">
+      <p className="info-box text-xs leading-relaxed text-slate-600 dark:text-slate-400">
         <b className="text-slate-800 dark:text-slate-200">What to do:</b> every cell below lists{' '}
         <i>all</i> the states the machine may jump to, so a cell with two entries means the machine
         splits into two branches and an empty cell means that branch dies. Read a word and watch the{' '}
