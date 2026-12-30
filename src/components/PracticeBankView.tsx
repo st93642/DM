@@ -83,7 +83,7 @@ function renderPracticeBlock(
           <figcaption className="border-b border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
             {block.caption}
           </figcaption>
-          <TableScroll stack={block.variant !== 'matrix'} hintClassName="border-t border-[var(--border-hairline)] px-3.5 py-1.5">
+          <TableScroll stack={block.variant !== 'matrix'} matrix={block.variant === 'matrix'} hintClassName="border-t border-[var(--border-hairline)] px-3.5 py-1.5">
           <table
             className={`w-full border-collapse text-center text-xs tabular-nums ${
               block.variant === 'matrix' ? 'font-mono' : ''

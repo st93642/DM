@@ -95,7 +95,7 @@ export function MealyMooreBench() {
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             Mealy table — f(s, x) and g(s, x) share one row
           </p>
-          <TableScroll className="mt-2 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+          <TableScroll matrix className="mt-2 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
             <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
               <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                 <tr>
@@ -155,7 +155,7 @@ export function MealyMooreBench() {
             Moore table after the split — {conv.moore.states.length} states, {conv.splitCount} state
             {conv.splitCount === 1 ? '' : 's'} split
           </p>
-          <TableScroll className="mt-2 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+          <TableScroll matrix className="mt-2 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
             <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
               <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                 <tr>

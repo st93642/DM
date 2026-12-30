@@ -631,7 +631,7 @@ export function DigraphBench() {
             Adjacency matrix A · rows = d⁺, columns = d⁻
           </h5>
           {graph.nodes.length ? (
-            <TableScroll className="mt-2 overflow-x-auto">
+            <TableScroll matrix className="mt-2 overflow-x-auto">
               <table className="text-2xs">
                 <thead>
                   <tr>
@@ -785,7 +785,7 @@ export function DigraphBench() {
           Incidence matrix B · one column per arc, −1 at the tail and +1 at the head
         </h5>
         {graph.arcs.length ? (
-          <TableScroll className="mt-2 overflow-x-auto">
+          <TableScroll matrix className="mt-2 overflow-x-auto">
             <table className="text-2xs">
               <thead>
                 <tr>

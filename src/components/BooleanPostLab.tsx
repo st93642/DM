@@ -117,7 +117,7 @@ export function BooleanPostLab() {
   };
 
   return (
-    <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+    <section className="kmap-section space-y-6 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
         <div className="min-w-0 flex-1">
           <div className="text-xs font-semibold tracking-wide text-blue-700 uppercase dark:text-blue-400">
@@ -380,7 +380,7 @@ export function BooleanPostLab() {
       </div>
 
       {/* Karnaugh Map Minimization Workbench */}
-      <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/60">
+      <div className="kmap-card space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/60">
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
           <div className="min-w-0">
             <h3 className="font-serif text-base font-bold text-slate-900 dark:text-slate-100">
@@ -433,78 +433,92 @@ export function BooleanPostLab() {
           </div>
         ) : (
           <div className="flex flex-wrap items-start gap-5">
-            <div className="kmap relative" style={{ width: K_PLATE_W, maxWidth: '100%', height: K_PLATE_H }}>
-              <div
-                className="absolute flex items-center justify-center font-mono text-xs text-slate-500 dark:text-slate-400"
-                style={{ left: 0, top: 0, width: kx(K_HEAD_W), height: K_HEAD_H }}
-              >
-                {'x \\ yz'}
+            <div className="kmap-wrap" style={{ width: K_PLATE_W, maxWidth: '100%' }}>
+              <div className="kmap-corner font-mono text-xs text-slate-500 dark:text-slate-400">
+                {'x \\ yz'} <span className="font-sans">(rows / columns)</span>
               </div>
-              {KMAP_COLS.map((c, i) => (
-                <div
-                  key={c}
-                  className="absolute flex items-center justify-center rounded-md bg-slate-200 font-mono text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                  style={{ left: kx(kColX(i)), top: 0, width: kx(K_CELL_W), height: K_HEAD_H }}
-                >
-                  {c}
-                </div>
-              ))}
-              {[0, 1].map((r) => (
-                <div
-                  key={r}
-                  className="absolute flex items-center justify-center rounded-md bg-slate-200 font-mono text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                  style={{ left: 0, top: kRowY(r), width: kx(K_HEAD_W), height: K_CELL_H }}
-                >
-                  x={r}
-                </div>
-              ))}
-              {vector.map((b, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => toggleBit(i)}
-                  aria-pressed={b === 1}
-                  aria-label={`Cell m${i} is ${b}`}
-                  className={`absolute flex flex-col items-center justify-center rounded-lg border font-mono transition ${
-                    b === 1
-                      ? 'border-blue-700 bg-blue-700 text-white shadow-xs dark:border-blue-500 dark:bg-blue-600'
-                      : 'border-slate-300 bg-white text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800'
-                  }`}
-                  style={{ left: kx(kColX(kColOf(i))), top: kRowY(kRowOf(i)), width: kx(K_CELL_W), height: K_CELL_H }}
-                >
-                  <span className={`kmap-id text-2xs ${b === 1 ? 'text-blue-100' : 'text-slate-500 dark:text-slate-400'}`}>
-                    <span>m{i}</span> <span>{i.toString(2).padStart(3, '0')}</span>
-                  </span>
-                  <span className="text-xl leading-tight font-bold">{b}</span>
-                </button>
-              ))}
-              {picked.flatMap((t, gi) => {
-                const color = K_COLORS[gi % K_COLORS.length];
-                return kRuns(t.cells).map((run, ri) => (
+              <div className="kmap relative" style={{ width: '100%', height: K_PLATE_H }}>
+                {KMAP_COLS.map((c, i) => (
                   <div
-                    key={`${t.id}-${ri}`}
-                    className="pointer-events-none absolute"
-                    style={{
-                      left: kx(kColX(run.c0) - 5),
-                      top: kRowY(run.row) - 5,
-                      width: kx(kColX(run.c1) + K_CELL_W - kColX(run.c0) + 10),
-                      height: K_CELL_H + 10,
-                      border: `2px solid ${color}`,
-                      borderRadius: 16,
-                      background: `color-mix(in srgb, ${color} 12%, transparent)`,
-                    }}
+                    key={c}
+                    className="kmap-col absolute flex items-center justify-center rounded-md bg-slate-200 font-mono text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    data-col={i}
+                    style={{ left: kx(kColX(i)), top: 0, width: kx(K_CELL_W), height: K_HEAD_H }}
                   >
-                    {ri === 0 && (
-                      <span
-                        className="kmap-loop absolute -top-2 left-2 rounded px-1.5 py-px font-mono text-2xs font-bold"
-                        style={{ background: color, color: fig.onAccent }}
-                      >
-                        {t.term}
-                      </span>
-                    )}
+                    {c}
                   </div>
-                ));
-              })}
+                ))}
+                {[0, 1].map((r) => (
+                  <div
+                    key={r}
+                    className="kmap-row absolute flex items-center justify-center rounded-md bg-slate-200 font-mono text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    data-row={r}
+                    style={{ left: 0, top: kRowY(r), width: kx(K_HEAD_W), height: K_CELL_H }}
+                  >
+                    x={r}
+                  </div>
+                ))}
+                {vector.map((b, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => toggleBit(i)}
+                    aria-pressed={b === 1}
+                    aria-label={`Cell m${i} is ${b}`}
+                    className={`absolute flex flex-col items-center justify-center rounded-lg border font-mono transition ${
+                      b === 1
+                        ? 'border-blue-700 bg-blue-700 text-white shadow-xs dark:border-blue-500 dark:bg-blue-600'
+                        : 'border-slate-300 bg-white text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800'
+                    }`}
+                    data-col={kColOf(i)}
+                    data-row={kRowOf(i)}
+                    style={{ left: kx(kColX(kColOf(i))), top: kRowY(kRowOf(i)), width: kx(K_CELL_W), height: K_CELL_H }}
+                  >
+                    <span className={`kmap-id text-2xs ${b === 1 ? 'text-blue-100' : 'text-slate-500 dark:text-slate-400'}`}>
+                      <span>m{i}</span> <span>{i.toString(2).padStart(3, '0')}</span>
+                    </span>
+                    <span className="text-xl leading-tight font-bold">{b}</span>
+                  </button>
+                ))}
+                {picked.flatMap((t, gi) => {
+                  const color = K_COLORS[gi % K_COLORS.length];
+                  return kRuns(t.cells).map((run, ri) => (
+                    <div
+                      key={`${t.id}-${ri}`}
+                      className="kmap-area pointer-events-none absolute"
+                      data-c0={run.c0}
+                      data-c1={run.c1}
+                      data-row={run.row}
+                      style={{
+                        left: kx(kColX(run.c0) - 5),
+                        top: kRowY(run.row) - 5,
+                        width: kx(kColX(run.c1) + K_CELL_W - kColX(run.c0) + 10),
+                        height: K_CELL_H + 10,
+                        border: `2px solid ${color}`,
+                        borderRadius: 16,
+                        background: `color-mix(in srgb, ${color} 12%, transparent)`,
+                      }}
+                    />
+                  ));
+                })}
+              </div>
+              {picked.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Loop colors">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Loops:</span>
+                  {picked.map((t, gi) => (
+                    <span
+                      key={t.id}
+                      className="inline-flex items-center rounded-md px-3 py-1 font-mono text-xs font-bold"
+                      style={{
+                        border: `2px solid ${K_COLORS[gi % K_COLORS.length]}`,
+                        background: `color-mix(in srgb, ${K_COLORS[gi % K_COLORS.length]} 16%, transparent)`,
+                      }}
+                    >
+                      {t.term}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="min-w-0 flex-1 basis-60 space-y-3">

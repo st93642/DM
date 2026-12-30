@@ -767,7 +767,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                       )}
                     </div>
 
-                    <TableScroll className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+                    <TableScroll matrix className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
                       <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
                         <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                           <tr>
@@ -899,7 +899,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                                 ? `${dfaMinimization.merged} state${dfaMinimization.merged > 1 ? 's' : ''} merge${dfaMinimization.merged > 1 ? '' : 's'} → ${dfaMinimization.classes.length} states remain; all ${dfaMinimization.wordsChecked} words up to length 5 still get the same verdict (${dfaMinimization.wordMismatches} disagreements).`
                                 : `${dfaMinimization.classes.length} reachable states after dropping the unreachable ones.`}
                             </p>
-                            <TableScroll className="mt-2 overflow-x-auto rounded border border-slate-200 dark:border-slate-700">
+                            <TableScroll matrix className="mt-2 overflow-x-auto rounded border border-slate-200 dark:border-slate-700">
                               <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
                                 <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                                   <tr>
@@ -1296,7 +1296,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                 {activeDijkstraStep.relaxations}
               </div>
 
-              <TableScroll className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+              <TableScroll matrix className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                 <table className="w-full border-collapse text-center font-mono text-xs tabular-nums sm:text-sm">
                   <thead className="bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100">
                     <tr>

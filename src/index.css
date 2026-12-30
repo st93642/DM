@@ -862,4 +862,141 @@ main table :is(th, td) {
   .stack-phone td[colspan] {
     display: block;
   }
+
+}
+
+/* K-map: at least 12px between labels and the sides of their boxes.
+   The axis label sits above the map, and loop colors are listed below it. */
+.kmap-corner {
+  padding-inline: 0.75rem;
+  margin-bottom: 0.5rem;
+  white-space: nowrap;
+}
+.kmap {
+  container-type: inline-size;
+  --k-head: 54px;
+  --k-gap: 10px;
+  --k-start: 64px;
+  --k-cell: calc((100cqw - var(--k-start) - 3 * var(--k-gap)) / 4);
+}
+.kmap-row {
+  width: var(--k-head) !important;
+}
+.kmap-col,
+.kmap button[data-col] {
+  width: var(--k-cell) !important;
+  left: calc(var(--k-start) + var(--k-i) * (var(--k-cell) + var(--k-gap))) !important;
+}
+.kmap-area {
+  left: calc(var(--k-start) + var(--k-a) * (var(--k-cell) + var(--k-gap)) - 4px) !important;
+  width: calc((var(--k-b) - var(--k-a) + 1) * var(--k-cell) + (var(--k-b) - var(--k-a)) * var(--k-gap) + 8px) !important;
+}
+.kmap [data-col='0'] { --k-i: 0; }
+.kmap-area[data-c0='0'] { --k-a: 0; }
+.kmap-area[data-c1='0'] { --k-b: 0; }
+.kmap [data-col='1'] { --k-i: 1; }
+.kmap-area[data-c0='1'] { --k-a: 1; }
+.kmap-area[data-c1='1'] { --k-b: 1; }
+.kmap [data-col='2'] { --k-i: 2; }
+.kmap-area[data-c0='2'] { --k-a: 2; }
+.kmap-area[data-c1='2'] { --k-b: 2; }
+.kmap [data-col='3'] { --k-i: 3; }
+.kmap-area[data-c0='3'] { --k-a: 3; }
+.kmap-area[data-c1='3'] { --k-b: 3; }
+
+/* Phones: the four cells use the full width, with each row label above its row. */
+@media screen and (max-width: 639px) {
+  .kmap-card {
+    padding: 0.75rem;
+  }
+  .labs > section.kmap-section {
+    padding: 0.75rem;
+  }
+  .kmap {
+    --k-gap: 8px;
+    --k-start: 0px;
+    height: 296px !important;
+  }
+  .kmap-row {
+    width: 100% !important;
+    height: 32px !important;
+    justify-content: flex-start;
+    padding-inline: 0.75rem;
+  }
+  .kmap-row[data-row='0'] { top: 44px !important; }
+  .kmap-row[data-row='1'] { top: 174px !important; }
+  .kmap button[data-row='0'] { top: 86px !important; }
+  .kmap button[data-row='1'] { top: 216px !important; }
+  .kmap-area[data-row='0'] { top: 81px !important; }
+  .kmap-area[data-row='1'] { top: 211px !important; }
+  .kmap button { height: 74px !important; }
+  .kmap-area { height: 84px !important; }
+}
+
+/* Matrices and transition tables use the row-block layout up to 1219px.
+   From 1024px the sidebar narrows the content, and the widest incidence
+   matrix still needs about 845px, so it would scroll sideways until 1220px. */
+@media screen and (max-width: 1219px) {
+  .matrix-phone {
+    overflow-x: visible;
+  }
+/* Matrices and transition tables: each row is a block. The first cell (the row name)
+   is the block title, and the other cells stay side by side and wrap to the next line. */
+.matrix-phone table {
+  display: block;
+}
+.matrix-phone tbody {
+  display: block;
+}
+.matrix-phone thead {
+  display: none;
+}
+.matrix-phone tbody tr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+.matrix-phone tbody tr + tr {
+  border-top: 2px solid var(--border-hairline);
+}
+.matrix-phone td {
+  display: block;
+  width: auto;
+  flex: 1 1 auto;
+  min-width: 3.5rem;
+  max-width: 100%;
+  border: 1px solid var(--border-hairline);
+  border-radius: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  text-align: center;
+}
+.matrix-phone td[data-label]::before {
+  content: attr(data-label);
+  font-weight: 600;
+  color: var(--text-muted);
+  display: block;
+  font-size: 0.75rem;
+}
+.matrix-phone td:first-child {
+  flex-basis: 100%;
+  border: 0;
+  padding: 0.25rem 0;
+  text-align: left;
+}
+.matrix-phone td:first-child[data-label]::before {
+  display: inline;
+  margin-right: 0.5rem;
+}
+.matrix-phone td:has(> select) {
+  flex: 1 1 5rem;
+}
+.matrix-phone td > select {
+  min-width: 0;
+  width: 100%;
+}
+.matrix-phone td[colspan] {
+  flex-basis: 100%;
+}
 }

@@ -181,6 +181,7 @@ function renderBlock(
           </figcaption>
           <TableScroll
             stack={block.variant !== 'matrix'}
+            matrix={block.variant === 'matrix'}
             className="rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
           >
             <table

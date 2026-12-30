@@ -546,7 +546,7 @@ export function NfaLab() {
           )}
         </div>
 
-        <TableScroll className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+        <TableScroll matrix className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
           <table className="w-full border-collapse text-left text-xs">
             <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
               <tr>

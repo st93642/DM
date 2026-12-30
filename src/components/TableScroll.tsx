@@ -21,15 +21,19 @@ function labelCells(table: HTMLTableElement) {
 
 // A table box that scrolls sideways on narrow screens and says so when it does.
 // With stack, the table is shown as stacked labelled rows on phones and tablets.
+// With matrix, a matrix or transition table keeps its grid look on phones and tablets:
+// each row becomes a block, and the cells of the row sit side by side and wrap.
 export function TableScroll({
   className = '',
   hintClassName = 'mt-1.5',
   stack = false,
+  matrix = false,
   children,
 }: {
   className?: string;
   hintClassName?: string;
   stack?: boolean;
+  matrix?: boolean;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -38,23 +42,29 @@ export function TableScroll({
   useEffect(() => {
     const box = ref.current;
     if (!box) return;
-    const table = box.querySelector('table');
     const check = () => {
-      if (stack && table) labelCells(table);
+      // Look up the table each time: switching tabs can replace it.
+      const table = box.querySelector('table');
+      if ((stack || matrix) && table) labelCells(table);
       setWide(box.scrollWidth > box.clientWidth + 1);
     };
     check();
     const observer = new ResizeObserver(check);
     observer.observe(box);
     if (box.firstElementChild) observer.observe(box.firstElementChild);
-    return () => observer.disconnect();
-  }, [stack]);
+    const mutations = new MutationObserver(check);
+    mutations.observe(box, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      mutations.disconnect();
+    };
+  }, [stack, matrix]);
 
   return (
     <>
       <div
         ref={ref}
-        className={`table-scroll overflow-x-auto ${stack ? 'stack-phone' : ''} ${className}`}
+        className={`table-scroll overflow-x-auto ${stack ? 'stack-phone' : ''} ${matrix ? 'stack-phone matrix-phone' : ''} ${className}`}
         tabIndex={wide ? 0 : undefined}
         role={wide ? 'region' : undefined}
         aria-label={wide ? 'Scrollable table' : undefined}

@@ -648,7 +648,7 @@ export function GraphPropertiesLab({
               </span>
             </div>
 
-            <TableScroll className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+            <TableScroll matrix className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
               {matrixTab === 'dist' && (
                 <table className="w-full border-collapse text-center font-mono text-xs tabular-nums">
                   <thead className="bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100">
