@@ -534,7 +534,7 @@ export function BooleanPostLab() {
                         {kmap.essentialIds.includes(p.id) && (
                           <span
                             className={`rounded px-2 py-0.5 text-2xs uppercase ${
-                              on ? 'bg-white/25' : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
+                              on ? 'bg-white text-slate-900 dark:bg-slate-950 dark:text-white' : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
                             }`}
                           >
                             essential
@@ -735,7 +735,7 @@ export function BooleanPostLab() {
         </div>
 
         {activeBasisFunctions.length > 0 && (
-          <TableScroll className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+          <TableScroll stack className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
             <table className="w-full border-collapse text-center font-mono text-xs tabular-nums">
               <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                 <tr>

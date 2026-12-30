@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronUp, Circle, FlaskConical } from 'lucide-react';
 import type { ContentBlock, DiagramAsset, LabId, PracticeProblem } from '../data/types';
 import { TableScroll } from './TableScroll';
+import { BreakText } from './BreakText';
 
 interface PracticeBankViewProps {
   problems: PracticeProblem[];
@@ -82,7 +83,7 @@ function renderPracticeBlock(
           <figcaption className="border-b border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
             {block.caption}
           </figcaption>
-          <TableScroll hintClassName="border-t border-[var(--border-hairline)] px-3.5 py-1.5">
+          <TableScroll stack={block.variant !== 'matrix'} hintClassName="border-t border-[var(--border-hairline)] px-3.5 py-1.5">
           <table
             className={`w-full border-collapse text-center text-xs tabular-nums ${
               block.variant === 'matrix' ? 'font-mono' : ''
@@ -91,8 +92,8 @@ function renderPracticeBlock(
             <thead className="bg-slate-100/80 text-slate-900 dark:bg-slate-800/80 dark:text-slate-100">
               <tr>
                 {block.headers.map((h, i) => (
-                  <th key={i} className="border-b border-slate-200 px-2.5 py-2 font-semibold dark:border-slate-700">
-                    {h}
+                  <th key={i} className="border-b border-slate-200 px-3 py-2 font-semibold dark:border-slate-700">
+                    <BreakText text={h} />
                   </th>
                 ))}
               </tr>
@@ -108,8 +109,8 @@ function renderPracticeBlock(
                   }
                 >
                   {row.map((cell, cIdx) => (
-                    <td key={cIdx} className="px-2.5 py-1.5 text-slate-800 dark:text-slate-200">
-                      {cell}
+                    <td key={cIdx} className="px-3 py-1.5 text-slate-800 dark:text-slate-200">
+                      <BreakText text={cell} />
                     </td>
                   ))}
                 </tr>

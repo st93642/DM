@@ -8,6 +8,7 @@ import type { ContentBlock, DiagramAsset, ExamTicket, LabId, QuestionKind } from
 import { estimateTicketPages } from '../utils/mathEngine';
 import { LAB_BUTTON } from './InteractiveLabs';
 import { TableScroll } from './TableScroll';
+import { BreakText } from './BreakText';
 
 interface TicketViewProps {
   ticket: ExamTicket;
@@ -178,7 +179,10 @@ function renderBlock(
           <figcaption className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
             {block.caption}
           </figcaption>
-          <TableScroll className="rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+          <TableScroll
+            stack={block.variant !== 'matrix'}
+            className="rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
+          >
             <table
               className={`w-full border-collapse text-center text-xs tabular-nums sm:text-sm ${
                 block.variant === 'matrix' ? 'font-mono' : ''
@@ -191,7 +195,7 @@ function renderBlock(
                       key={i}
                       className="border-b border-r border-slate-200 px-3 py-2 font-semibold last:border-r-0 dark:border-slate-700"
                     >
-                      {h}
+                      <BreakText text={h} />
                     </th>
                   ))}
                 </tr>
@@ -214,7 +218,7 @@ function renderBlock(
                           key={cIdx}
                           className="border-r border-slate-200 px-3 py-2 last:border-r-0 dark:border-slate-700"
                         >
-                          {cell}
+                          <BreakText text={cell} />
                         </td>
                       ))}
                     </tr>

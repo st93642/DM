@@ -299,7 +299,7 @@ export function buildStandaloneExamHtml(
   .table-wrap { margin: 16px 0; overflow-x: auto; }
   .table-hint { margin: -10px 0 16px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
   @media print { .table-hint { display: none; } }
-  @media (min-width: 1024px) { .table-wrap th, .table-wrap td { padding-left: 7px; padding-right: 7px; overflow-wrap: anywhere; } }
+  @media (min-width: 1024px) { .table-wrap th, .table-wrap td { padding-left: 12px; padding-right: 12px; overflow-wrap: break-word; } }
   @media screen and (max-width: 1023px) { .table-wrap { scrollbar-width: thin; scrollbar-color: var(--muted) var(--subtle); } .table-wrap::-webkit-scrollbar { height: 8px; } .table-wrap::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 999px; } }
   .table-wrap figcaption { font-size: 0.9rem; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
   table { border-collapse: collapse; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; }

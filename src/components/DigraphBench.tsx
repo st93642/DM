@@ -541,6 +541,7 @@ export function DigraphBench() {
         <div className="space-y-4">
           <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
             <h5 className="text-xs font-bold text-slate-900 dark:text-slate-100">Degrees &amp; balance</h5>
+            <TableScroll stack>
             <table className="mt-2 w-full text-2xs">
               <thead>
                 <tr className="text-left text-slate-500 dark:text-slate-400">
@@ -573,6 +574,7 @@ export function DigraphBench() {
                 </tr>
               </tbody>
             </table>
+            </TableScroll>
             <p className={`mt-2 text-2xs font-semibold ${deg.balanced ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
               {deg.balanced
                 ? `✓ ∑d⁻ = ∑d⁺ = ${deg.sumIn} = |E| — the handshaking count for digraphs closes.`

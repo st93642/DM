@@ -532,7 +532,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                 </div>
               </div>
 
-              <TableScroll className="max-h-64 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700">
+              <TableScroll stack className="max-h-64 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700">
                 <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
                   <thead className="sticky top-0 bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                     <tr>
@@ -713,7 +713,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                     {dfaResult.summary}
                   </div>
 
-                  <TableScroll className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                  <TableScroll stack className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                     <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
                       <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                         <tr>
@@ -1010,7 +1010,7 @@ const tabs: Array<{ id: LabId; label: string; subtitle: string; icon: React.Reac
                   <div className="rounded-lg border border-teal-300 bg-teal-50 p-4 text-sm font-semibold text-teal-900 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-200">
                     {mealyResult.summary}
                   </div>
-                  <TableScroll className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                  <TableScroll stack className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                     <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
                       <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                         <tr>

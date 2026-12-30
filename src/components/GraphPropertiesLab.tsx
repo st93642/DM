@@ -821,7 +821,7 @@ export function GraphPropertiesLab({
           </div>
 
           {hhResult.steps.length > 0 && (
-            <TableScroll className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+            <TableScroll stack className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
               <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
                 <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                   <tr>
@@ -1212,7 +1212,7 @@ export function GraphPropertiesLab({
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
             {plane.crossingFree && (
-              <TableScroll className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+              <TableScroll stack className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                     <tr>

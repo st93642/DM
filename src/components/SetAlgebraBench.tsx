@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { TableScroll } from './TableScroll';
 import { fig } from '../utils/figurePalette';
 import { Check, Lightbulb, X } from 'lucide-react';
 import {
@@ -444,6 +445,7 @@ export function SetAlgebraBench() {
                   {identityCheck.check.holds ? <Check size={13} className="mr-1 inline-block" /> : <X size={13} className="mr-1 inline-block" />}
                   {identityCheck.check.note}.
                 </p>
+                <TableScroll stack>
                 <table className="w-full text-2xs">
                   <thead>
                     <tr className="text-left font-semibold text-slate-600 dark:text-slate-400">
@@ -477,6 +479,7 @@ export function SetAlgebraBench() {
                     })}
                   </tbody>
                 </table>
+                </TableScroll>
                 {!identityCheck.check.holds && (
                   <p className="flex items-start gap-1.5 text-2xs leading-relaxed text-slate-600 dark:text-slate-400">
                     <Lightbulb size={13} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />

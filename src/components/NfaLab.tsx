@@ -358,7 +358,7 @@ export function NfaLab() {
               Row 0 is the ε-closure of {spec.start} — the states free to reach before any input is
               read.
             </p>
-            <TableScroll className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+            <TableScroll stack className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
               <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
                 <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                   <tr>
@@ -439,7 +439,7 @@ export function NfaLab() {
                 : ''}
               .
             </p>
-            <TableScroll className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+            <TableScroll stack className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
               <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
                 <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                   <tr>
@@ -754,7 +754,7 @@ export function NfaLab() {
             <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               Arrows left after {elimOrder.length} of {elimMachine.states.length} removals
             </p>
-            <TableScroll className="mt-2 max-h-64 overflow-auto rounded-lg border border-slate-200 dark:border-slate-700">
+            <TableScroll stack className="mt-2 max-h-64 overflow-auto rounded-lg border border-slate-200 dark:border-slate-700">
               <table className="w-full border-collapse text-left font-mono text-2xs">
                 <thead className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                   <tr>

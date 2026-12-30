@@ -336,7 +336,7 @@ export function MaxFlowLab() {
             ) : null}
           </div>
 
-          <TableScroll className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+          <TableScroll stack className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
             <table className="w-full border-collapse text-left font-mono text-xs tabular-nums sm:text-sm">
               <thead className="bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100">
                 <tr>
