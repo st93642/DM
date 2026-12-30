@@ -233,6 +233,112 @@ export default function App() {
     return exact ?? filteredTickets[0] ?? EXAM_TICKETS[0];
   }, [filteredTickets, selectedTicketId]);
 
+  // Show the selected ticket and fit each list to whole rows, so no row is cut off.
+  useEffect(() => {
+    const timers = new Map<HTMLElement, number>();
+
+    const fitList = (list: HTMLElement, followSelected: boolean) => {
+      const current = list.scrollTop;
+      list.style.maxHeight = '';
+      if (list.clientHeight === 0) return;
+
+      const style = getComputedStyle(list);
+      const padding = parseFloat(style.paddingTop);
+      const available = list.clientHeight - padding - parseFloat(style.paddingBottom);
+      const origin = list.getBoundingClientRect().top + list.clientTop - list.scrollTop;
+      const rows: { top: number; bottom: number; selected: boolean }[] = [];
+
+      list.querySelectorAll<HTMLElement>(':scope > .ticket-item').forEach((item) => {
+        const box = item.getBoundingClientRect();
+        const top = box.top - origin;
+        const bottom = box.bottom - origin;
+        const selected = item.getAttribute('aria-current') === 'true';
+        const last = rows[rows.length - 1];
+        if (last && Math.abs(last.top - top) < 2) {
+          last.bottom = Math.max(last.bottom, bottom);
+          last.selected = last.selected || selected;
+        } else {
+          rows.push({ top, bottom, selected });
+        }
+      });
+
+      if (rows.length === 0) return;
+      if (rows[rows.length - 1].bottom - rows[0].top <= available + 0.5) {
+        list.scrollTop = 0;
+        return;
+      }
+
+      const selected = followSelected ? rows.findIndex((row) => row.selected) : -1;
+      let bestStart = -1;
+      let bestEnd = -1;
+      let bestDistance = Infinity;
+      for (let start = 0; start < rows.length; start++) {
+        let end = start;
+        while (end + 1 < rows.length && rows[end + 1].bottom - rows[start].top <= available + 0.5) {
+          end++;
+        }
+        if (selected >= 0 && (selected < start || selected > end)) continue;
+        const distance = Math.abs(rows[start].top - padding - current);
+        if (distance < bestDistance) {
+          bestStart = start;
+          bestEnd = end;
+          bestDistance = distance;
+        }
+      }
+      if (bestStart < 0) return;
+
+      const contentHeight = rows[bestEnd].bottom - rows[bestStart].top;
+      const frameHeight =
+        style.boxSizing === 'border-box'
+          ? padding * 2 + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth)
+          : 0;
+      list.style.maxHeight = String(contentHeight + frameHeight) + 'px';
+      list.scrollTop = Math.max(0, rows[bestStart].top - padding);
+    };
+
+    const alignAll = () => {
+      document.querySelectorAll<HTMLElement>('nav.ticket-list').forEach((list) => fitList(list, true));
+    };
+    alignAll();
+
+    const onScroll = (event: Event) => {
+      const list = event.target;
+      if (!(list instanceof HTMLElement) || !list.matches('nav.ticket-list')) return;
+      window.clearTimeout(timers.get(list));
+      timers.set(
+        list,
+        window.setTimeout(() => {
+          timers.delete(list);
+          // Check before resizing, so an already aligned list stays still.
+          const first = list.getBoundingClientRect();
+          const top = first.top + list.clientTop;
+          const bottom = top + list.clientHeight;
+          const cut = Array.from(list.querySelectorAll(':scope > .ticket-item')).some((item) => {
+            const box = item.getBoundingClientRect();
+            return (
+              (box.top < top - 0.5 && box.bottom > top + 0.5) ||
+              (box.top < bottom - 0.5 && box.bottom > bottom + 0.5)
+            );
+          });
+          if (cut) fitList(list, false);
+        }, 150)
+      );
+    };
+
+    window.addEventListener('resize', alignAll);
+    document.addEventListener('scroll', onScroll, true);
+    let disposed = false;
+    document.fonts.ready.then(() => {
+      if (!disposed) alignAll();
+    });
+    return () => {
+      disposed = true;
+      window.removeEventListener('resize', alignAll);
+      document.removeEventListener('scroll', onScroll, true);
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
+  }, [activeTicket.id, view, guideMode, showAllTickets, mobileMenuOpen, filteredTickets, filteredPractice]);
+
   const totalAnswers = useMemo(
     () => EXAM_TICKETS.reduce((sum, t) => sum + t.questions.length, 0),
     []
@@ -479,7 +585,7 @@ export default function App() {
 
       {/* Navigation List */}
       {guideMode === 'tickets' ? (
-        <nav aria-label="Exam Tickets" className="ticket-list min-h-0 flex-1 space-y-2 overflow-y-auto p-1.5">
+        <nav aria-label="Exam Tickets" className="ticket-list min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
           {filteredTickets.length === 0 ? (
             <p className="p-3 text-[14px] text-[var(--text-muted)]">
               No tickets match &ldquo;{searchQuery}&rdquo;.
@@ -517,7 +623,7 @@ export default function App() {
           )}
         </nav>
       ) : (
-        <nav aria-label="Practice Test Problems" className="ticket-list min-h-0 flex-1 space-y-2 overflow-y-auto p-1.5">
+        <nav aria-label="Practice Test Problems" className="ticket-list min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
           {filteredPractice.map((p) => {
             const done = solvedPracticeIds.has(p.id);
             return (
@@ -560,19 +666,19 @@ export default function App() {
         aria-modal={navOpen ? true : undefined}
         aria-label={navOpen ? 'Navigation' : undefined}
       >
-        <div className="flex h-[var(--bar-height)] shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4">
+        <div className="flex h-[var(--bar-height)] shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-3">
           <button
             type="button"
             onClick={() => goToView('guide')}
-            className="flex min-w-0 items-center gap-2.5 text-left font-display text-[17px] leading-tight font-bold tracking-[-0.045em]"
+            className="app-brand flex min-w-0 items-center gap-2 text-left font-display text-[15.5px] leading-tight font-bold tracking-[-0.045em]"
           >
-            <svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true" className="shrink-0">
+            <svg width="28" height="28" viewBox="0 0 40 40" fill="none" aria-hidden="true" className="shrink-0">
               <path d="M20 8 7 31h26Z" stroke="#9381FF" strokeWidth="3.5" strokeLinejoin="round" />
               <circle cx="20" cy="8" r="6.5" fill="#654DF8" />
               <circle cx="7" cy="31" r="6.5" fill="#5842E5" />
               <circle cx="33" cy="31" r="6.5" fill="#9381FF" />
             </svg>
-            <span>Discrete Math <span className="text-[var(--accent-primary)]">Compendium</span></span>
+            <span className="whitespace-nowrap">Discrete Math <span className="text-[var(--accent-primary)]">Compendium</span></span>
           </button>
           <button
             type="button"

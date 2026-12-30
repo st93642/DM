@@ -23,8 +23,8 @@ const MONOMIAL_LABELS = ['1', 'z', 'y', 'yz', 'x', 'xz', 'xy', 'xyz'] as const;
 const K_HEAD_W = 46;
 const K_HEAD_H = 34;
 const K_CELL_W = 78;
-const K_CELL_H = 58;
-const K_GAP = 10;
+const K_CELL_H = 82;
+const K_GAP = 12;
 const kColX = (c: number) => K_HEAD_W + K_GAP + c * (K_CELL_W + K_GAP);
 const kRowY = (r: number) => K_HEAD_H + K_GAP + r * (K_CELL_H + K_GAP);
 const K_PLATE_W = kColX(3) + K_CELL_W;
@@ -295,11 +295,11 @@ export function BooleanPostLab() {
 
         {/* Pascal XOR Triangle */}
         <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/80">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-bold tracking-wide text-slate-600 uppercase dark:text-slate-400">
+          <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="min-w-0 max-w-full text-xs font-bold tracking-wide text-slate-600 uppercase dark:text-slate-400">
               Pascal XOR Triangle (Left Column = ANF Coefficients)
             </div>
-            <span className="font-mono text-xs text-blue-700 dark:text-blue-400">
+            <span className="pascal-coefficients max-w-full font-mono text-xs text-blue-700 dark:text-blue-400 [overflow-wrap:anywhere]">
               [{analysis.anfCoefficients.join(',')}]
             </span>
           </div>
@@ -326,7 +326,7 @@ export function BooleanPostLab() {
                       </td>
                       <td className="py-1.5 pr-3">
                         <span
-                          className={`inline-block w-6 rounded text-center font-bold ${
+                          className={`pascal-coeff inline-block rounded px-3 py-1 text-center font-bold ${
                             active
                               ? 'bg-blue-700 text-white dark:bg-blue-600'
                               : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
@@ -335,8 +335,11 @@ export function BooleanPostLab() {
                           {row[0]}
                         </span>
                       </td>
-                      <td className="py-1.5 tracking-widest text-slate-700 dark:text-slate-300">
-                        {row.join('  ')}
+                      <td className="pascal-xor py-1.5 text-slate-700 dark:text-slate-300">
+                        <div className="pascal-bits">
+                          <span>{row.slice(0, 4).join('')}</span>
+                          <span>{row.slice(4).join('')}</span>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -490,12 +493,12 @@ export function BooleanPostLab() {
                       data-c1={run.c1}
                       data-row={run.row}
                       style={{
-                        left: kx(kColX(run.c0) - 5),
-                        top: kRowY(run.row) - 5,
-                        width: kx(kColX(run.c1) + K_CELL_W - kColX(run.c0) + 10),
-                        height: K_CELL_H + 10,
+                        left: kx(kColX(run.c0)),
+                        top: kRowY(run.row),
+                        width: kx(kColX(run.c1) + K_CELL_W - kColX(run.c0)),
+                        height: K_CELL_H,
                         border: `2px solid ${color}`,
-                        borderRadius: 16,
+                        borderRadius: 12,
                         background: `color-mix(in srgb, ${color} 12%, transparent)`,
                       }}
                     />
@@ -536,18 +539,18 @@ export function BooleanPostLab() {
                       type="button"
                       onClick={() => toggleGroupId(p.id)}
                       aria-pressed={on}
-                      className={`rounded-lg border px-3 py-1.5 text-left font-mono text-xs transition ${
+                      className={`max-w-full rounded-lg border px-3 py-2.5 text-left font-mono text-xs transition ${
                         on
                           ? 'shadow-xs'
                           : 'bg-white text-slate-800 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800'
                       }`}
                       style={on ? { borderColor: color, background: color, color: fig.onAccent } : { borderColor: fig.hairline }}
                     >
-                      <div className="flex items-center gap-1.5 font-bold">
+                      <div className="flex flex-wrap items-center gap-2 font-bold">
                         {p.term}
                         {kmap.essentialIds.includes(p.id) && (
                           <span
-                            className={`rounded px-2 py-0.5 text-2xs uppercase ${
+                            className={`essential-badge inline-block rounded px-3 py-1.5 text-2xs uppercase ${
                               on ? 'bg-white text-slate-900 dark:bg-slate-950 dark:text-white' : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
                             }`}
                           >

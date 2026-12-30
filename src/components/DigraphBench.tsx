@@ -287,7 +287,7 @@ export function DigraphBench() {
             type="button"
             onClick={() => loadPreset(id)}
             aria-pressed={presetId === id}
-            className={`rounded-lg border px-2.5 py-1.5 text-2xs font-semibold transition ${
+            className={`digraph-preset max-w-full rounded-lg border px-3 py-3 text-2xs font-semibold transition ${
               presetId === id
                 ? 'border-blue-500 bg-blue-600 text-white'
                 : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'

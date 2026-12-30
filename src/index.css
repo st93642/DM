@@ -305,7 +305,7 @@
     inset: 0 auto 0 0;
     z-index: 50;
     display: none;
-    width: min(90%, 20rem);
+    width: min(100%, 20rem);
     height: 100dvh;
     flex-direction: column;
     background: var(--bg-surface);
@@ -472,8 +472,9 @@
   .ticket-item {
     display: block;
     width: 100%;
-    padding: 0.6rem 0.75rem;
+    padding: 0.75rem;
     border-radius: 0.7rem;
+    scroll-snap-align: start;
     text-align: left;
     color: var(--text-primary);
     transition: background-color 160ms, color 160ms;
@@ -504,6 +505,8 @@
     border: 1px solid var(--border-hairline);
     border-radius: 16px;
     box-shadow: 0 2px 4px #151c4105;
+    scroll-snap-type: y mandatory;
+    scroll-padding-top: 12px;
   }
 
   .info-box {
@@ -546,7 +549,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: start;
     gap: 0.5rem;
-    max-height: 14rem;
+    max-height: 22rem;
   }
   .ticket-panel .ticket-list > * {
     margin: 0;
@@ -888,8 +891,9 @@ main table :is(th, td) {
   left: calc(var(--k-start) + var(--k-i) * (var(--k-cell) + var(--k-gap))) !important;
 }
 .kmap-area {
-  left: calc(var(--k-start) + var(--k-a) * (var(--k-cell) + var(--k-gap)) - 4px) !important;
-  width: calc((var(--k-b) - var(--k-a) + 1) * var(--k-cell) + (var(--k-b) - var(--k-a)) * var(--k-gap) + 8px) !important;
+  /* Draw loops on the cells themselves so the gaps between cells stay clear. */
+  left: calc(var(--k-start) + var(--k-a) * (var(--k-cell) + var(--k-gap))) !important;
+  width: calc((var(--k-b) - var(--k-a) + 1) * var(--k-cell) + (var(--k-b) - var(--k-a)) * var(--k-gap)) !important;
 }
 .kmap [data-col='0'] { --k-i: 0; }
 .kmap-area[data-c0='0'] { --k-a: 0; }
@@ -915,7 +919,7 @@ main table :is(th, td) {
   .kmap {
     --k-gap: 8px;
     --k-start: 0px;
-    height: 296px !important;
+    height: 324px !important;
   }
   .kmap-row {
     width: 100% !important;
@@ -924,13 +928,13 @@ main table :is(th, td) {
     padding-inline: 0.75rem;
   }
   .kmap-row[data-row='0'] { top: 44px !important; }
-  .kmap-row[data-row='1'] { top: 174px !important; }
-  .kmap button[data-row='0'] { top: 86px !important; }
-  .kmap button[data-row='1'] { top: 216px !important; }
-  .kmap-area[data-row='0'] { top: 81px !important; }
-  .kmap-area[data-row='1'] { top: 211px !important; }
-  .kmap button { height: 74px !important; }
-  .kmap-area { height: 84px !important; }
+  .kmap-row[data-row='1'] { top: 188px !important; }
+  .kmap button[data-row='0'],
+  .kmap-area[data-row='0'] { top: 86px !important; }
+  .kmap button[data-row='1'],
+  .kmap-area[data-row='1'] { top: 230px !important; }
+  .kmap button,
+  .kmap-area { height: 92px !important; }
 }
 
 /* Matrices and transition tables use the row-block layout up to 1219px.
@@ -999,4 +1003,32 @@ main table :is(th, td) {
 .matrix-phone td[colspan] {
   flex-basis: 100%;
 }
+}
+
+.kmap button[data-col] {
+  padding-block: 12px;
+}
+
+
+.pascal-bits {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.75em;
+}
+
+/* Space out the bits when the XOR column has more room. */
+@media screen and (min-width: 480px) {
+  .pascal-bits > span {
+    letter-spacing: 0.5em;
+  }
+}
+
+/* Keep the longer XOR rows together on narrow phones. */
+@media screen and (max-width: 389px) {
+  main .pascal-xor {
+    font-size: 12px;
+  }
+  .pascal-bits {
+    column-gap: 0.5em;
+  }
 }
